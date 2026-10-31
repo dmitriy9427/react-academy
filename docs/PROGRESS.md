@@ -11,7 +11,7 @@
 | 2 | TS/React/types в песочнице (`3d4e8a9`); 02 TS (5), 03 CSS (4), 04 React (5), 05 рендеринг (5) (`2f2a5ef`); 06 хуки (7), 07 устройство хуков (3), 08 свои хуки (3) | `116776a` |
 | 3 | харнесс ≈ Vitest (beforeAll/afterAll, each, todo, assertions, stubGlobal, *AllMocks, jest-dom-матчеры, inline-снапшоты); 19 визуализаций тестирования; 17 теория (5), 18 Vitest (4), 19 моки (7), 20 RTL (3), 21 E2E (4) | `b04b2da` |
 
-Итого 79 уроков, ~850 автотестов (`npm test`).
+Итого 84 урока, 950 автотестов, ~850 автотестов (`npm test`).
 
 ## Порядок этапов (из CURRICULUM.md)
 
@@ -90,7 +90,7 @@
 - Превью: высота iframe — по `body.getBoundingClientRect()`, дублируется таймером (rAF/ResizeObserver не работают в скрытой
   панели браузера — при проверках в браузере это норма).
 - Suspense в React-тестах (React 19): `await act(async () => { render(…) })`, ожидание — `await act(() => new Promise(r =>
-  setTimeout(r, ms)))`. С `findBy*` повторный рендер после промиса не происходит (и в happy-dom, и в iframe).
+  setTimeout(r, ms)))`. С `findBy*` повторный рендер после промиса не происходил (проверено в happy-dom); вариант с act работает и в iframe.
 - Бесконечный синхронный цикл в React-задаче вешает вкладку (iframe в том же потоке) — известное ограничение.
 
 ## Проверка и запуск
@@ -101,8 +101,9 @@
 
 ## Этап 4 (модули 09–16) — план и статус
 
-**Статус:** ✅ 09-patterns (4 урока). Визуализации этапа — в `src/components/viz/app/`, стили — `src/styles/viz-app.css`
-(подключён в `main.tsx`): ControlModes, CompoundTree, SlotMerge, PortalBubbling, LoadWaterfall. Дальше — 10-state.
+**Статус:** ✅ 09-patterns (4 урока), ✅ 10-state (5 уроков). Визуализации этапа — в `src/components/viz/app/`, стили — `src/styles/viz-app.css`
+(подключён в `main.tsx`): ControlModes, CompoundTree, SlotMerge, PortalBubbling, LoadWaterfall, StatePlacement, SelectorRerenders, TimeTravel,
+QueryCacheViz, StateMachineViz. Дальше — разбор задач и J-задачи (раздел ниже), затем 11-forms.
 
 **Уроки (≈25):**
 - 09-patterns: 01-composition-controlled (слоты, controlled/uncontrolled, useControllableState), 02-compound-headless
@@ -130,3 +131,11 @@
 на ленте), FlightPayload (строки RSC payload с пояснениями), NextCacheLayers (слои кэша Next.js), A11yTree (DOM против
 дерева доступности), RovingTabindex (живой виджет), TokenPlayground (токены, темы, варианты cva). Плюс CodeSteps, Flow,
 Sequence и React-песочницы (`playground` с `env: 'react'`) для живых демо.
+
+## Запрос пользователя (2026-10-31): понятный разбор от джуна до сеньора
+
+Сейчас J-уровня мало (7 уроков, 14 задач). Сделать сразу после коммита модуля 10:
+1. Поле `walkthrough` у задач (`ExerciseDef`): пошаговый разбор решения — шаги «что делаем → почему», типичные
+   ошибки. Блок «Разбор» в `Exercise` (виден после решения или по кнопке). Тест контента: разбор есть у каждой задачи
+   (сначала — у новых и у всех S/S+, затем у остальных).
+2. Больше J-задач в модулях 01, 04, 06: простые шаги с подсказками, «заполни пропуск», плавный вход.

@@ -1,0 +1,146 @@
+---
+title: Redux изнутри
+summary: "Пишем createStore, combineReducers и applyMiddleware; неизменность и структурное разделение; нормализация, Redux Toolkit, Immer и селекторы."
+level: S
+minutes: 55
+---
+
+import * as ex from './02-redux.ex'
+
+## Три идеи Redux
+
+Исходный код Redux — около 300 строк без проверок и сообщений об ошибках. Его ценность не в коде, а в трёх ограничениях:
+
+1. **Один источник правды.** Всё клиентское состояние — один объект в сторе.
+2. **State только для чтения.** Изменить его можно только действием (`{ type: 'todos/added', payload }`) — объектом,
+   который описывает, *что произошло*.
+3. **Изменения — чистыми функциями.** Редьюсер `(state, action) => newState` не мутирует state, не ходит в сеть и не
+   зовёт `Math.random`.
+
+Из этих ограничений бесплатно получаются: журнал всех действий, отмотка времени, воспроизведение бага по логу действий,
+дешёвая проверка «изменилось ли» (сравнение ссылок) и логика, которую тестируют без React.
+
+<TimeTravel />
+
+Обрати внимание на подсветку ссылок. После `todos/toggled` новыми стали только `state`, `todos`, `entities` и сама
+задача 1. Задача 2, `ids` и `filter` — те же объекты. Это **структурное разделение**: неизменное обновление копирует
+только путь от корня до изменённого узла. Благодаря ему проверка «изменилась ли задача 2» — одно сравнение `===`, а не
+глубокий обход.
+
+## createStore
+
+<Exercise data={ex.createStoreEx}>
+Ядро Redux. Главные тонкости — снимок слушателей во время рассылки и защита от dispatch внутри редьюсера.
+</Exercise>
+
+<Callout type="deep">
+Зачем снимок слушателей? Компонент, который при рассылке размонтируется, отписывается **посреди цикла**. Если менять
+массив на месте, `forEach` пропустит следующего слушателя. В Redux для этого два массива: `currentListeners` и
+`nextListeners` (копия создаётся лениво, при первой подписке во время рассылки). Неизменяемый массив из решения делает то
+же самое проще.
+</Callout>
+
+## combineReducers и нормализация
+
+Большой state делят на куски (слайсы), и у каждого свой редьюсер. `combineReducers` вызывает каждый со своим куском и
+собирает результат. Важная деталь: если ни один кусок не изменился, он возвращает **тот же объект**.
+
+<Exercise data={ex.combine}>
+Напиши combineReducers. Тесты проверяют не только значения, но и ссылки.
+</Exercise>
+
+Данные из сети приходят вложенными: пост → автор → комментарии → авторы комментариев. Положить их в state как есть —
+значит хранить одного пользователя в пяти местах и обновлять везде. **Нормализация** — те же правила, что в базе данных:
+
+```js
+// вместо posts: [{ id: 1, author: { id: 7, name: 'Анна' }, comments: [...] }]
+{
+  posts:    { ids: [1, 2], entities: { 1: { id: 1, authorId: 7, commentIds: [10, 11] } } },
+  users:    { ids: [7],    entities: { 7: { id: 7, name: 'Анна' } } },
+  comments: { ids: [10, 11], entities: { 10: { id: 10, authorId: 7, text: '…' } } },
+}
+```
+
+Каждая сущность хранится один раз, поиск по id — O(1), а `ids` хранит порядок. В Redux Toolkit для этого есть
+`createEntityAdapter`: он генерирует редьюсеры `addOne`, `upsertMany`, `removeOne` и селекторы.
+
+## Middleware: луковица вокруг dispatch
+
+Редьюсер должен быть чистым. Куда тогда деть запросы, логирование, аналитику? В **middleware** — функции между
+`dispatch` и редьюсером. Сигнатура из трёх стрелок пугает, но у каждой стрелки своя роль:
+
+<CodeSteps
+  title="Как собирается цепочка middleware"
+  code={`const logger = (api) => (next) => (action) => {
+  console.log('до', api.getState());
+  const result = next(action);
+  console.log('после', api.getState());
+  return result;
+};
+
+applyMiddleware(thunk, logger)`}
+  outTitle="dispatch = …"
+  steps={[
+    { lines: [1], out: ['api = { getState, dispatch }'], phase: 'api', note: 'Первая стрелка вызывается **один раз** при создании стора: middleware получает доступ к стору. `api.dispatch` — это полный dispatch со всей цепочкой, чтобы thunk мог отправлять действия «с начала».' },
+    { lines: [1], out: ['api = { getState, dispatch }', 'logger(next = store.dispatch)', 'thunk(next = logger…)'], phase: 'next', note: 'Вторая стрелка получает `next` — следующее звено. Цепочка собирается справа налево: последний middleware оборачивает исходный `store.dispatch`.' },
+    { lines: [1, 2, 3, 4, 5], out: ['dispatch(action)', '→ thunk: не функция → next', '→ logger: до', '→ store.dispatch → reducer', '← logger: после'], phase: 'action', note: 'Третья стрелка — собственно обработка действия. Код до `next` выполняется по пути внутрь, после `next` — на обратном пути. Это луковица, как в Koa и Express.' },
+    { lines: [8], out: ['dispatch(fn)', '→ thunk: функция!', '   fn(api.dispatch, getState)', '   → dispatch({ type }) — снова с начала цепочки'], phase: 'thunk', tone: 'ok', note: 'thunk перехватывает функции и не передаёт их дальше. Действия, которые отправит функция, идут через **всю** цепочку заново — поэтому logger их увидит.' },
+  ]}
+/>
+
+<Exercise data={ex.middleware}>
+Напиши applyMiddleware и thunk. Решение умещается в 15 строк, но требует понимать каждую стрелку.
+</Exercise>
+
+## Redux Toolkit: тот же Redux без бойлерплейта
+
+Ручной Redux — это константы типов, action creators, switch-редьюсеры и spread на три уровня. RTK убирает рутину:
+
+```js
+const todosSlice = createSlice({
+  name: 'todos',
+  initialState: todosAdapter.getInitialState(),
+  reducers: {
+    toggled(state, action) {
+      const todo = state.entities[action.payload];
+      todo.done = !todo.done; // «мутация» — но это Immer
+    },
+  },
+});
+export const { toggled } = todosSlice.actions; // action creator: toggled(1) → { type: 'todos/toggled', payload: 1 }
+```
+
+Как «мутация» оказывается неизменным обновлением? **Immer** передаёт в редьюсер не state, а Proxy-черновик. Каждое
+присваивание записывается: изменённый узел и все его предки копируются, остальные переиспользуются. На выходе получается
+то же структурное разделение, что в TimeTravel выше, но без ручных spread. Proxy — из модуля 01, урок про Proxy.
+
+Ещё в RTK есть `configureStore` (thunk, DevTools, проверка мутаций и сериализуемости в dev), `createAsyncThunk` (статусы
+`pending/fulfilled/rejected`) и **RTK Query** — кэш серверного состояния поверх Redux, ответ на «где хранить ответ
+сервера» (урок 04).
+
+## Селекторы и подписка компонентов
+
+`useSelector(selector)` из react-redux построен на `useSyncExternalStore` (урок 03). После каждого dispatch он вызывает
+селектор и сравнивает результат с прошлым через `===`. Изменился — перерисовка.
+
+<Quiz data={ex.selectorQuiz} />
+
+Для производных данных берут мемоизированные селекторы — `createSelector` из reselect (входит в RTK). Он пересчитывает
+результат, только когда изменились входы, и иначе возвращает ту же ссылку.
+
+<Callout type="interview">
+«Почему state в Redux неизменный?» Сильный ответ — через механику: (1) проверка изменений через `===` вместо глубокого
+сравнения — на этом построены `useSelector`, `memo` и `combineReducers`; (2) предыдущие состояния не портятся, отсюда
+отмотка времени и undo; (3) редьюсер — чистая функция, поэтому его легко тестировать и воспроизводить. Отличный ответ
+добавляет, что Immer сохраняет эти гарантии при «мутирующем» синтаксисе.
+</Callout>
+
+<Cheatsheet>
+- Redux = один стор, действия-описания, чистые редьюсеры.
+- createStore: INIT-действие, снимок слушателей, запрет dispatch в редьюсере.
+- combineReducers возвращает тот же объект, если ничего не изменилось.
+- Нормализуй: `{ ids, entities }`, ссылки по id (`createEntityAdapter`).
+- Middleware `api => next => action`: api один раз, next — следующее звено, action — луковица.
+- RTK: createSlice + Immer (Proxy-черновик → структурное разделение), RTK Query для серверных данных.
+- useSelector сравнивает через `===` — новый массив из селектора будит всегда; используй createSelector.
+</Cheatsheet>

@@ -30,6 +30,11 @@ import { CompoundTree } from './viz/app/CompoundTree';
 import { SlotMerge } from './viz/app/SlotMerge';
 import { PortalBubbling } from './viz/app/PortalBubbling';
 import { LoadWaterfall } from './viz/app/LoadWaterfall';
+import { StatePlacement } from './viz/app/StatePlacement';
+import { SelectorRerenders } from './viz/app/SelectorRerenders';
+import { TimeTravel } from './viz/app/TimeTravel';
+import { QueryCacheViz } from './viz/app/QueryCacheViz';
+import { StateMachineViz } from './viz/app/StateMachineViz';
 import { AutoWaitViz } from './viz/testing/AutoWaitViz';
 import { CodeSteps } from './viz/testing/CodeSteps';
 import { CoverageViz } from './viz/testing/CoverageViz';
@@ -79,6 +84,11 @@ export const mdxComponents: MDXComponents = {
   SlotMerge,
   PortalBubbling,
   LoadWaterfall,
+  StatePlacement,
+  SelectorRerenders,
+  TimeTravel,
+  QueryCacheViz,
+  StateMachineViz,
   AutoWaitViz,
   CodeSteps,
   CoverageViz,
