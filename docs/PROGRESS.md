@@ -103,7 +103,7 @@
 
 **Статус:** ✅ 09-patterns (4 урока), ✅ 10-state (5 уроков). Визуализации этапа — в `src/components/viz/app/`, стили — `src/styles/viz-app.css`
 (подключён в `main.tsx`): ControlModes, CompoundTree, SlotMerge, PortalBubbling, LoadWaterfall, StatePlacement, SelectorRerenders, TimeTravel,
-QueryCacheViz, StateMachineViz. Дальше — разборы для старых модулей и J-задачи (раздел ниже), затем 11-forms.
+QueryCacheViz, StateMachineViz. Дальше — 11-forms (старые модули не трогаем до конца программы).
 
 **Уроки (≈25):**
 - 09-patterns: 01-composition-controlled (слоты, controlled/uncontrolled, useControllableState), 02-compound-headless
@@ -140,5 +140,5 @@ J-уровня мало (7 уроков, 14 задач). План:
    Тест контента требует разбор у каждой задачи в модулях из `WALKTHROUGH_REQUIRED` (`content/content.test.ts`),
    сейчас 09 и 10. **Все новые модули — сразу с разборами**, добавлять их в регэксп.
    Вставка разборов в готовые .ex.ts: скрипт-вставщик перед `hints:` (JSON id → walkthrough).
-2. Разборы для старых модулей 00–08, 17–21 (≈160 задач) — по модулю, расширяя `WALKTHROUGH_REQUIRED`.
-3. Больше J-задач в модулях 01, 04, 06: простые шаги с подсказками, «заполни пропуск», плавный вход.
+2. **Отложено по решению пользователя** (сначала закончить программу): разборы для старых модулей 00–08, 17–21
+   (≈160 задач) и больше J-задач в модулях 01, 04, 06: простые шаги с подсказками, «заполни пропуск», плавный вход.

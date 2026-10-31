@@ -35,6 +35,9 @@ import { SelectorRerenders } from './viz/app/SelectorRerenders';
 import { TimeTravel } from './viz/app/TimeTravel';
 import { QueryCacheViz } from './viz/app/QueryCacheViz';
 import { StateMachineViz } from './viz/app/StateMachineViz';
+import { FormRenders } from './viz/app/FormRenders';
+import { SchemaPlayground } from './viz/app/SchemaPlayground';
+import { ActionTimeline } from './viz/app/ActionTimeline';
 import { AutoWaitViz } from './viz/testing/AutoWaitViz';
 import { CodeSteps } from './viz/testing/CodeSteps';
 import { CoverageViz } from './viz/testing/CoverageViz';
@@ -89,6 +92,9 @@ export const mdxComponents: MDXComponents = {
   TimeTravel,
   QueryCacheViz,
   StateMachineViz,
+  FormRenders,
+  SchemaPlayground,
+  ActionTimeline,
   AutoWaitViz,
   CodeSteps,
   CoverageViz,

@@ -625,3 +625,102 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* --- FormRenders --- */
+.fr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.fr-form {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.fr-field {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  font-size: 0.85rem;
+}
+.fr-badge {
+  display: inline-grid;
+  place-items: center;
+  height: 26px;
+  border-radius: 99px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.fr-counter {
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--warn);
+}
+.fr-out {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.fr-submit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* --- SchemaPlayground --- */
+.sch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.sch-input {
+  min-height: 180px;
+  font-size: 0.8rem;
+  resize: vertical;
+}
+.sch-issues {
+  margin: 8px 0 0;
+  padding-left: 1.1em;
+  font-size: 0.85rem;
+}
+.sch-issues code {
+  color: var(--fail);
+}
+
+/* --- ActionTimeline --- */
+.at-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.at-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-content: start;
+}
+.at-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--fail);
+  font-size: 0.85rem;
+}
+.at-list {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-left: 1.2em;
+}
+.at-list li.pending {
+  color: var(--text-3);
+}
+.at-on {
+  color: var(--accent);
+}

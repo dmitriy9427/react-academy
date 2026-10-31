@@ -18,7 +18,7 @@ function check(def: ExerciseDef, code: string) {
 }
 
 /** Модули, где у каждой задачи обязателен разбор. Список растёт по мере того, как разборы пишутся для старых модулей. */
-const WALKTHROUGH_REQUIRED = /^\.\/(09|10)-/;
+const WALKTHROUGH_REQUIRED = /^\.\/(09|1[0-6])-/;
 
 const files = import.meta.glob<Record<string, ContentDef>>('./*/*.ex.ts', { eager: true });
 const lessons = import.meta.glob<string>('./*/*.mdx', { query: '?raw', import: 'default', eager: true });

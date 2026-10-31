@@ -1,0 +1,97 @@
+---
+title: Нативные формы и React Hook Form
+summary: "Что браузер умеет сам: FormData и Constraint Validation. Почему неконтролируемые поля быстрее и как устроен register в React Hook Form."
+level: M
+minutes: 45
+---
+
+import * as ex from './01-native-rhf.ex'
+
+## Сначала — что умеет браузер
+
+Формы появились в HTML задолго до React, и браузер многое делает сам:
+
+- **собирает данные:** `new FormData(form)` достаёт значения всех полей с атрибутом `name`, включая чекбоксы, радио,
+  `select multiple` и файлы. `Object.fromEntries(formData)` превращает их в объект;
+- **валидирует:** атрибуты `required`, `type="email"`, `min`/`max`, `minLength`, `pattern` включают
+  **Constraint Validation API**. У каждого поля есть `validity` (флаги `valueMissing`, `typeMismatch`, `tooShort`…), у
+  формы — `checkValidity()`;
+- **отправляет:** Enter в поле отправляет форму, кнопка `<button>` внутри формы по умолчанию имеет `type="submit"`,
+  автозаполнение и менеджеры паролей работают по `name` и `autocomplete`.
+
+React-код часто заново реализует всё это через `useState` на каждое поле. Получается медленнее и хуже по доступности.
+
+## Цена контролируемых полей
+
+<FormRenders />
+
+Контролируемое поле — это `value` из state и `onChange`, который этот state меняет. Каждая буква — рендер компонента,
+который владеет state. Если state лежит в корне формы, перерисовывается вся форма. На 5 полях это незаметно. На
+50 полях с масками, селектами и зависимыми блоками ввод начинает заметно тормозить.
+
+Неконтролируемое поле хранит значение в DOM. React отрисовал его один раз с `defaultValue`, и дальше браузер справляется
+сам. Значения мы читаем, когда они нужны: при отправке через FormData или через ref.
+
+## Нативная валидация + свои сообщения
+
+<Exercise data={ex.nativeForm}>
+Форма регистрации без единой регулярки: только атрибуты и `validity`. Плюс то, о чём часто забывают, — связь ошибки с
+полем для скринридера и фокус на первой ошибке.
+</Exercise>
+
+<Callout type="tip">
+`noValidate` отключает только **показ** браузерных подсказок. Флаги `validity` продолжают работать. А CSS-псевдоклассы
+`:user-invalid` и `:user-valid` (поддерживаются всеми современными браузерами) подсвечивают поле только после того, как
+пользователь с ним взаимодействовал, — в отличие от `:invalid`, который краснеет сразу при загрузке.
+</Callout>
+
+## React Hook Form: как устроен register
+
+React Hook Form взял лучшее от обоих миров: поля неконтролируемые (быстро), а API удобный, с валидацией и ошибками в
+React. Ключ — функция `register`:
+
+<CodeSteps
+  title="Что делает register('email', rules)"
+  code={`const { register, handleSubmit, formState } = useForm();
+
+<input {...register('email', { required: 'Введите email' })} />
+
+// register вернул:
+// { name: 'email', onChange, onBlur, ref }`}
+  outTitle="внутри useForm"
+  steps={[
+    { lines: [1], out: ['_fields = {}', '_formValues = {}', 'formState (Proxy)'], phase: 'useForm', note: 'Хук создаёт **контроль** — объект вне React-рендера. Значения и поля хранятся в нём, а не в useState.' },
+    { lines: [3], out: ["_fields.email = { rules: { required } }"], phase: 'register', note: 'register запоминает правила поля и возвращает обычные props для input: name, onChange, onBlur и ref.' },
+    { lines: [3], out: ["_fields.email = { rules, ref: <input> }"], phase: 'ref', note: 'Через ref контроль получает сам DOM-узел. Теперь значение можно прочитать в любой момент — `input.value` — без state.' },
+    { lines: [3], out: ["_fields.email = { rules, ref: <input> }", "_formValues.email = 'a@b'", '— рендера нет —'], phase: 'ввод', tone: 'ok', note: 'onChange записывает значение в контроль. Рендера нет — если никто не подписан на это поле.' },
+    { lines: [1], out: ['formState.errors читали? → да', 'ошибка изменилась → рендер'], phase: 'подписка', tone: 'warn', note: '`formState` — Proxy: он запоминает, какие поля ты **прочитал** (errors, isDirty, isValid), и вызывает рендер только при их изменении. Не прочитал isDirty — его изменения не перерисуют форму.' },
+  ]}
+/>
+
+<Exercise data={ex.miniRegister}>
+Напиши мини-useForm: значения в ref, правила при регистрации, ошибки в state и живая перепроверка после первой отправки
+без лишних рендеров.
+</Exercise>
+
+<Quiz data={ex.rhfQuiz} />
+
+<Callout type="deep">
+Когда поле всё-таки должно быть контролируемым — сторонний компонент без ref (DatePicker, Select из UI-кита)? В React
+Hook Form для этого есть `<Controller>` / `useController`. Он подписывает на значение **только этот компонент** и
+передаёт ему `value` и `onChange`. Остальная форма по-прежнему не рендерится.
+</Callout>
+
+<Callout type="interview">
+«Как бы ты сделал большую форму быстрой?» Неконтролируемые поля (React Hook Form) вместо state на каждое поле;
+подписка на значение только там, где оно показывается (`useWatch` в отдельном компоненте); валидация схемой (следующий
+урок); тяжёлые зависимые блоки — в мемоизированные подкомпоненты; для очень длинных форм — разбиение на шаги.
+</Callout>
+
+<Cheatsheet>
+- FormData + `Object.fromEntries` — данные формы без state.
+- Constraint Validation: атрибуты → `validity`; `noValidate` отключает только пузыри.
+- Ошибка: `aria-invalid` + `aria-describedby`, фокус на первом неверном поле.
+- Контролируемое поле = рендер на каждую букву у владельца state.
+- RHF: register возвращает `name/onChange/onBlur/ref`, значения в контроле вне React, formState — Proxy с подпиской на прочитанное.
+- `useWatch`/`Controller` подписывают отдельный компонент, а не всю форму.
+</Cheatsheet>
