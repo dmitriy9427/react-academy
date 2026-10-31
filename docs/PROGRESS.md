@@ -9,7 +9,7 @@
 |---|---|---|
 | 1 | движок песочницы, 12 визуализаций, 00 «Как работает веб» (5 уроков), 01 «JavaScript глубоко» (15) | `336f5f1` |
 | 2 | TS/React/types в песочнице (`3d4e8a9`); 02 TS (5), 03 CSS (4), 04 React (5), 05 рендеринг (5) (`2f2a5ef`); 06 хуки (7), 07 устройство хуков (3), 08 свои хуки (3) | `116776a` |
-| 3 | харнесс ≈ Vitest (beforeAll/afterAll, each, todo, assertions, stubGlobal, *AllMocks, jest-dom-матчеры, inline-снапшоты); 19 визуализаций тестирования; 17 теория (5), 18 Vitest (4), 19 моки (7), 20 RTL (3), 21 E2E (4) | см. git log |
+| 3 | харнесс ≈ Vitest (beforeAll/afterAll, each, todo, assertions, stubGlobal, *AllMocks, jest-dom-матчеры, inline-снапшоты); 19 визуализаций тестирования; 17 теория (5), 18 Vitest (4), 19 моки (7), 20 RTL (3), 21 E2E (4) | `b04b2da` |
 
 Итого 75 уроков, ~850 автотестов (`npm test`).
 
