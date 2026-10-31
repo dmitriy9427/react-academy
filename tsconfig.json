@@ -23,5 +23,8 @@
   "include": [
     "src",
     "content"
+  ],
+  "exclude": [
+    "**/*.test.ts"
   ]
 }

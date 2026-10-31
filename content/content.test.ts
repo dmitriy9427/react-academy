@@ -1,9 +1,21 @@
 // Проверка контента: каждое эталонное решение проходит тесты, заготовка — нет,
 // а ожидаемый вывод в задачах «предскажи вывод» совпадает с реальным.
 
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { runCode, runTests } from '../src/engine/harness';
-import type { ContentDef, LessonFrontmatter } from '../src/data/types';
+import { transpile } from '../src/engine/transpile';
+import { typecheck } from '../src/engine/typecheck';
+import type { ContentDef, ExerciseDef, LessonFrontmatter } from '../src/data/types';
+
+const loadLib = async (name: string) => readFileSync(new URL(`../node_modules/typescript-api/lib/${name}`, import.meta.url), 'utf8');
+
+/** Выполнить задачу так же, как в приложении (кроме env 'react' — для него react.test.ts). */
+function check(def: ExerciseDef, code: string) {
+  if (def.env === 'types') return typecheck(code, def.tests, loadLib);
+  const prepare = (src: string) => (def.lang === 'ts' ? transpile(src, { modules: false }) : src);
+  return runTests(prepare(code), prepare(def.tests));
+}
 
 const files = import.meta.glob<Record<string, ContentDef>>('./*/*.ex.ts', { eager: true });
 const lessons = import.meta.glob<string>('./*/*.mdx', { query: '?raw', import: 'default', eager: true });
@@ -18,15 +30,15 @@ for (const [path, defs] of Object.entries(files)) {
         ids.add(def.id);
       });
 
-      if (def.type === 'exercise') {
+      if (def.type === 'exercise' && def.env !== 'react') {
         it(`${name}: решение проходит все тесты`, async () => {
-          const res = await runTests(def.solution, def.tests);
+          const res = await check(def, def.solution);
           const failed = res.tests?.filter((t) => !t.passed) ?? [];
           expect(failed, failed.map((t) => `${t.name}\n${t.error}`).join('\n\n')).toEqual([]);
           expect(res.tests?.length).toBeGreaterThan(0);
         });
         it(`${name}: заготовка не проходит тесты`, async () => {
-          const res = await runTests(def.starter, def.tests);
+          const res = await check(def, def.starter);
           expect(res.tests?.some((t) => !t.passed)).toBe(true);
         });
       }
@@ -44,9 +56,9 @@ for (const [path, defs] of Object.entries(files)) {
         });
       }
 
-      if (def.type === 'playground') {
+      if (def.type === 'playground' && def.env !== 'react') {
         it(`${name}: песочница выполняется без ошибок`, async () => {
-          const res = await runCode(def.code);
+          const res = await runCode(def.lang === 'ts' ? transpile(def.code, { modules: false }) : def.code);
           expect(res.error).toBeUndefined();
         });
       }

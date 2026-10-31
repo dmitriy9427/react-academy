@@ -31,10 +31,17 @@ export interface RunResult {
 export interface RunOptions {
   /** Сколько ждать завершения таймеров после выполнения кода. */
   maxWaitMs?: number;
+  /** Дополнительные «глобальные» имена для кода: require, exports, render, screen… */
+  extraGlobals?: Record<string, unknown>;
+  /** Живой поток логов — для превью, где компонент продолжает работать после запуска. */
+  onLog?: (entry: LogEntry) => void;
 }
 
 export interface TestOptions {
   testTimeoutMs?: number;
+  extraGlobals?: Record<string, unknown>;
+  /** Выполняется после каждого теста (например, cleanup из Testing Library). */
+  afterEachTest?: () => unknown;
 }
 
 type AnyAsyncFn = (...args: unknown[]) => Promise<unknown>;
@@ -52,9 +59,11 @@ export function reportUnhandled(reason: unknown): void {
   activeLogs?.push({ level: 'error', text: `Uncaught (in promise) ${formatError(reason)}` });
 }
 
-function createConsole(logs: LogEntry[]) {
+function createConsole(logs: LogEntry[], onLog?: (entry: LogEntry) => void) {
   const push = (level: LogLevel) => (...args: unknown[]) => {
-    logs.push({ level, text: formatArgs(args) });
+    const entry = { level, text: formatArgs(args) };
+    logs.push(entry);
+    onLog?.(entry);
   };
   return {
     log: push('log'),
@@ -67,9 +76,9 @@ function createConsole(logs: LogEntry[]) {
   };
 }
 
-function createGlobals(clock: Clock, logs: LogEntry[]) {
+function createGlobals(clock: Clock, logs: LogEntry[], onLog?: (entry: LogEntry) => void) {
   return {
-    console: createConsole(logs),
+    console: createConsole(logs, onLog),
     setTimeout: (fn: unknown, ms?: unknown, ...args: unknown[]) => clock.schedule(fn, ms, args, false),
     setInterval: (fn: unknown, ms?: unknown, ...args: unknown[]) => clock.schedule(fn, ms, args, true),
     clearTimeout: (id: unknown) => clock.clear(id),
@@ -84,12 +93,16 @@ function compile(names: string[], source: string): AnyAsyncFn {
 
 /** Выполнить код как в песочнице «Запустить»: собрать вывод консоли, дождаться таймеров. */
 export async function runCode(code: string, options: RunOptions = {}): Promise<RunResult> {
-  const { maxWaitMs = 3000 } = options;
+  const { maxWaitMs = 3000, extraGlobals = {}, onLog } = options;
   const started = RealDate.now();
   const logs: LogEntry[] = [];
   activeLogs = logs;
-  const clock = new Clock((e) => logs.push({ level: 'error', text: `Uncaught ${formatError(e)}` }));
-  const globals = createGlobals(clock, logs);
+  const clock = new Clock((e) => {
+    const entry: LogEntry = { level: 'error', text: `Uncaught ${formatError(e)}` };
+    logs.push(entry);
+    onLog?.(entry);
+  });
+  const globals = { ...extraGlobals, ...createGlobals(clock, logs, onLog) };
   let error: string | undefined;
 
   try {
@@ -98,6 +111,12 @@ export async function runCode(code: string, options: RunOptions = {}): Promise<R
   } catch (e) {
     error = formatError(e);
     logs.push({ level: 'error', text: `Uncaught ${error}` });
+  }
+
+  // maxWaitMs = 0 — режим превью: код (компонент) продолжает жить, таймеры не трогаем
+  if (maxWaitMs === 0) {
+    activeLogs = null;
+    return { logs, error, durationMs: RealDate.now() - started };
   }
 
   const deadline = started + maxWaitMs;
@@ -155,7 +174,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 
 /** Выполнить решение и тесты к нему. Тесты пишутся в стиле Vitest: describe / it / expect / vi. */
 export async function runTests(code: string, tests: string, options: TestOptions = {}): Promise<RunResult> {
-  const { testTimeoutMs = 2000 } = options;
+  const { testTimeoutMs = 2000, extraGlobals = {}, afterEachTest } = options;
   const started = RealDate.now();
   const logs: LogEntry[] = [];
   activeLogs = logs;
@@ -201,6 +220,7 @@ export async function runTests(code: string, tests: string, options: TestOptions
   };
 
   const globals = {
+    ...extraGlobals,
     ...createGlobals(clock, logs),
     describe,
     it,
@@ -239,6 +259,7 @@ export async function runTests(code: string, tests: string, options: TestOptions
             await test.fn();
           } finally {
             for (const s of [...chain].reverse()) for (const h of s.after) await h();
+            await afterEachTest?.();
           }
         })(),
         testTimeoutMs,

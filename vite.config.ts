@@ -83,6 +83,12 @@ export default defineConfig({
     react({ include: /\.(mdx|tsx|ts)$/ }),
   ],
   worker: { format: 'es' },
+  build: {
+    rollupOptions: {
+      // preview.html — iframe-рантайм для React-задач
+      input: { main: resolve(ROOT, 'index.html'), preview: resolve(ROOT, 'preview.html') },
+    },
+  },
   test: {
     environment: 'node',
     // Кэш трансформаций не знает о новых файлах в import.meta.glob — тесты контента не видели бы новых уроков.

@@ -2,6 +2,10 @@
 
 export type Level = 'J' | 'M' | 'S' | 'S+';
 
+/** Где выполняется код: Web Worker, iframe с React и DOM, или компилятор TypeScript. */
+export type Env = 'js' | 'react' | 'types';
+export type Lang = 'js' | 'ts';
+
 export interface LessonFrontmatter {
   title: string;
   summary: string;
@@ -16,6 +20,10 @@ export interface ExerciseDef {
   title: string;
   kind?: 'code' | 'bug';
   level?: Level;
+  /** По умолчанию 'js'. 'react' — тесты с Testing Library; 'types' — проверка компилятором TS. */
+  env?: Env;
+  /** Для env 'js': 'ts' — типы вырезаются перед запуском. */
+  lang?: Lang;
   starter: string;
   solution: string;
   tests: string;
@@ -53,6 +61,9 @@ export interface PlaygroundDef {
   type: 'playground';
   id: string;
   title?: string;
+  /** 'react' — живое превью компонента (export default). */
+  env?: 'js' | 'react';
+  lang?: Lang;
   code: string;
 }
 

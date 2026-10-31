@@ -8,9 +8,10 @@ import { CodeEditor } from './CodeEditor';
 import { ConsoleOutput } from './ConsoleOutput';
 import { DiffView } from './DiffView';
 import { Inline } from './Inline';
+import { ReactPreview } from './ReactPreview';
 import { useLessonId } from './LessonContext';
 
-type Panel = 'none' | 'solution' | 'diff' | 'tests';
+type Panel = 'none' | 'solution' | 'diff' | 'tests' | 'preview';
 
 export function Exercise({ data, children }: { data: ExerciseDef; children?: ReactNode }) {
   const lessonId = useLessonId();
@@ -26,6 +27,7 @@ export function Exercise({ data, children }: { data: ExerciseDef; children?: Rea
   const [panel, setPanel] = useState<Panel>('none');
   const [confirmSolution, setConfirmSolution] = useState(false);
   const [attempts, setAttempts] = useState(0);
+  const [previewRun, setPreviewRun] = useState(0);
 
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(saveTimer.current), []);
@@ -41,12 +43,12 @@ export function Exercise({ data, children }: { data: ExerciseDef; children?: Rea
 
   const check = useCallback(async () => {
     setRunning(true);
-    const res = await execute({ kind: 'test', code, tests: data.tests });
+    const res = await execute({ kind: 'test', code, tests: data.tests, env: data.env, lang: data.lang });
     setResult(res);
     setRunning(false);
     setAttempts((n) => n + 1);
     if (res.tests?.length && res.tests.every((t) => t.passed)) progress.markSolved(key);
-  }, [code, data.tests, key]);
+  }, [code, data.tests, data.env, data.lang, key]);
 
   const reset = () => {
     setCode(starter);
@@ -83,7 +85,7 @@ export function Exercise({ data, children }: { data: ExerciseDef; children?: Rea
 
       <div className="toolbar">
         <button className="btn btn-primary" onClick={check} disabled={running}>
-          {running ? 'Проверяю…' : 'Проверить'} <kbd>⌘↵</kbd>
+          {running ? (data.env === 'types' ? 'Компилирую…' : 'Проверяю…') : 'Проверить'} <kbd>⌘↵</kbd>
         </button>
         {hints.length > 0 && (
           <button
@@ -97,6 +99,17 @@ export function Exercise({ data, children }: { data: ExerciseDef; children?: Rea
         <button className="btn" onClick={showSolution}>
           {panel === 'solution' ? 'Скрыть решение' : 'Решение'}
         </button>
+        {data.env === 'react' && (
+          <button
+            className="btn btn-ghost"
+            onClick={() => {
+              setPreviewRun((n) => n + 1);
+              setPanel('preview');
+            }}
+          >
+            Превью
+          </button>
+        )}
         <button className="btn btn-ghost" onClick={() => setPanel(panel === 'tests' ? 'none' : 'tests')}>
           Тесты
         </button>
@@ -170,6 +183,17 @@ export function Exercise({ data, children }: { data: ExerciseDef; children?: Rea
             </button>
           </div>
           <DiffView before={code} after={data.solution.trim()} />
+        </div>
+      )}
+      {panel === 'preview' && (
+        <div className="panel">
+          <div className="panel-head">
+            <span>Превью твоего кода (export default)</span>
+            <button className="link-btn" onClick={() => setPanel('none')}>
+              Закрыть
+            </button>
+          </div>
+          <ReactPreview code={code} runId={previewRun} />
         </div>
       )}
       {panel === 'tests' && (

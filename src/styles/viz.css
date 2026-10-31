@@ -755,3 +755,26 @@
     animation: none;
   }
 }
+
+/* ================= React-превью ================= */
+.react-preview {
+  border-top: 1px solid var(--border);
+}
+.react-preview-label {
+  padding: 8px 16px 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+}
+.react-preview-frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: var(--bg-elev);
+  transition: height 0.15s ease;
+}
+.react-preview .console {
+  border-top: 1px solid var(--border);
+}
