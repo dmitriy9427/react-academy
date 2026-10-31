@@ -47,7 +47,8 @@ npm run build
    ```
 
 2. Опиши задачи в `16-new-topic.ex.ts` через хелперы `exercise`, `predict`, `quiz`, `playground`, `eventLoop`
-   из `src/data/types.ts` и вставь их в урок: `<Exercise data={ex.myTask}>описание</Exercise>`.
+   из `src/data/types.ts` и вставь их в урок. У задачи должен быть `walkthrough` — пошаговый разбор решения
+   (шаги «что делаем → почему» и типичные ошибки): `<Exercise data={ex.myTask}>описание</Exercise>`.
    Для задач «напиши тест» — `mutationTests(...)` из `content/mutants.ts`: тест ученика должен проходить на правильных
    реализациях и падать на реализациях с багами.
 3. Запусти `npm test`. Тест контента проверит, что:

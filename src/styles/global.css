@@ -1516,3 +1516,74 @@ button {
     flex: 1;
   }
 }
+
+/* ================= Разбор решения ================= */
+.wt-body {
+  padding: 12px 14px;
+}
+.wt-step + .wt-step {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border);
+}
+.wt-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.wt-num {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: white;
+  font-size: 0.8rem;
+}
+.wt-text {
+  margin: 6px 0 0;
+}
+.wt-code {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-code);
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wt-mistakes .wt-title {
+  color: var(--warn);
+}
+.wt-mistakes ul {
+  margin: 6px 0 0;
+  padding-left: 1.2em;
+}
+.wt-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 14px 12px;
+}
+.wt-dots {
+  display: flex;
+  gap: 5px;
+}
+.wt-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--border-strong);
+}
+.wt-dots span.done {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.wt-dots span.on {
+  background: var(--accent);
+}

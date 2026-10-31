@@ -131,6 +131,27 @@ it('оба ref получают узел', () => {
   expect(childRef).toHaveBeenCalledWith(link);
 });
 `,
+  walkthrough: {
+    steps: [
+      { title: "Берём единственного ребёнка", text: "Slot не создаёт свой тег: он берёт ребёнка и клонирует его с нашими props. `Children.only` бросит понятную ошибку, если ребёнок не один.", code: `const child = Children.only(children);
+return cloneElement(child, mergeProps(slotProps, child.props));` },
+      { title: "База слияния: ребёнок побеждает", text: "Начинаем с обычного объединения, где props ребёнка идут вторыми. Для `href`, `title` и подобных этого достаточно.", code: `const merged = { ...slotProps, ...childProps };` },
+      { title: "Особые props", text: "Проходим по props ребёнка: если такой же prop есть у Slot, решаем по правилам. Классы склеиваем, стили объединяем.", code: `if (key === 'className') merged[key] = [s, c].filter(Boolean).join(' ');
+else if (key === 'style') merged[key] = { ...s, ...c };` },
+      { title: "Обработчики: оба", text: "Ключ вида `onClick`, `onKeyDown` — обработчик. Если функция есть у обоих, создаём одну, которая вызывает сначала ребёнка, потом Slot.", code: `if (/^on[A-Z]/.test(key) && typeof s === 'function' && typeof c === 'function') {
+  merged[key] = (...args) => { c(...args); s(...args); };
+}` },
+      { title: "Два ref на один узел", text: "В React 19 ref — обычный prop. Создаём функцию-ref, которая отдаёт DOM-узел обоим: функцию вызывает, объекту присваивает `.current`.", code: `merged.ref = (node) => {
+  setRef(s, node);
+  setRef(c, node);
+};` },
+    ],
+    mistakes: [
+      "`cloneElement(child, slotProps)` — props Slot затирают props ребёнка, и его className и onClick теряются.",
+      "Склеивать обработчики, когда у одного из сторон его нет — получится вызов undefined.",
+      "Забыть ref ребёнка — его собственный ref перестанет получать узел.",
+    ],
+  },
   hints: [
     'Props ребёнка — `child.props`. Начни с `{ ...slotProps, ...childProps }` (ребёнок побеждает), потом пройди по особым ключам.',
     'Обработчик — ключ вида `/^on[A-Z]/`, когда функции есть у обоих: оберни в одну, вызывающую `c(...args)`, потом `s(...args)`.',

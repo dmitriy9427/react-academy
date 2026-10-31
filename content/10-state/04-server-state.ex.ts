@@ -170,6 +170,26 @@ it('gcTime: без наблюдателей запись удаляется, н�
   expect(client.getQueryData(['user', 1])).toBeUndefined();
 });
 `,
+  walkthrough: {
+    steps: [
+      { title: "Запись кэша", text: "Для каждого ключа храним одну запись. Ключ-массив превращаем в строку — так `['user', 1]` из разных мест совпадёт.", code: `{ key, data, hasData, updatedAt, promise, observers, gcTimer }` },
+      { title: "Три ветки fetchQuery", text: "Свежие данные — отдаём без запроса. Запрос уже идёт — отдаём **тот же промис** (дедупликация). Иначе — новый запрос.", code: `if (e.hasData && Date.now() - e.updatedAt < staleTime) return Promise.resolve(e.data);
+if (e.promise) return e.promise;` },
+      { title: "Запрос и его итог", text: "При успехе сохраняем данные и время и обнуляем promise. При ошибке только обнуляем promise и пробрасываем ошибку — старые данные остаются: пусть пользователь видит хоть что-то.", code: `e.promise = Promise.resolve().then(fn).then(
+  (data) => { Object.assign(e, { data, hasData: true, updatedAt: Date.now(), promise: null }); return data; },
+  (error) => { e.promise = null; throw error; },
+);` },
+      { title: "Инвалидация", text: "Помечаем запись устаревшей, сдвигая время обновления в далёкое прошлое. Совпадение — по префиксу ключа: `['user']` задевает `['user', 1]` и `['user', 2]`.", code: `if (prefix.every((part, i) => JSON.stringify(e.key[i]) === JSON.stringify(part))) e.updatedAt = -Infinity;` },
+      { title: "Сборка мусора", text: "Ушёл последний наблюдатель — заводим таймер на gcTime. Пришёл новый — отменяем таймер. Данные, которые никто не показывает, не живут в памяти вечно.", code: `e.observers--;
+if (e.observers === 0) scheduleGc(e);
+// observe(): clearTimeout(e.gcTimer)` },
+    ],
+    mistakes: [
+      "Кэшировать промис навсегда, включая отклонённый — после одной ошибки запрос больше никогда не повторится.",
+      "Удалять данные при staleTime — устаревшие данные нужно показывать, пока идёт фоновое обновление.",
+      "Сравнивать ключи по ссылке — `['user', 1] !== ['user', 1]`.",
+    ],
+  },
   hints: [
     'Запись кэша: `{ key, data, hasData, updatedAt, promise, observers, gcTimer }`. Карта по `JSON.stringify(key)`.',
     'Дедупликация — хранить промис в записи, пока запрос идёт, и обнулить его в then/catch.',
@@ -276,6 +296,24 @@ it('инвалидация в любом случае', async () => {
   expect(cache.invalidated).toEqual(['todos', 'todos']);
 });
 `,
+  walkthrough: {
+    steps: [
+      { title: "Снимок — это просто ссылка", text: "Мы не мутируем данные кэша, поэтому старый массив останется целым. Достаточно сохранить ссылку на него.", code: `const snapshot = cache.get('todos');` },
+      { title: "Применяем изменение сразу", text: "До ответа сервера. Новый массив, новый объект только у изменённой задачи — остальные переиспользуются.", code: `cache.set('todos', snapshot.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));` },
+      { title: "Ошибка — откат", text: "Сервер отказал — возвращаем снимок и пробрасываем ошибку, чтобы интерфейс мог показать уведомление.", code: `catch (error) {
+  cache.set('todos', snapshot);
+  throw error;
+}` },
+      { title: "В любом случае — инвалидация", text: "Оптимистичное значение — догадка. Даже при успехе сервер мог изменить что-то ещё (время обновления, порядок). `finally` перезапрашивает правду.", code: `finally {
+  cache.invalidate('todos');
+}` },
+    ],
+    mistakes: [
+      "Мутировать задачу в кэше — снимок испортится вместе с ней, и откатывать будет нечего.",
+      "Обновлять кэш после `await request` — это уже не оптимистичное обновление.",
+      "Глотать ошибку после отката — пользователь не узнает, что действие не сохранилось.",
+    ],
+  },
   hints: [
     'Снимок — это просто ссылка на старый массив: раз мы его не мутируем, он остаётся целым.',
     'try / catch (откат + throw) / finally (invalidate).',

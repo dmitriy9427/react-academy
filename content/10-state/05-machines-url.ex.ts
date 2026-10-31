@@ -145,6 +145,24 @@ it('interpret уведомляет только об изменениях', () =
   expect(listener).toHaveBeenCalledWith(expect.objectContaining({ value: 'loading' }));
 });
 `,
+  walkthrough: {
+    steps: [
+      { title: "Находим переход", text: "Смотрим в таблицу: текущее состояние → событие. Нет записи — событие игнорируется, state тот же.", code: `const raw = config.states[state.value]?.on?.[event.type];
+if (!raw) return { ...state, changed: false };` },
+      { title: "Одна форма для всех переходов", text: "Переход может быть строкой или объектом. Приводим строку к `{ target }` — дальше один путь кода.", code: `const t = typeof raw === 'string' ? { target: raw } : raw;` },
+      { title: "Страж", text: "guard — условие перехода. Вернул false — переход не происходит, как будто его нет.", code: `if (t.guard && !t.guard(state.context, event)) return { ...state, changed: false };` },
+      { title: "Actions обновляют context", text: "Каждое action возвращает часть context. Сливаем по очереди в **новый** объект — старый context не трогаем.", code: `let context = state.context;
+for (const action of t.actions ?? []) context = { ...context, ...action(context, event) };` },
+      { title: "Интерпретатор", text: "Сам автомат — чистая функция. Интерпретатор хранит текущее состояние, принимает события и будит слушателей только при реальном переходе.", code: `const next = machine.transition(state, e);
+if (!next.changed) return;
+state = next;
+listeners.forEach((l) => l(state));` },
+    ],
+    mistakes: [
+      "Мутировать `state.context` в actions — ломается сравнение и история состояний.",
+      "Бросать ошибку на неизвестное событие — автомат должен его спокойно игнорировать: в этом его защита от двойных кликов.",
+    ],
+  },
   hints: [
     'Переход-строку приведи к объекту `{ target }` — дальше один путь кода.',
     'Нет перехода или guard вернул false → `{ ...state, changed: false }`: value и context прежние.',
@@ -254,6 +272,27 @@ it('popstate («назад») обновляет значение', () => {
   expect(screen.getByRole('heading')).toHaveTextContent('Результаты: vue');
 });
 `,
+  walkthrough: {
+    steps: [
+      { title: "URL — внешний стор", text: "Источник правды — `location.search`, он живёт вне React. Значит, подписываемся через `useSyncExternalStore`. Снимок — строка: примитив стабилен, цикла не будет.", code: `useSyncExternalStore(
+  subscribe,
+  () => new URLSearchParams(window.location.search).get(name) ?? defaultValue,
+  () => defaultValue,
+)` },
+      { title: "Пишем в URL", text: "Берём текущие параметры, меняем один, остальные сохраняем. Значение по умолчанию не пишем — URL остаётся чистым.", code: `const params = new URLSearchParams(window.location.search);
+if (next === defaultValue) params.delete(name);
+else params.set(name, next);
+window.history.pushState(null, '', window.location.pathname + (search ? '?' + search : ''));` },
+      { title: "Ловушка pushState", text: "`pushState` меняет адрес, но **не вызывает** `popstate`. Другие компоненты с тем же параметром ничего не узнают. Поэтому после записи отправляем своё событие.", code: `window.dispatchEvent(new Event('searchparamchange'));` },
+      { title: "Подписка на оба события", text: "`popstate` приходит при «назад/вперёд», наше событие — при записи из кода. subscribe — функция вне компонента, поэтому стабильна.", code: `window.addEventListener('popstate', callback);
+window.addEventListener('searchparamchange', callback);` },
+    ],
+    mistakes: [
+      "useState + чтение URL один раз — кнопка «назад» и соседние компоненты рассинхронизируются.",
+      "pushState на каждую букву — история забивается; для ввода лучше replaceState.",
+      "Терять остальные параметры, собирая URL заново только из своего.",
+    ],
+  },
   hints: [
     'URL — внешний стор. Подписка — `useSyncExternalStore`, снимок — `new URLSearchParams(location.search).get(name) ?? defaultValue`.',
     'subscribe слушает `popstate` (назад/вперёд) и своё событие, которое ты отправляешь после pushState.',

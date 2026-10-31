@@ -8,10 +8,11 @@ import { CodeEditor } from './CodeEditor';
 import { ConsoleOutput } from './ConsoleOutput';
 import { DiffView } from './DiffView';
 import { Inline } from './Inline';
+import { WalkthroughPanel } from './WalkthroughPanel';
 import { ReactPreview } from './ReactPreview';
 import { useLessonId } from './LessonContext';
 
-type Panel = 'none' | 'solution' | 'diff' | 'tests' | 'preview';
+type Panel = 'none' | 'solution' | 'diff' | 'tests' | 'preview' | 'walkthrough';
 
 export function Exercise({ data, children }: { data: ExerciseDef; children?: ReactNode }) {
   const lessonId = useLessonId();
@@ -56,14 +57,18 @@ export function Exercise({ data, children }: { data: ExerciseDef; children?: Rea
     setResult(null);
   };
 
-  const showSolution = () => {
+  // Решение и разбор до первой попытки — только после предупреждения
+  const [pending, setPending] = useState<Panel>('solution');
+  const open = (target: Panel) => {
     if (!isSolved && attempts === 0 && !confirmSolution) {
+      setPending(target);
       setConfirmSolution(true);
       return;
     }
     setConfirmSolution(false);
-    setPanel(panel === 'solution' ? 'none' : 'solution');
+    setPanel(panel === target ? 'none' : target);
   };
+  const showSolution = () => open('solution');
 
   const tests = result?.tests ?? [];
   const passed = tests.filter((t) => t.passed).length;
@@ -96,6 +101,11 @@ export function Exercise({ data, children }: { data: ExerciseDef; children?: Rea
             Подсказка {hintsShown}/{hints.length}
           </button>
         )}
+        {data.walkthrough && (
+          <button className="btn" onClick={() => open('walkthrough')}>
+            {panel === 'walkthrough' ? 'Скрыть разбор' : 'Разбор'}
+          </button>
+        )}
         <button className="btn" onClick={showSolution}>
           {panel === 'solution' ? 'Скрыть решение' : 'Решение'}
         </button>
@@ -121,7 +131,7 @@ export function Exercise({ data, children }: { data: ExerciseDef; children?: Rea
       {confirmSolution && (
         <div className="notice notice-warn">
           Ты ещё не пробовал решить. Готовое решение учит гораздо хуже, чем своя попытка — даже неудачная.{' '}
-          <button className="link-btn" onClick={showSolution}>
+          <button className="link-btn" onClick={() => open(pending)}>
             Всё равно показать
           </button>
         </div>
@@ -172,6 +182,7 @@ export function Exercise({ data, children }: { data: ExerciseDef; children?: Rea
           <CodeEditor value={data.solution.trim()} readOnly ariaLabel="Эталонное решение" />
         </div>
       )}
+      {panel === 'walkthrough' && data.walkthrough && <WalkthroughPanel data={data.walkthrough} />}
       {panel === 'diff' && (
         <div className="panel">
           <div className="panel-head">

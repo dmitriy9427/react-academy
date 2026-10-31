@@ -13,6 +13,22 @@ export interface LessonFrontmatter {
   minutes: number;
 }
 
+/** Шаг разбора решения: что делаем и почему. */
+export interface WalkthroughStep {
+  title: string;
+  /** Пояснение; поддерживает `код` и **жирный**. */
+  text: string;
+  /** Фрагмент кода, о котором шаг. */
+  code?: string;
+}
+
+/** Пошаговый разбор эталонного решения. */
+export interface Walkthrough {
+  steps: WalkthroughStep[];
+  /** Типичные ошибки на этой задаче. */
+  mistakes?: string[];
+}
+
 /** ✍️ Напиши код / 🐞 найди баг — проверяется тестами. */
 export interface ExerciseDef {
   type: 'exercise';
@@ -28,6 +44,7 @@ export interface ExerciseDef {
   solution: string;
   tests: string;
   hints?: string[];
+  walkthrough?: Walkthrough;
 }
 
 /** 🔮 Предскажи вывод. expected проверяется автотестом контента — он обязан совпадать с реальным выводом. */

@@ -152,6 +152,29 @@ it('useShallow: объект из селектора без лишних рен�
   expect(renders).toBe(2);
 });
 `,
+  walkthrough: {
+    steps: [
+      { title: "Vanilla-стор без React", text: "Обычное замыкание: state, Set слушателей, три функции. setState принимает объект или функцию и поверхностно сливает результат с state.", code: `const next = typeof partial === 'function' ? partial(state) : partial;
+if (Object.is(next, state)) return;
+const prev = state;
+state = replace ? next : { ...state, ...next };
+listeners.forEach((l) => l(state, prev));` },
+      { title: "Initializer получает set и get", text: "Действия живут внутри state и меняют его через `set`. Так `useStore(s => s.inc)` получает стабильную функцию.", code: `state = initializer(setState, getState, api);` },
+      { title: "Хук — одна строка", text: "`useSyncExternalStore` делает всю работу: подписывается, вызывает снимок, сравнивает через `Object.is`, защищает от tearing. Снимок — результат селектора.", code: `const useStore = (selector = (s) => s) =>
+  useSyncExternalStore(subscribe, () => selector(getState()), () => selector(initial));` },
+      { title: "Проблема объектов из селектора", text: "`s => ({ a: s.a, b: s.b })` возвращает новый объект при **каждом** вызове. React вызывает getSnapshot дважды подряд, видит разные значения и решает, что стор всё время меняется — бесконечный цикл." },
+      { title: "useShallow запоминает прошлый результат", text: "Храним прошлый результат в ref. Если новый поверхностно равен ему — возвращаем **прошлый** объект. Снимок стабилен, лишних рендеров нет.", code: `const prev = useRef();
+return (state) => {
+  const next = selector(state);
+  return shallowEqual(prev.current, next) ? prev.current : (prev.current = next);
+};` },
+    ],
+    mistakes: [
+      "Подписка через useState + useEffect — работает, но возможен tearing при конкурентном рендере и пропуск изменения между рендером и эффектом.",
+      "Новый `subscribe` на каждый рендер — React будет переподписываться каждый раз.",
+      "Забыть `Object.is(next, state)` — `set(s => s)` будит всех слушателей.",
+    ],
+  },
   hints: [
     'Стор — обычное замыкание: state, Set слушателей, setState/getState/subscribe. React он не нужен.',
     'Хук — одна строка: `useSyncExternalStore(subscribe, () => selector(getState()))`. React сам сравнит снимки через Object.is.',
@@ -345,6 +368,34 @@ it('peek не подписывает, dispose останавливает', () =>
   expect(run).toHaveBeenCalledTimes(2);
 });
 `,
+  walkthrough: {
+    steps: [
+      { title: "Кто сейчас выполняется", text: "Весь секрет — глобальная переменная `currentObserver`. Перед запуском своей функции effect или computed ставит туда себя.", code: `let currentObserver = null;` },
+      { title: "Чтение = подписка", text: "Геттер `.value` смотрит, есть ли текущий наблюдатель, и записывает его в свои подписчики. Наблюдатель тоже запоминает источник — чтобы потом отписаться.", code: `function track(observers) {
+  if (!currentObserver) return;
+  observers.add(currentObserver);
+  currentObserver.sources.add(observers);
+}` },
+      { title: "Перед каждым запуском — с чистого листа", text: "Зависимости могут меняться (`flag ? a : b`). Поэтому перед запуском отписываемся от всех старых источников и собираем их заново. Старый наблюдатель восстанавливаем в finally — так работают вложенные computed.", code: `for (const source of observer.sources) source.delete(observer);
+observer.sources.clear();
+const prev = currentObserver;
+currentObserver = observer;
+try { return fn(); } finally { currentObserver = prev; }` },
+      { title: "Запись: сначала пометки, потом эффекты", text: "Запись в сигнал не запускает ничего сразу. Каждый подписчик помечает себя: computed — «грязный» и передаёт пометку дальше, effect — добавляет себя в Set. После этого каждый эффект запускается **один раз**.", code: `const effects = new Set();
+for (const o of [...observers]) o.markDirty(effects);
+for (const e of effects) e.run();` },
+      { title: "computed считается при чтении", text: "Грязный computed пересчитывается лениво — когда его прочитают. В ромбе эффект прочитает b и c уже после того, как оба помечены, и увидит согласованные значения.", code: `get value() {
+  track(observers);
+  if (dirty) { value = runTracked(self, fn); dirty = false; }
+  return value;
+}` },
+    ],
+    mistakes: [
+      "Запускать эффекты прямо в сеттере — в ромбе эффект выполнится дважды, первый раз с полуобновлёнными данными.",
+      "Не отписываться перед повторным запуском — эффект продолжит реагировать на ветку, которую больше не читает.",
+      "Перебирать `observers` во время изменения того же Set — копируй `[...observers]`.",
+    ],
+  },
   hints: [
     'Глобальная переменная `currentObserver`: эффект или computed ставит себя туда перед запуском fn. Геттер сигнала, увидев её, добавляет наблюдателя в свой Set.',
     'Перед каждым запуском наблюдатель отписывается от всех старых источников — так зависимости пересобираются и условные ветки работают.',

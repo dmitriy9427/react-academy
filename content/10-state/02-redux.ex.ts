@@ -137,6 +137,30 @@ it('enhancer получает createStore', () => {
   expect(store.getState()).toBe(5);
 });
 `,
+  walkthrough: {
+    steps: [
+      { title: "Скелет: замыкание", text: "Стор — это замыкание с тремя переменными: текущий state, список слушателей и флаг «идёт dispatch». Наружу отдаём три функции.", code: `let state = preloadedState;
+let listeners = [];
+let isDispatching = false;` },
+      { title: "Начальное состояние", text: "Редьюсеры пишут `(state = 0, action)`. Чтобы сработало значение по умолчанию, при создании стора отправляем служебное действие — редьюсер получит `undefined` и вернёт начальный state.", code: `dispatch({ type: '@@redux/INIT' });` },
+      { title: "dispatch с защитой", text: "Проверяем, что действие — объект с type. Ставим флаг на время редьюсера: если редьюсер вызовет dispatch, бросаем ошибку. `finally` снимает флаг, даже если редьюсер упал.", code: `try {
+  isDispatching = true;
+  state = reducer(state, action);
+} finally {
+  isDispatching = false;
+}` },
+      { title: "Снимок слушателей", text: "Массив слушателей никогда не меняем на месте — subscribe и unsubscribe создают новый. Рассылка идёт по старому массиву, поэтому подписка во время рассылки сработает только со следующего dispatch.", code: `listeners = [...listeners, listener];           // subscribe
+listeners = listeners.filter((l) => l !== listener); // unsubscribe
+const snapshot = listeners;
+for (const l of snapshot) l();` },
+      { title: "Enhancer", text: "Enhancer — функция, которая получает createStore и возвращает «улучшенный» createStore. Так подключаются applyMiddleware и DevTools.", code: `if (enhancer) return enhancer(createStore)(reducer, preloadedState);` },
+    ],
+    mistakes: [
+      "Забыть INIT — `getState()` вернёт undefined, а не начальное значение редьюсера.",
+      "`listeners.splice` во время forEach — пропускается следующий слушатель.",
+      "Флаг без try/finally — после ошибки в редьюсере стор навсегда «занят».",
+    ],
+  },
   hints: [
     'В конце createStore вызови `dispatch({ type: "@@redux/INIT" })` — тогда `state = 0` по умолчанию в редьюсере заполнит начальное значение.',
     'Флаг `isDispatching` ставь в try/finally: если редьюсер упадёт, стор не должен остаться заблокированным.',
@@ -209,6 +233,18 @@ it('undefined из редьюсера — ошибка с именем ключ�
   expect(() => root(s, { type: 'boom' })).toThrow(/broken/);
 });
 `,
+  walkthrough: {
+    steps: [
+      { title: "Каждому куску — свой редьюсер", text: "Обходим ключи и вызываем редьюсер с его куском state. При первом вызове кусок — undefined, и редьюсер вернёт своё начальное значение.", code: `const value = reducers[key](state[key], action);` },
+      { title: "Отслеживаем изменения", text: "Сравниваем каждый новый кусок со старым по ссылке. Хоть один другой — значит, state изменился.", code: `changed = changed || value !== prev;` },
+      { title: "Тот же объект, если ничего не изменилось", text: "Это главное. `useSelector`, `connect` и подписчики сравнивают state по ссылке. Вернём новый объект с теми же полями — проснутся все. Вернём старый — никто.", code: `return changed ? next : state;` },
+      { title: "Ловим undefined", text: "Редьюсер, вернувший undefined, — почти всегда забытый `return state` в default. Ошибка с именем ключа сразу показывает, где искать.", code: `if (value === undefined) throw new Error(\`Редьюсер «\${key}» вернул undefined\`);` },
+    ],
+    mistakes: [
+      "Всегда возвращать `next` — каждое действие будит всех подписчиков.",
+      "`for...in` по state вместо ключей reducers — лишние поля попадут в сравнение.",
+    ],
+  },
   hints: [
     'Следи за флагом `changed`: стал ли хоть один кусок другим по ссылке.',
     'Если не изменилось ничего — верни исходный `state`. От этого зависят все `useSelector`: тот же объект — никто не проснётся.',
@@ -349,6 +385,26 @@ it('dispatch во время сборки цепочки — ошибка', () =
   expect(() => createStore(counter, undefined, applyMiddleware(eager))).toThrow();
 });
 `,
+  walkthrough: {
+    steps: [
+      { title: "Enhancer-обёртка", text: "applyMiddleware возвращает enhancer: создаёт обычный стор и подменяет в нём dispatch.", code: `return (createStore) => (reducer, preloadedState) => {
+  const store = createStore(reducer, preloadedState);
+  …
+  return { ...store, dispatch };
+};` },
+      { title: "api с «будущим» dispatch", text: "Middleware должен иметь возможность отправить действие **с начала цепочки** (так работает thunk). Но цепочки ещё нет. Поэтому в api кладём стрелку, которая обращается к переменной dispatch — мы перезапишем её позже.", code: `let dispatch = () => { throw new Error('цепочка ещё строится'); };
+const api = { getState: store.getState, dispatch: (action, ...rest) => dispatch(action, ...rest) };` },
+      { title: "Первая стрелка", text: "Вызываем каждый middleware с api — получаем функции вида `next => action => …`.", code: `const chain = middlewares.map((m) => m(api));` },
+      { title: "Собираем луковицу", text: "Справа налево: последний middleware получает в next исходный `store.dispatch`, предпоследний — последний и так далее. Результат — dispatch первого.", code: `dispatch = chain.reduceRight((next, link) => link(next), store.dispatch);` },
+      { title: "thunk", text: "Функцию не пропускаем дальше — вызываем её с dispatch и getState. Её внутренние dispatch идут через api, то есть через всю цепочку.", code: `const thunk = ({ dispatch, getState }) => (next) => (action) =>
+  typeof action === 'function' ? action(dispatch, getState) : next(action);` },
+    ],
+    mistakes: [
+      "`api.dispatch = store.dispatch` — действия из thunk обходят остальные middleware (logger их не увидит).",
+      "`reduce` вместо `reduceRight` — порядок middleware переворачивается.",
+      "thunk, который вызывает `next(action)` для функции — функция дойдёт до редьюсера и упадёт на проверке type.",
+    ],
+  },
   hints: [
     'Цепочка собирается справа налево: `chain.reduceRight((next, link) => link(next), store.dispatch)`.',
     'В api клади не store.dispatch, а стрелку `(action) => dispatch(action)`, где dispatch — переменная, которую ты перезапишешь после сборки.',

@@ -17,6 +17,9 @@ function check(def: ExerciseDef, code: string) {
   return runTests(prepare(code), prepare(def.tests));
 }
 
+/** Модули, где у каждой задачи обязателен разбор. Список растёт по мере того, как разборы пишутся для старых модулей. */
+const WALKTHROUGH_REQUIRED = /^\.\/(09|10)-/;
+
 const files = import.meta.glob<Record<string, ContentDef>>('./*/*.ex.ts', { eager: true });
 const lessons = import.meta.glob<string>('./*/*.mdx', { query: '?raw', import: 'default', eager: true });
 const frontmatters = import.meta.glob<LessonFrontmatter>('./*/*.mdx', { import: 'frontmatter', eager: true });
@@ -29,6 +32,13 @@ for (const [path, defs] of Object.entries(files)) {
         expect(ids.has(def.id)).toBe(false);
         ids.add(def.id);
       });
+      if (def.type === 'exercise' && (def.walkthrough || WALKTHROUGH_REQUIRED.test(path))) {
+        it(`${name}: есть пошаговый разбор`, () => {
+          const steps = def.walkthrough?.steps ?? [];
+          expect(steps.length).toBeGreaterThanOrEqual(2);
+          for (const step of steps) expect(step.title && step.text).toBeTruthy();
+        });
+      }
 
       if (def.type === 'exercise' && def.env !== 'react') {
         it(`${name}: решение проходит все тесты`, async () => {

@@ -126,6 +126,20 @@ it('меню действительно в портале', async () => {
   expect(document.body.querySelector('[role="menu"]')).not.toBeNull();
 });
 `,
+  walkthrough: {
+    steps: [
+      { title: "Находим причину", text: "Обработчик висит на `document` — это нативный слушатель, он видит **DOM**-дерево. Меню отрендерено порталом в `body`, поэтому `rootRef.current.contains(меню)` — false. Нажатие на пункт меню считается кликом снаружи." },
+      { title: "Что происходит по времени", text: "Порядок событий: `pointerdown` → `pointerup` → `click`. На pointerdown меню закрывается и удаляется из DOM. Когда наступает click, пункта меню уже нет — onSelect не вызывается." },
+      { title: "Даём меню свой ref", text: "Внутри — это клик либо в корне компонента, либо в самом меню. Вешаем ref на корень портала и проверяем оба узла.", code: `const inside =
+  rootRef.current.contains(e.target) || menuRef.current?.contains(e.target);
+if (!inside) setOpen(false);` },
+      { title: "Альтернатива через дерево React", text: "Синтетические события всплывают по дереву React, а портал там — внутри компонента. `onPointerDownCapture` на корневом div сработает и для клика в меню. Ставим флаг «клик внутри», и слушатель на document его проверяет." },
+    ],
+    mistakes: [
+      "Закрывать по `click` вместо `pointerdown` и надеяться на порядок — ломается на тач-устройствах и при перетаскивании.",
+      "`e.stopPropagation()` в меню — нативный слушатель на document всё равно сработает (синтетическое событие не останавливает нативное).",
+    ],
+  },
   hints: [
     'Нативный обработчик на document видит **DOM**-дерево. В DOM меню лежит в body, а не внутри rootRef.',
     'Дай меню свой ref и считай «внутри» клик по любому из двух узлов.',
@@ -242,6 +256,30 @@ it('смена resetKeys сбрасывает ошибку', () => {
   expect(screen.getByText('Профиль 2')).toBeInTheDocument();
 });
 `,
+  walkthrough: {
+    steps: [
+      { title: "Поймать ошибку → state", text: "Статический метод `getDerivedStateFromError` вызывается в фазе рендера, когда упал потомок. Он возвращает новый state — по нему мы нарисуем fallback.", code: `static getDerivedStateFromError(error) {
+  return { error };
+}` },
+      { title: "Логирование — отдельно", text: "`componentDidCatch` вызывается в фазе коммита: здесь можно делать побочные эффекты — отправить ошибку в Sentry. Второй аргумент содержит `componentStack` — путь по компонентам.", code: `componentDidCatch(error, info) {
+  this.props.onError?.(error, info);
+}` },
+      { title: "Fallback и reset", text: "Если ошибка есть — рендерим fallback и передаём ему функцию сброса. Сброс — просто обнуление state: при следующем рендере граница снова попробует отрисовать детей.", code: `reset = () => this.setState({ error: null });
+
+render() {
+  if (this.state.error !== null) return this.props.fallback({ error: this.state.error, reset: this.reset });
+  return this.props.children;
+}` },
+      { title: "Автосброс по ключам", text: "Пользователь ушёл на другой профиль — ошибка прошлого больше не актуальна. В `componentDidUpdate` сравниваем `resetKeys`. Проверка `prevState.error !== null` нужна, чтобы не сбросить ошибку в том же обновлении, где она случилась.", code: `if (this.state.error !== null && prevState.error !== null && changed(prevProps.resetKeys, this.props.resetKeys)) {
+  this.reset();
+}` },
+    ],
+    mistakes: [
+      "Писать границу функцией — хука для этого в React нет, только класс.",
+      "Вызывать setState в componentDidCatch для показа fallback — fallback появится на кадр позже, а getDerivedStateFromError делает это сразу.",
+      "Ждать, что граница поймает ошибку из onClick — обработчики событий выполняются вне рендера.",
+    ],
+  },
   hints: [
     '`static getDerivedStateFromError(error)` возвращает новый state — он нужен для рендера fallback. `componentDidCatch` — для побочных эффектов (логирования).',
     'reset — `setState({ error: null })`; передай его в fallback вместе с ошибкой.',
@@ -329,6 +367,26 @@ it('два компонента с одним id — один запрос', asy
   expect(load).toHaveBeenCalledTimes(2);
 });
 `,
+  walkthrough: {
+    steps: [
+      { title: "Почему вечная загрузка", text: "Компонент приостановился при первом монтировании. React **выбрасывает** всё, что успел создать: state, refs, useMemo. Когда промис выполнится, React рендерит компонент заново — useMemo создаёт новый промис, снова ожидание, и так по кругу." },
+      { title: "Промис должен жить снаружи", text: "Нужно место, которое переживает выброшенные рендеры: модуль, кэш библиотеки, загрузчик роутера или родитель. Берём простой кэш в модуле." },
+      { title: "Ключ кэша", text: "Один и тот же id у разных источников данных — разные данные. Поэтому ключ — пара (load, id): WeakMap по функции, внутри Map по id. WeakMap не мешает сборщику мусора удалить ненужный load.", code: `const caches = new WeakMap();
+
+function cachedLoad(load, id) {
+  let cache = caches.get(load);
+  if (!cache) caches.set(load, (cache = new Map()));
+  if (!cache.has(id)) cache.set(id, load(id));
+  return cache.get(id);
+}` },
+      { title: "Компонент становится простым", text: "`use` получает каждый раз **тот же** промис. React сам следит за его статусом: пока не готов — fallback, готов — рендер с данными. Два компонента с одним id делят один промис — один запрос.", code: `const user = use(cachedLoad(load, id));` },
+    ],
+    mistakes: [
+      "`useState(() => load(id))` вместо useMemo — та же проблема: state приостановленного первого рендера тоже выбрасывается.",
+      "Кэш без учёта load — тесты (и разные API) получат чужие данные.",
+      "Никогда не очищать кэш в реальном приложении — в библиотеках есть устаревание и gcTime (урок 10/04).",
+    ],
+  },
   hints: [
     'Когда компонент приостанавливается при первом монтировании, React выбрасывает всё, что он успел создать, включая useMemo и useState. Следующая попытка — новый промис.',
     'Промис должен жить **вне** компонента: в кэше модуля, в библиотеке данных или прийти из родителя.',

@@ -148,6 +148,30 @@ it('Tab вне Tabs — понятная ошибка', () => {
   spy.mockRestore();
 });
 `,
+  walkthrough: {
+    steps: [
+      { title: "Общий контекст", text: "Части (Tab, Panel) должны знать активную вкладку и уметь её менять. Tabs хранит значение и кладёт в контекст всё нужное: активное значение, функцию выбора и базовый id.", code: `return <TabsContext value={{ active, select, baseId }}>{children}</TabsContext>;` },
+      { title: "Оба режима", text: "Как в прошлом уроке: есть `value` — значение у родителя, иначе — своё, из `defaultValue`. `select` меняет свой state только без родителя и всегда сообщает `onValueChange`.", code: `const active = isControlled ? value : inner;
+const select = (next) => {
+  if (!isControlled) setInner(next);
+  onValueChange?.(next);
+};` },
+      { title: "Хук с понятной ошибкой", text: "Значение контекста по умолчанию — `null`. Если Tab оказался вне Tabs, `useContext` вернёт null. Вместо загадочного «cannot read property of null» бросаем ошибку, где сказано, что делать.", code: `function useTabs(part) {
+  const ctx = useContext(TabsContext);
+  if (!ctx) throw new Error(\`<Tabs.\${part}> должен быть внутри <Tabs>\`);
+  return ctx;
+}` },
+      { title: "ARIA-связи", text: "Скринридер должен понимать: это вкладка, она выбрана, и она управляет такой-то панелью. Id строим из `useId()` и value — так вкладка и панель находят друг друга.", code: `id={\`\${baseId}-tab-\${value}\`}
+aria-selected={active === value}
+aria-controls={\`\${baseId}-panel-\${value}\`}` },
+      { title: "Неактивные панели", text: "Атрибут `hidden` прячет панель и визуально, и для скринридера. Поэтому `getByRole('tabpanel')` в тестах находит только видимую.", code: `<div role="tabpanel" hidden={active !== value}>` },
+    ],
+    mistakes: [
+      "Счётчик для id вместо `useId` — id расходятся между сервером и клиентом.",
+      "`display: none` через style вместо `hidden` — работает, но теряется смысл: hidden — семантический атрибут.",
+      "`Children.map` + `cloneElement` — ломается от обёртки `<span>` вокруг вкладки.",
+    ],
+  },
   hints: [
     'Tabs хранит активное значение (как useControllableState) и кладёт в контекст `{ active, select, baseId }`.',
     'Tab и Panel читают контекст. Кастомный хук `useTabs()` бросает ошибку, если контекста нет (значение по умолчанию — null).',
@@ -292,6 +316,33 @@ it('defaultOpen', () => {
   expect(panel().hidden).toBe(false);
 });
 `,
+  walkthrough: {
+    steps: [
+      { title: "Обычный редьюсер", text: "Сначала описываем, что делает каждое действие по умолчанию. Это чистая функция без хитростей.", code: `case 'toggle': return { ...state, isOpen: !state.isOpen };
+case 'open':   return { ...state, isOpen: true };
+case 'close':  return { ...state, isOpen: false };` },
+      { title: "Даём пользователю последнее слово", text: "Наш редьюсер считает `changes` — что сделал бы он сам. Затем отдаём решение `stateReducer` пользователя. По умолчанию тот просто принимает changes.", code: `useReducer(
+  (state, action) => stateReducer(state, { ...action, changes: disclosureReducer(state, action) }),
+  { isOpen: defaultOpen },
+)` },
+      { title: "Склеиваем onClick", text: "Если просто разложить `{...props}`, onClick пользователя заменит наш, и кнопка перестанет работать. Поэтому достаём onClick отдельно и создаём свой, который вызывает оба.", code: `getToggleProps: ({ onClick, ...props } = {}) => ({
+  onClick: (e) => {
+    onClick?.(e);
+    if (!e.defaultPrevented) toggle();
+  },
+  ...props,
+})` },
+      { title: "Отмена через preventDefault", text: "Пользователь хука может запретить переключение, вызвав `e.preventDefault()` в своём обработчике. Мы проверяем `e.defaultPrevented` — стандартный флаг события, есть и у синтетических событий React." },
+      { title: "ARIA из коробки", text: "Getter сам добавляет `aria-expanded` и `aria-controls`, а панель получает тот же id. Пользователь хука не может это забыть.", code: `'aria-expanded': isOpen,
+'aria-controls': panelId,
+// панель
+{ id: panelId, hidden: !isOpen, ...props }` },
+    ],
+    mistakes: [
+      "`{ ...props, onClick }` в другом порядке — затирается то наш, то пользовательский обработчик.",
+      "Вызывать stateReducer только для toggle — пользователь должен видеть все действия, иначе open/close нельзя переопределить.",
+    ],
+  },
   hints: [
     'State — объект `{ isOpen }`, useReducer. Обёртка-редьюсер считает `changes` обычным редьюсером и отдаёт решение `stateReducer`.',
     'В getToggleProps вытащи onClick из props отдельно: `({ onClick, ...props } = {})`, а свой onClick собери из двух.',
