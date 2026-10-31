@@ -9,15 +9,16 @@
 |---|---|---|
 | 1 | движок песочницы, 12 визуализаций, 00 «Как работает веб» (5 уроков), 01 «JavaScript глубоко» (15) | `336f5f1` |
 | 2 | TS/React/types в песочнице (`3d4e8a9`); 02 TS (5), 03 CSS (4), 04 React (5), 05 рендеринг (5) (`2f2a5ef`); 06 хуки (7), 07 устройство хуков (3), 08 свои хуки (3) | `116776a` |
+| 3 | харнесс ≈ Vitest (beforeAll/afterAll, each, todo, assertions, stubGlobal, *AllMocks, jest-dom-матчеры, inline-снапшоты); 19 визуализаций тестирования; 17 теория (5), 18 Vitest (4), 19 моки (7), 20 RTL (3), 21 E2E (4) | см. git log |
 
-Итого 52 урока, ~620 автотестов (`npm test`).
+Итого 75 уроков, ~850 автотестов (`npm test`).
 
 ## Порядок этапов (из CURRICULUM.md)
 
 1. ✅ Движок + 00–01
 2. ✅ 02–08
-3. **Следующий:** 17–21 — теория тестирования, Vitest, моки (полный разбор), React Testing Library, E2E/Playwright
-4. 09–16 — паттерны, состояние (mini-Redux/Zustand/TanStack Query), формы, роутинг, perf, SSR/RSC, a11y, дизайн-система
+3. ✅ 17–21 — теория тестирования, Vitest, моки, React Testing Library, E2E/Playwright
+4. **Следующий:** 09–16 — паттерны, состояние (mini-Redux/Zustand/TanStack Query), формы, роутинг, perf, SSR/RSC, a11y, дизайн-система
 5. 22–28 — сборщики, пакеты, качество кода, Git, Docker, CI/CD, наблюдаемость + формат «лаба» (🧪) для того, что не запускается в браузере
 6. 33–36 — анимации, GSAP, Motion, Canvas/SVG
 7. 37–41 — математика, теория графики, WebGL, Three.js, R3F
@@ -40,11 +41,25 @@
   Flow (тоны net/cpu/gpu/js/muted/fail), Sequence (from=to — петля), MemoryGraph (steps, `gc`), ScopeChain, PrototypeChain,
   EventLoopViz, RenderPipeline, CacheTimeline, DebounceViz, PromiseStates, ThrashingViz, UrlAnatomy, TypeSets, Specificity,
   LayoutPlayground (flex/grid), StackingViz, JsxCompiler, RerenderTree, FiberTree, HookList. Новые — по тому же образцу.
+- Визуализации тестирования — `src/components/viz/testing/`, стили `src/styles/viz-testing.css`. **CodeSteps** — универсальная
+  пошаговая схема «код слева, накопленный вывод справа» (`steps: [{ lines, out, phase, note, tone }]`), подходит для любой
+  темы. Остальные: TestShapes, TestDoubles, RefactorSafety, PortsAdapters, TddCycle, CoverageViz, EnvMatrix, HoistViz,
+  MockAnatomy, FakeClockViz, MswFlow, MockDebugger, QueryPriority, QueryMatrix, EventSequence (живые fireEvent/userEvent),
+  AutoWaitViz, PixelDiff (canvas), ShrinkViz. StepNav — общие кнопки «назад/дальше».
+- **Задачи «напиши тест»** (мутационная проверка): `mutationTests({ fn, setup, correct, mutants, react? })` из
+  `content/mutants.ts`. Ученик пишет функцию-тест `testX(impl)`, проверка гоняет её на правильных реализациях (должна
+  пройти; давай 2 реализации с разными внутренностями — так ловятся тесты деталей реализации) и на мутантах (должна упасть).
+  Имена вариантов — без апострофов. Общие окружения-строки: `content/19-mocks/msw-lite.ts` (мини-MSW),
+  `content/21-e2e/fc-lite.ts` (мини-fast-check).
 
 ## Среды задач (`env`)
 
-- `js` (по умолчанию): Web Worker, harness = свой мини-Vitest (`describe/it/expect/vi.fn/vi.spyOn`, фейковые таймеры,
-  `vi.getTimerCount`). `lang: 'ts'` — типы вырезаются sucrase (без import/export).
+- `js` (по умолчанию): Web Worker, harness = свой мини-Vitest: `describe/it/test` (+ `.each`, `.skip`, `.only`, `it.todo`),
+  `beforeEach/afterEach/beforeAll/afterAll`, `expect` (+ асимметричные, `closeTo`, `assertions/hasAssertions`,
+  `toMatchInlineSnapshot` в формате pretty-format, jest-dom-матчеры `toBeInTheDocument/toHaveTextContent/toHaveFocus/…`),
+  `vi.fn/spyOn` (семантика Vitest 3+: reset → исходная реализация; spyOn с `'get'|'set'`), `vi.clear/reset/restoreAllMocks`,
+  `vi.stubGlobal` (снимается после запуска), фейковые таймеры (+ Async-версии, `setSystemTime`), `vi.waitFor`.
+  `lang: 'ts'` — типы вырезаются sucrase (без import/export).
 - `react`: iframe `preview.html` → `src/preview/runtime.tsx`; глобалы теста: `render, screen, fireEvent, waitFor, within,
   act, renderHook, cleanup, userEvent`; доступные модули — `react`, `react-dom(/client)`, `@testing-library/*`.
   Playground c `env: 'react'` — живое превью `export default`.
@@ -61,8 +76,16 @@
   (в Safari другие) — логировать `e.name`; не логировать Proxy.
 - В MDX внутри JSX-выражений нельзя TS-синтаксис (`as never`). В `.ex.ts` бэктики и `${}` внутри шаблонных строк экранировать.
 - React-тесты и фейковые таймеры: таймеры компонента идут через `vi.useFakeTimers()` харнесса; изменения state — в `act`.
-- Vitest: `fsModuleCache: false` (иначе glob не видит новые уроки); `onUnhandledError` игнорирует отклонения из кода
-  песочницы (баги заготовок).
+- Vitest: `fsModuleCache: false` (иначе glob не видит новые уроки); `onUnhandledError` игнорирует ошибки со стеком в
+  `src/engine/` (отклонения из кода песочницы — баги заготовок и мутантов).
+- Фейковые таймеры харнесса действуют только на код песочницы (setTimeout передаётся параметром). React и user-event
+  работают на настоящих таймерах — поэтому в песочнице user-event не зависает с `vi.useFakeTimers()` (в настоящем Vitest
+  нужен `advanceTimers`, это сказано в уроках).
+- Проверка задачи в браузере: вставить решение в редактор можно так —
+  `EditorView.findFromDOM(el)` из `/node_modules/.vite/deps/@codemirror_view.js`, решение — `await import('/content/…ex.ts')`.
+  После проверки удалить свои отметки из `localStorage['ra:progress:v1']`.
+- Длинный инлайн-код в тексте переносится (`overflow-wrap: anywhere`); колонкам сеток в визуализациях нужен `min-width: 0`,
+  иначе `<pre>` раздвигает страницу на телефоне.
 - Метаданные уроков — виртуальный модуль `virtual:lesson-meta` (плагин в `vite.config.ts`), чтобы уроки грузились чанками.
 - Превью: высота iframe — по `body.getBoundingClientRect()`, дублируется таймером (rAF/ResizeObserver не работают в скрытой
   панели браузера — при проверках в браузере это норма).

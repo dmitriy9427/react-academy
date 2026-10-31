@@ -158,6 +158,28 @@ export class Clock {
     throw new Error(`vi.runAllTimers: выполнено ${LOOP_LIMIT} таймеров, похоже на бесконечный setInterval`);
   }
 
+  async runAllAsync(): Promise<void> {
+    this.assertFake('vi.runAllTimersAsync');
+    await sleepReal(0);
+    for (let i = 0; i < LOOP_LIMIT; i++) {
+      const timer = this.next(Infinity);
+      if (!timer) return;
+      this.fire(timer);
+      await sleepReal(0);
+    }
+    throw new Error(`vi.runAllTimersAsync: выполнено ${LOOP_LIMIT} таймеров, похоже на бесконечный setInterval`);
+  }
+
+  advanceToNext(): void {
+    this.assertFake('vi.advanceTimersToNextTimer');
+    const timer = this.next(Infinity);
+    if (timer) this.fire(timer);
+  }
+
+  clearFake(): void {
+    this.fakeTimers.clear();
+  }
+
   runOnlyPending(): void {
     this.assertFake('vi.runOnlyPendingTimers');
     const pending = [...this.fakeTimers.values()].sort((a, b) => a.at - b.at || a.id - b.id);

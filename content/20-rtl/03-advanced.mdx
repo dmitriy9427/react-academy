@@ -1,0 +1,108 @@
+---
+title: "Провайдеры, хуки, модалки, Suspense"
+summary: "Кастомный render с wrapper, renderHook, порталы и фокус, формы, Suspense и ErrorBoundary в тестах."
+level: S
+minutes: 45
+---
+
+import * as ex from './03-advanced.ex'
+
+## Кастомный render
+
+Почти каждому компоненту в приложении нужны провайдеры: тема, авторизация, роутер, QueryClient, i18n. Повторять их в каждом
+тесте — шум. Решение из документации RTL — свой `render`:
+
+<Flow
+  title="Что делает renderWithProviders"
+  steps={[
+    { label: 'Тест', sub: 'renderWithProviders(<Cart />, { currentUser })', tone: 'js', note: 'Тест говорит только то, что важно для сценария.' },
+    { label: 'wrapper', sub: 'Theme → Auth → Query → Router', tone: 'cpu', note: 'Настоящие провайдеры. QueryClient и стор — свежие на каждый вызов.' },
+    { label: 'render(ui, { wrapper })', sub: 'Testing Library', tone: 'cpu', note: 'wrapper применяется и к rerender — провайдеры не теряются.' },
+    { label: 'Результат', sub: '+ user: userEvent.setup()', tone: 'net', note: 'Удобно возвращать user-event сразу: const { user } = renderWithProviders(…).' },
+  ]}
+/>
+
+Обычно его кладут в `test/utils.tsx` и реэкспортируют всё из `@testing-library/react`, чтобы тесты импортировали
+`render` из одного места.
+
+<Exercise data={ex.customRender}>
+Главная тонкость — `wrapper`. Если обернуть ui руками, `rerender(<Header title="…" />)` отрисует компонент уже без
+провайдеров.
+</Exercise>
+
+## Хуки: renderHook
+
+Кастомный хук тестируют через компонент-обёртку, который делает за тебя `renderHook`:
+
+```ts
+const { result, rerender, unmount } = renderHook(({ delay }) => useDebounce(value, delay), {
+  initialProps: { delay: 300 },
+  wrapper: Providers, // контекст для хука
+});
+act(() => result.current.increment()); // действия, меняющие состояние, — в act
+expect(result.current.count).toBe(1);
+```
+
+Но если хук используется в одном компоненте, часто честнее протестировать **компонент**: тест проверит то, что увидит
+пользователь, а хук станет деталью реализации. `renderHook` — для переиспользуемых хуков и библиотек (как в модуле 08).
+
+## Модалки и порталы
+
+Модальное окно через `createPortal` рендерится в `document.body`, а не внутрь контейнера теста. `screen` ищет по всему
+`body`, поэтому порталы для запросов прозрачны. Что стоит проверить у модалки — это и есть её доступность:
+
+- роль `dialog` и доступное имя (`aria-labelledby` на заголовок);
+- фокус переходит внутрь при открытии и возвращается на кнопку-триггер при закрытии;
+- Escape закрывает, Tab не уходит за пределы окна (focus trap);
+- действия вызывают нужные колбэки.
+
+<Exercise data={ex.dialogTests}>
+Вторая правильная реализация слушает Escape на самом окне, а не на document, и кнопки в другом порядке. Хороший тест этого
+не заметит.
+</Exercise>
+
+## Формы
+
+- Вводи как пользователь: `user.type`, `user.selectOptions`, `user.click(checkbox)`, `user.upload(input, file)`.
+- Проверяй сообщения об ошибках по роли (`alert`) или через связь с полем: `expect(input).toHaveAccessibleDescription(
+  'Минимум 8 символов')` — если ошибка связана через `aria-describedby`.
+- `expect(input).toBeInvalid()` проверяет `aria-invalid`.
+- Отправку — по результату: вызванный `onSubmit` с данными или запрос, пойманный MSW.
+- Таблицы — через `within(row)`, drag & drop — через `user.pointer` или клавиатурную альтернативу, которую всё равно стоит
+  иметь для доступности.
+
+## Suspense и ErrorBoundary
+
+**Suspense.** Компонент с `use(promise)` или ленивой загрузкой сначала показывает fallback. Тест: `getByText('Загрузка…')`
+сразу после render, затем `await findBy…` для данных. Промис для `use` — отложенный, как в уроке про гонки.
+
+**ErrorBoundary.**
+
+<Quiz data={ex.suspenseQuiz} />
+
+```tsx
+function Bomb(): never {
+  throw new Error('boom');
+}
+
+test('показывает запасной UI', () => {
+  const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  render(<ErrorBoundary fallback={<p role="alert">Что-то пошло не так</p>}><Bomb /></ErrorBoundary>);
+  expect(screen.getByRole('alert')).toHaveTextContent('Что-то пошло не так');
+  spy.mockRestore();
+});
+```
+
+<Callout type="interview" title="Вопрос на собеседовании">
+«Как ты тестируешь компонент, который грузит данные через TanStack Query и использует роутер?» — Кастомный render: свежий
+QueryClient с `retry: false`, `createMemoryRouter` с нужным начальным адресом, сеть — MSW с базовыми обработчиками и
+`server.use` для сценариев ошибки. Проверяю состояния загрузки, данных, пустого ответа и ошибки через `findBy` по ролям.
+</Callout>
+
+<Cheatsheet>
+- Свой `render`: `render(ui, { wrapper: Providers })` + `user: userEvent.setup()`; провайдеры свежие на каждый вызов.
+- `renderHook(cb, { initialProps, wrapper })`, действия — в `act`. Для хуков одного компонента — тестируй компонент.
+- Порталы прозрачны для `screen`. Модалка: роль dialog + имя, фокус, Escape, колбэки.
+- Формы: user-event, ошибки по роли/описанию, отправка — по результату.
+- Suspense: fallback сразу, данные через findBy. ErrorBoundary: компонент-бомба + заглушить console.error.
+</Cheatsheet>

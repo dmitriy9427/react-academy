@@ -1,0 +1,89 @@
+---
+title: "user-event и асинхронность"
+summary: "Почему user-event, а не fireEvent; findBy, waitFor, waitForElementToBeRemoved; что значит предупреждение act(...); гонки ответов и таймеры."
+level: M
+minutes: 50
+---
+
+import * as ex from './02-user-event-async.ex'
+
+## fireEvent против user-event
+
+`fireEvent.click(button)` создаёт **одно** событие `click` и отправляет его элементу. Настоящий пользователь так не
+кликает: мышь наводится, нажимается, элемент получает фокус, мышь отпускается — и только потом `click`. Нажми кнопки
+ниже — это настоящие `fireEvent` и `userEvent` над настоящими элементами:
+
+<EventSequence />
+
+`user-event` воспроизводит **последовательность** событий, как браузер, и проверяет то же, что браузер:
+
+- по `disabled`-кнопке клик не пройдёт (fireEvent пройдёт!);
+- элемент с `pointer-events: none` нельзя кликнуть;
+- `user.type` печатает посимвольно: `keydown → beforeinput → input → keyup` на каждую букву, учитывает `maxLength`,
+  выделение и курсор;
+- `user.tab()` двигает фокус по порядку табуляции — так тестируется клавиатурная доступность;
+- `user.selectOptions`, `user.upload`, `user.hover`, `user.keyboard('{Shift>}A{/Shift}')`, `user.copy/paste`.
+
+```ts
+const user = userEvent.setup(); // в начале теста, до render
+render(<Form />);
+await user.type(screen.getByLabelText('Имя'), 'Ann');
+await user.click(screen.getByRole('button', { name: 'Отправить' }));
+```
+
+Все методы асинхронные — **всегда `await`**. `fireEvent` остаётся для событий, которых нет у user-event: `scroll`,
+`resize`, кастомные события, `animationend`.
+
+## Асинхронность: ждём результат, а не время
+
+| Инструмент | Когда |
+|---|---|
+| `await screen.findByRole(...)` | элемент появится |
+| `await waitFor(() => expect(...))` | проверка станет верной (повторяет колбэк до таймаута 1000 мс) |
+| `await waitForElementToBeRemoved(() => screen.queryByText('Загрузка…'))` | элемент исчезнет |
+| `await act(async () => ...)` | ты сам вызываешь асинхронное обновление (разрешаешь промис, двигаешь таймер) |
+
+<Callout type="mistake" title="Типичные ошибки с waitFor">
+- Действие внутри `waitFor`: `waitFor(() => user.click(...))` — клик повторится много раз. Внутри — только проверки.
+- Пустой колбэк: `await waitFor(() => {})` ничего не ждёт.
+- Несколько проверок внутри одного `waitFor` — при падении непонятно, какая не дождалась. Одна проверка, остальные после.
+- `waitFor` вместо `findBy`: `await waitFor(() => expect(screen.getByText('x')).toBeInTheDocument())` — это длинная запись
+  `await screen.findByText('x')`.
+</Callout>
+
+<Quiz data={ex.actQuiz} />
+
+<Callout type="deep" title="Что такое act">
+`act()` — функция React для тестов: «выполни это и примени все вызванные обновления, эффекты и микрозадачи, прежде чем я
+начну проверять». Testing Library оборачивает в `act` свои `render`, `fireEvent`, `user-event` и ожидания `findBy` /
+`waitFor`. Предупреждение появляется, когда обновление случилось **вне** act — то есть тогда, когда тест о нём не знал.
+Лекарство — дождаться результата этого обновления, а не заглушить предупреждение.
+</Callout>
+
+## Гонка ответов
+
+Пользователь печатает «re» — уходят два запроса: «r» и «re». Если ответ на «r» придёт **позже**, наивный компонент покажет
+результаты не для того запроса. Этот баг почти не ловится тестами с моком «сразу резолвим промис» — нужен контроль над
+порядком ответов:
+
+<Exercise data={ex.searchTests}>
+Отложенные промисы — главный инструмент для асинхронных тестов: ты сам решаешь, когда и в каком порядке сервер «отвечает».
+Тот же приём пригодится в e2e (перехват запросов с задержкой) и в тестах TanStack Query.
+</Exercise>
+
+## Таймеры в компонентах
+
+<Exercise data={ex.toastTests}>
+Два важных момента: продвижение времени — внутри `act`, потому что таймер меняет состояние; и проверка границы: на
+2999 мс уведомление ещё видно.
+</Exercise>
+
+<Cheatsheet>
+- `const user = userEvent.setup()` до render; все действия — `await user.…`.
+- user-event = цепочка событий как в браузере + проверки (disabled, pointer-events). fireEvent — одно событие.
+- Появится → `findBy`; исчезнет → `waitForElementToBeRemoved`; станет верным → `waitFor` (только проверки внутри).
+- Свои асинхронные обновления (промис, таймер) → `await act(async () => …)`.
+- Предупреждение act = обновление, которого тест не ждал.
+- Гонки — отложенные промисы, разрешаемые в нужном порядке.
+- Фейковые таймеры + user-event: `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })`.
+</Cheatsheet>

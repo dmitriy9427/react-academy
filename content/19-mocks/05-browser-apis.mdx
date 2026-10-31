@@ -1,0 +1,117 @@
+---
+title: Моки браузерных API
+summary: "matchMedia, IntersectionObserver, ResizeObserver, localStorage, fetch, WebSocket, canvas и clipboard: чего нет в тестовой среде и как сделать управляемые подделки."
+level: S
+minutes: 50
+---
+
+import * as ex from './05-browser-apis.ex'
+
+## Чего нет в jsdom и happy-dom
+
+Эмуляторы DOM реализуют стандарт DOM, но не весь браузер. Типичные «дыры»:
+
+| API | jsdom | happy-dom | Что делать |
+|---|---|---|---|
+| `matchMedia` | нет | есть, по размеру окна | управляемая подделка |
+| `IntersectionObserver` | нет | заглушка без срабатываний | подделка с ручным `enter/leave` |
+| `ResizeObserver` | нет | заглушка | подделка с ручным `resize` |
+| `getBoundingClientRect`, `offsetWidth` | нули | нули | `vi.spyOn(el, 'getBoundingClientRect')` или browser mode |
+| `canvas.getContext` | `null` без пакета `canvas` | частично | мок контекста-шпиона или `vitest-canvas-mock` |
+| `localStorage` | есть | есть | обычно настоящий + очистка в `afterEach` |
+| `fetch` | частично | есть | MSW (следующий урок) |
+| `navigator.clipboard` | нет | есть | `vi.stubGlobal` / `Object.defineProperty` |
+| `scrollTo`, `scrollIntoView` | заглушки | заглушки | `vi.fn()` |
+
+Хорошая подделка браузерного API — это не `vi.fn()`, который ничего не делает, а **управляемый фейк**: тест может
+«пошевелить» его и посмотреть реакцию компонента.
+
+<Sequence
+  title="Тест управляет подделкой IntersectionObserver"
+  actors={['Тест', 'MockIO', 'Компонент']}
+  messages={[
+    { from: 0, to: 2, label: 'render(<LazyImage src="a.jpg" />)', note: 'Компонент монтируется и в эффекте создаёт наблюдатель.' },
+    { from: 2, to: 1, label: 'new IntersectionObserver(cb); observe(img)', note: 'Подделка запоминает колбэк и элемент. Ничего не происходит — в тестовой среде нет прокрутки.' },
+    { from: 0, to: 1, label: 'MockIO.enter(img)', note: 'Тест сам решает, когда элемент «появился на экране».' },
+    { from: 1, to: 2, label: 'cb([{ isIntersecting: true }])', note: 'Подделка вызывает колбэк так же, как это сделал бы браузер.' },
+    { from: 2, to: 2, label: 'setVisible(true) → <img src="a.jpg">', note: 'Компонент реагирует. В тесте — act() вокруг enter.' },
+    { from: 0, to: 2, label: "expect(getByRole('img')).toHaveAttribute('src', 'a.jpg')", kind: 'res', note: 'Проверяем результат, видимый пользователю.' },
+  ]}
+/>
+
+## Как подключить подделку
+
+```ts
+// глобально для всех тестов — в setup-файле
+vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
+// …или через defineProperty, если свойство нельзя просто присвоить
+Object.defineProperty(window, 'matchMedia', { writable: true, value: mm.matchMedia });
+```
+
+`vi.stubGlobal` запоминает старое значение, и `vi.unstubAllGlobals()` (или `unstubGlobals: true` в конфиге)
+возвращает всё назад. В этой песочнице `vi.stubGlobal` тоже работает и снимается автоматически после запуска.
+
+<Exercise data={ex.matchMediaMock}>
+Подделка, которая позволяет проверить адаптивный хук: «на 500px — мобильное меню, после setWidth(1024) — десктопное».
+</Exercise>
+
+<Exercise data={ex.intersectionMock}>
+Такая подделка обычно живёт в `test/mocks/intersection-observer.ts` и подключается в setup-файле. С ней тестируются
+ленивые картинки, бесконечная прокрутка и аналитика показов.
+</Exercise>
+
+## Геттеры и свойства окружения
+
+Многие свойства браузера — **геттеры** в прототипе: `navigator.onLine`, `document.visibilityState`, `window.innerWidth`
+(в jsdom — обычное свойство). Для них — шпион с третьим аргументом:
+
+```ts
+vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+```
+
+<Exercise data={ex.onlineBadgeTests}>
+Тест для компонента, зависящего от сети. Одна из правильных реализаций использует `useSyncExternalStore` — тест не
+должен зависеть от того, как именно компонент подписан.
+</Exercise>
+
+## Остальное — коротко
+
+**localStorage.** В DOM-окружениях настоящий. Главное — чистить: `afterEach(() => localStorage.clear())`. Чтобы проверить
+обработку ошибки (квота, приватный режим): `vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new
+DOMException('QuotaExceededError') })`.
+
+**fetch.** Мок `vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(data))))` работает, но
+привязывает тест к тому, как именно код вызывает fetch (URL, опции, axios вместо fetch). Почти всегда лучше MSW — он
+перехватывает запросы на уровне сети. Следующий урок.
+
+**WebSocket.** Подделка с методами для теста: `server.send(msg)` вызывает `onmessage` у клиента, `server.close()` —
+`onclose`. Готовые: `mock-socket`, `vitest-websocket-mock`. MSW 2 тоже умеет WebSocket (`ws.link(url)`).
+
+**canvas / WebGL.** Логику рисования отделяй от вызовов контекста (Humble Object): «что рисовать» — чистая функция,
+проверяемая обычным тестом. Сами вызовы — через шпион-контекст (`vitest-canvas-mock` записывает вызовы) или
+скриншот-тестами в браузере (модуль 21).
+
+**clipboard.**
+```ts
+const writeText = vi.fn().mockResolvedValue(undefined);
+vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+// или: Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+```
+С `userEvent.setup()` user-event сам подставляет фейковый буфер обмена, и `user.copy()` / `user.paste()` работают «из
+коробки».
+
+<Callout type="tip" title="Где хранить подделки">
+Собери их в одном месте (`test/mocks/`) и подключай в setup-файле. Тогда все тесты пользуются одинаковыми и проверенными
+подделками, а не каждый пишет свою половинчатую `vi.fn()`. Сами подделки тоже стоит покрыть тестами — как в задачах
+этого урока.
+</Callout>
+
+<Cheatsheet>
+- В эмуляторах нет: matchMedia (jsdom), IntersectionObserver, ResizeObserver, раскладки, canvas.
+- Подделка должна быть управляемой: `setWidth`, `enter/leave`, `resize`, `server.send`.
+- Подключение: `vi.stubGlobal(name, value)` + `unstubGlobals: true`; или `Object.defineProperty`.
+- Геттеры: `vi.spyOn(navigator, 'onLine', 'get')`.
+- localStorage — настоящий + `clear()` в afterEach; ошибки — spyOn на `Storage.prototype`.
+- fetch — MSW, а не мок функции. canvas — Humble Object + шпион-контекст или скриншоты.
+</Cheatsheet>

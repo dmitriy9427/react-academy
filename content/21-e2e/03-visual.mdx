@@ -1,0 +1,101 @@
+---
+title: "Визуальные регрессии, компонентные тесты, canvas и анимации"
+summary: "Скриншот-тесты и как устроено сравнение пикселей, почему эталоны снимают в Docker, Playwright CT и Vitest browser mode, детерминизм для canvas, WebGL и анимаций."
+level: S
+minutes: 45
+---
+
+import * as ex from './03-visual.ex'
+
+## Скриншот как проверка
+
+Часть багов не видна ни одному `expect` на DOM: съехавшая вёрстка, перекрытая кнопка, не тот цвет, сломанная тема. Их
+ловят **визуальные регрессионные тесты**: делают скриншот и сравнивают с эталоном.
+
+```ts
+await page.goto('/pricing');
+await expect(page).toHaveScreenshot('pricing.png', {
+  maxDiffPixelRatio: 0.01,
+  mask: [page.getByTestId('current-date')],  // закрыть изменчивое
+  animations: 'disabled',                     // остановить анимации
+});
+```
+
+Первый запуск записывает эталон, следующие сравнивают. Обновление — `npx playwright test --update-snapshots`, и diff
+картинок смотрят в ревью.
+
+Как сравниваются картинки — двумя порогами: насколько должен отличаться **цвет пикселя**, чтобы считаться другим
+(`threshold`), и какая **доля** отличающихся пикселей допустима (`maxDiffPixelRatio` / `maxDiffPixels`):
+
+<PixelDiff />
+
+<Exercise data={ex.pixelmatch}>
+Алгоритм библиотеки pixelmatch (её использует Playwright) без детекции сглаживания. Сравнение в пространстве YIQ, а не
+RGB, ближе к восприятию: глаз сильнее замечает изменение яркости, чем оттенка.
+</Exercise>
+
+<Quiz data={ex.visualQuiz} />
+
+<Callout type="tip" title="Где визуальные тесты окупаются">
+Дизайн-система и Storybook (каждая история — скриншот во всех темах: Chromatic, Loki, Playwright + Storybook), лендинги,
+графики и canvas. Где не окупаются: страницы с живыми данными, которые сложно сделать детерминированными, — там больше
+времени уходит на обновление эталонов, чем на пойманные баги.
+</Callout>
+
+## Компонентные тесты в настоящем браузере
+
+Иногда компоненту нужен настоящий браузер, но не всё приложение: виртуализированный список (раскладка), drag & drop,
+canvas-график, CSS-анимации. Два варианта:
+
+- **Vitest browser mode** — те же тесты Vitest (`expect`, `vi`), но внутри Chromium/Firefox/WebKit через Playwright:
+  `render` из `vitest-browser-react`, взаимодействия через `page` из `vitest/browser` (до Vitest 4 — `@vitest/browser/context`) с настоящими событиями,
+  авто-ожидание в `expect.element(...)`.
+- **Playwright Component Testing** — компонент монтируется в странице, тест пишется на API Playwright
+  (`mount(<Button />)`, локаторы, скриншоты).
+
+```ts
+// Vitest browser mode
+import { render } from 'vitest-browser-react';
+import { page } from 'vitest/browser';
+
+test('список виртуализирован', async () => {
+  render(<VirtualList items={range(10_000)} height={400} />);
+  await expect.element(page.getByText('Элемент 0')).toBeVisible();
+  expect(document.querySelectorAll('[role="listitem"]').length).toBeLessThan(50);
+});
+```
+
+## Детерминизм: canvas, WebGL, анимации
+
+Графика и анимации — главный источник нестабильных тестов. Рецепт тот же, что в модуле про архитектуру: **всё
+недетерминированное — внешние зависимости**.
+
+| Источник | Как управлять |
+|---|---|
+| время и кадры | часы и планировщик кадров параметром; `page.clock` в Playwright; фейковые таймеры |
+| случайность | сидируемый генератор (`mulberry32(seed)`), а не `Math.random` |
+| размер и DPR | фиксированный viewport и `deviceScaleFactor` |
+| шрифты | дождаться `document.fonts.ready`, одни и те же шрифты в Docker-образе |
+| GPU | WebGL в CI рендерится программно (SwiftShader) — пороги чуть выше, эталоны из того же окружения |
+
+Логику анимации (что и когда рисовать) пиши так, чтобы её можно было прогнать покадрово:
+
+<Exercise data={ex.deterministicAnimation}>
+Та же идея, что у игрового цикла с фиксированным шагом: время приходит снаружи. Тест прогоняет любые кадры за
+миллисекунды и проверяет точные значения. Этот приём понадобится в модулях про GSAP, Three.js и геймдев.
+</Exercise>
+
+<Callout type="deep" title="Как тестировать шейдеры и WebGL-сцены">
+Три уровня: математика (матрицы, кривые, физика) — обычные unit-тесты; сцена (какие объекты, с какими параметрами) —
+тесты состояния без рендера; картинка — скриншот в браузере с фиксированной камерой, временем и сидом. Можно читать
+пиксели прямо из WebGL (`gl.readPixels`) и проверять цвет в ключевых точках — быстрее и стабильнее, чем полный скриншот.
+</Callout>
+
+<Cheatsheet>
+- `await expect(page).toHaveScreenshot()` — эталон + сравнение; `--update-snapshots` для обновления.
+- Пороги: `threshold` (цвет пикселя, YIQ) и `maxDiffPixelRatio` (доля пикселей).
+- `mask` для изменчивого, `animations: 'disabled'`, фиксированный viewport.
+- Эталоны — в одном Docker-образе локально и в CI.
+- Компонент в браузере: Vitest browser mode или Playwright CT.
+- Детерминизм: время, кадры, случайность, шрифты, DPR — снаружи и под контролем.
+</Cheatsheet>

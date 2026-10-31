@@ -25,6 +25,25 @@ import { RerenderTree } from './viz/RerenderTree';
 import { Specificity } from './viz/Specificity';
 import { StackingViz } from './viz/StackingViz';
 import { TypeSets } from './viz/TypeSets';
+import { AutoWaitViz } from './viz/testing/AutoWaitViz';
+import { CodeSteps } from './viz/testing/CodeSteps';
+import { CoverageViz } from './viz/testing/CoverageViz';
+import { EnvMatrix } from './viz/testing/EnvMatrix';
+import { EventSequence } from './viz/testing/EventSequence';
+import { FakeClockViz } from './viz/testing/FakeClockViz';
+import { HoistViz } from './viz/testing/HoistViz';
+import { MockAnatomy } from './viz/testing/MockAnatomy';
+import { MockDebugger } from './viz/testing/MockDebugger';
+import { MswFlow } from './viz/testing/MswFlow';
+import { PixelDiff } from './viz/testing/PixelDiff';
+import { PortsAdapters } from './viz/testing/PortsAdapters';
+import { QueryMatrix } from './viz/testing/QueryMatrix';
+import { QueryPriority } from './viz/testing/QueryPriority';
+import { RefactorSafety } from './viz/testing/RefactorSafety';
+import { ShrinkViz } from './viz/testing/ShrinkViz';
+import { TddCycle } from './viz/testing/TddCycle';
+import { TestDoubles } from './viz/testing/TestDoubles';
+import { TestShapes } from './viz/testing/TestShapes';
 
 export const mdxComponents: MDXComponents = {
   Callout,
@@ -50,6 +69,25 @@ export const mdxComponents: MDXComponents = {
   Specificity,
   StackingViz,
   TypeSets,
+  AutoWaitViz,
+  CodeSteps,
+  CoverageViz,
+  EnvMatrix,
+  EventSequence,
+  FakeClockViz,
+  HoistViz,
+  MockAnatomy,
+  MockDebugger,
+  MswFlow,
+  PixelDiff,
+  PortsAdapters,
+  QueryMatrix,
+  QueryPriority,
+  RefactorSafety,
+  ShrinkViz,
+  TddCycle,
+  TestDoubles,
+  TestShapes,
   Exercise,
   Playground,
   Predict,

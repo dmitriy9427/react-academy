@@ -134,3 +134,104 @@ describe('diffLines', () => {
     ]);
   });
 });
+
+describe('runTests: возможности Vitest для модуля тестирования', () => {
+  const run = async (tests: string, code = '') => (await runTests(code, tests)).tests!;
+
+  it('beforeAll/afterAll выполняются вокруг describe', async () => {
+    const res = await runTests(
+      '',
+      `
+      const log = [];
+      beforeAll(() => log.push('ba'));
+      afterAll(() => console.log(log.join(' ')));
+      beforeEach(() => log.push('be'));
+      describe('d', () => {
+        beforeAll(() => log.push('d.ba'));
+        afterAll(() => log.push('d.aa'));
+        it('a', () => log.push('a'));
+        it('b', () => log.push('b'));
+      });
+      it('c', () => log.push('c'));
+    `,
+    );
+    expect(res.tests!.every((t) => t.passed)).toBe(true);
+    expect(res.logs.map((l) => l.text)).toEqual(['ba d.ba be a be b d.aa be c']);
+  });
+
+  it('test.each и describe.each', async () => {
+    const tests = await run(`
+      it.each([[1, 1, 2], [2, 2, 4]])('%i + %i = %i', (a, b, sum) => expect(a + b).toBe(sum));
+      it.each([{ a: 1, b: 'x' }])('объект $a $b', ({ a }) => expect(a).toBe(1));
+      describe.each(['ru', 'en'])('locale %s', (l) => it('ok', () => expect(l.length).toBe(2)));
+      it.todo('позже');
+    `);
+    expect(tests.map((t) => t.name)).toEqual(['1 + 1 = 2', '2 + 2 = 4', 'объект 1 x', 'locale ru › ok', 'locale en › ok', 'позже']);
+    expect(tests.every((t) => t.passed)).toBe(true);
+  });
+
+  it('expect.assertions ловит забытый await', async () => {
+    const [t] = await run(`
+      it('x', () => {
+        expect.assertions(1);
+        new Promise((r) => setTimeout(r, 5)).then(() => expect(1).toBe(1));
+      });
+    `);
+    expect(t.passed).toBe(false);
+    expect(t.error).toContain('expect.assertions(1)');
+  });
+
+  it('clear / reset / restore и restoreAllMocks', async () => {
+    const tests = await run(`
+      it('reset возвращает исходную реализацию', () => {
+        const f = vi.fn(() => 1);
+        f.mockReturnValue(2);
+        f();
+        f.mockClear();
+        expect(f.mock.calls).toEqual([]);
+        expect(f()).toBe(2);
+        f.mockReset();
+        expect(f()).toBe(1);
+      });
+      it('restoreAllMocks возвращает методы', () => {
+        const obj = { hi: () => 'hi' };
+        vi.spyOn(obj, 'hi').mockReturnValue('mock');
+        expect(obj.hi()).toBe('mock');
+        vi.restoreAllMocks();
+        expect(obj.hi()).toBe('hi');
+        expect(vi.isMockFunction(obj.hi)).toBe(false);
+      });
+      it('шпион на геттере', () => {
+        const obj = { get n() { return 1; } };
+        vi.spyOn(obj, 'n', 'get').mockReturnValue(5);
+        expect(obj.n).toBe(5);
+      });
+    `);
+    expect(tests.filter((t) => !t.passed)).toEqual([]);
+  });
+
+  it('stubGlobal снимается после запуска', async () => {
+    const tests = await run(`it('x', () => { vi.stubGlobal('__answer', 42); expect(globalThis.__answer).toBe(42); });`);
+    expect(tests[0].passed).toBe(true);
+    expect('__answer' in globalThis).toBe(false);
+  });
+
+  it('inline-снапшоты в формате pretty-format', async () => {
+    const tests = await run(`
+      it('x', () => {
+        expect({ b: [1, 'two'], a: new Map([['k', null]]) }).toMatchInlineSnapshot(\`
+          {
+            "a": Map {
+              "k" => null,
+            },
+            "b": [
+              1,
+              "two",
+            ],
+          }
+        \`);
+      });
+    `);
+    expect(tests[0]).toEqual({ name: 'x', passed: true });
+  });
+});

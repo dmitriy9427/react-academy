@@ -9,6 +9,7 @@ import { ModulePage } from './pages/ModulePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import './styles/global.css';
 import './styles/viz.css';
+import './styles/viz-testing.css';
 
 const router = createBrowserRouter([
   {

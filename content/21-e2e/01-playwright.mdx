@@ -1,0 +1,89 @@
+---
+title: "Playwright: архитектура, локаторы, авто-ожидание"
+summary: "Как Playwright управляет браузером, локаторы как у пользователя, проверки действий перед кликом и web-first assertions вместо sleep."
+level: M
+minutes: 45
+---
+
+import * as ex from './01-playwright.ex'
+
+## Зачем e2e, если есть интеграционные тесты
+
+Интеграционные тесты в jsdom/happy-dom не видят: сборку и конфиг, настоящие CSS и раскладку, роутинг на сервере, CORS,
+куки, реальный бэкенд, разницу браузеров. E2E проверяет **систему целиком** глазами пользователя. Цена — скорость и
+стабильность, поэтому e2e пишут на **критичные пути**: вход, регистрация, оплата, главный сценарий продукта.
+
+## Архитектура Playwright
+
+<Sequence
+  title="Что происходит при await page.getByRole('button').click()"
+  actors={['Тест (Node)', 'Playwright', 'Браузер']}
+  messages={[
+    { from: 0, to: 1, label: 'locator.click()', note: 'Тест не управляет браузером напрямую — он отправляет команду серверу Playwright (в том же процессе или отдельном драйвере) по протоколу.' },
+    { from: 1, to: 2, label: 'найти элементы по роли и имени', note: 'Через протокол браузера: CDP для Chromium, свои патченные протоколы для Firefox и WebKit. Код поиска выполняется внутри страницы.' },
+    { from: 2, to: 1, label: '1 элемент, ещё анимируется', note: 'Проверки действий (actionability): виден, стабилен, включён, получает события.' },
+    { from: 1, to: 1, label: 'ждать, повторить проверку', note: 'Никаких sleep: Playwright повторяет проверку, пока условие не выполнится или не истечёт таймаут.' },
+    { from: 1, to: 2, label: 'mouse move → down → up в центр', note: 'Настоящие события ввода на уровне браузера, а не dispatchEvent из JS. Браузер сам генерирует pointer/mouse/click.' },
+    { from: 2, to: 0, label: 'готово', kind: 'res', note: 'Только теперь промис click() выполняется.' },
+  ]}
+/>
+
+Отсюда сильные стороны Playwright: один API для Chromium, Firefox и WebKit; изолированные **контексты браузера** (как
+профили инкогнито — свои куки и localStorage на каждый тест, создаются за миллисекунды); настоящие события ввода;
+перехват сети; трассировка каждого шага.
+
+## Локаторы
+
+```ts
+page.getByRole('button', { name: 'Оформить заказ' });
+page.getByLabel('Email');
+page.getByText('Корзина пуста');
+page.getByTestId('price-chart');
+page.getByRole('listitem').filter({ hasText: 'Молоко' }).getByRole('button', { name: 'Удалить' });
+```
+
+Локатор — это **описание**, как найти элемент, а не найденный элемент. Он вычисляется заново при каждом действии и
+проверке — поэтому переживает перерисовки, когда старая ссылка на DOM-узел стала бы недействительной.
+
+<Quiz data={ex.locatorQuiz} />
+
+## Авто-ожидание и web-first assertions
+
+Перед действием Playwright проверяет, что с элементом **можно** работать:
+
+<Quiz data={ex.actionabilityQuiz} />
+
+Проверки устроены так же: `await expect(locator).toBeVisible()` **повторяет** проверку до успеха или таймаута
+(по умолчанию 5 с). Это и есть web-first assertions. Сравни с фиксированным ожиданием — подвигай ползунок и включи
+«медленный CI»:
+
+<AutoWaitViz />
+
+```ts
+// плохо: проверка один раз, в случайный момент
+expect(await page.locator('.toast').isVisible()).toBe(true);
+// плохо: медленно и всё равно ненадёжно
+await page.waitForTimeout(2000);
+// хорошо: ждём ровно столько, сколько нужно
+await expect(page.getByRole('status')).toHaveText('Сохранено');
+```
+
+<Exercise data={ex.pollExpect}>
+Так устроены `expect(locator)`, `expect.poll` и `toPass` в Playwright, а также `waitFor` в Testing Library. Интервалы
+100, 250, 500, 1000 мс — те же, что у `expect.poll` по умолчанию.
+</Exercise>
+
+<Callout type="mistake" title="Ручные проверки вместо web-first">
+`expect(await locator.textContent()).toBe('3')` — проверка одного момента. `await expect(locator).toHaveText('3')` —
+повторяемая. Признак ошибки — `await` **внутри** `expect(...)`. Правило линтера `playwright/prefer-web-first-assertions`
+ловит это автоматически.
+</Callout>
+
+<Cheatsheet>
+- E2E — для критичных путей: система целиком в настоящем браузере.
+- Playwright: тест → сервер Playwright → браузер (CDP и патченные протоколы); настоящие события ввода.
+- Контекст браузера = изолированный профиль на тест.
+- Локаторы ленивые: `getByRole`, `getByLabel`, `getByText`, `getByTestId`, `filter({ hasText })`.
+- Перед действием: прикреплён, единственный, видим, стабилен, включён, получает события.
+- Web-first: `await expect(locator).toBeVisible()` повторяет до успеха. Никаких `waitForTimeout`.
+</Cheatsheet>

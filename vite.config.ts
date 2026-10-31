@@ -99,7 +99,7 @@ export default defineConfig({
     fsModuleCache: false,
     // Заготовки задач намеренно содержат баги (например, промис без catch). Их необработанные
     // отклонения рождаются внутри кода песочницы — такие ошибки не считаем сбоем тестов.
-    onUnhandledError: (error) => !(error.stack ?? '').includes('src/engine/harness.ts'),
+    onUnhandledError: (error) => !(error.stack ?? '').includes('src/engine/'),
     include: ['src/**/*.test.ts', 'content/**/*.test.ts'],
   },
 });

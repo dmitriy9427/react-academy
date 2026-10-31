@@ -1,0 +1,83 @@
+---
+title: "vi.spyOn, clear, reset и restore"
+summary: "Шпион на методе объекта, геттеры и прототипы, три уровня сброса и как не дать моку протечь в соседний тест."
+level: M
+minutes: 35
+---
+
+import * as ex from './02-spy-on.ex'
+
+## Шпион на существующем методе
+
+`vi.fn()` создаёт **новую** функцию — её нужно как-то передать в код. `vi.spyOn(obj, 'method')` **заменяет** метод
+существующего объекта шпионом. По умолчанию шпион вызывает оригинал (call-through), но записывает вызовы; поведение можно
+подменить.
+
+```ts
+const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // заглушить вывод
+const random = vi.spyOn(Math, 'random').mockReturnValue(0.42);       // детерминизм
+const getItem = vi.spyOn(Storage.prototype, 'getItem');              // все localStorage/sessionStorage
+const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false); // геттер
+```
+
+Шпион живёт до `mockRestore()`. Поиграй с моделью шпиона:
+
+<MockAnatomy />
+
+## Три уровня сброса
+
+| | история вызовов | реализация и Once | объект получает оригинал |
+|---|---|---|---|
+| `mockClear()` / `vi.clearAllMocks()` / `clearMocks: true` | стирается | остаётся | — |
+| `mockReset()` / `vi.resetAllMocks()` / `mockReset: true` | стирается | исходная (с Vitest 3) | — |
+| `mockRestore()` / `vi.restoreAllMocks()` / `restoreMocks: true` | стирается | исходная | да (только vi.spyOn) |
+
+<Quiz data={ex.resetQuiz} />
+
+<Callout type="tip" title="Что поставить в конфиг">
+`restoreMocks: true` — шпионы никогда не протекают между тестами. Плюс `clearMocks: true`, если моки модулей (`vi.mock`)
+общие на файл, а проверки вызовов есть в нескольких тестах. Моки, настроенные в `beforeEach`, переживут любой сброс,
+потому что настраиваются заново.
+</Callout>
+
+## Как устроен spyOn
+
+<Exercise data={ex.ownSpyOn}>
+Тонкость с прототипом — не академическая. `window.addEventListener`, `localStorage.getItem`, методы классов живут в
+прототипах. Если restore просто присвоит оригинал, у объекта навсегда останется собственное свойство — и следующий
+`spyOn(Storage.prototype, …)` его не перехватит.
+</Exercise>
+
+## Шпион как проверка внешнего эффекта
+
+Предупреждение в консоль — внешний эффект: его не видно в возвращаемом значении. Значит, здесь проверка вызова — это
+проверка поведения.
+
+<Exercise data={ex.warnOnceTests}>
+Заодно отличный пример, зачем `mockImplementation(() => {})`: тесты не должны засорять вывод ожидаемыми предупреждениями.
+</Exercise>
+
+<Callout type="mistake" title="Шпион, поставленный слишком поздно">
+```ts
+import { log } from './logger';
+const save = log.bind(null, 'save'); // ссылка на оригинал сохранена при импорте
+vi.spyOn(logger, 'log');             // шпион на объекте, но save держит старую функцию
+```
+Шпион перехватывает только обращения **через объект** после его установки. Код, который сохранил ссылку на метод заранее
+(`const { log } = logger`, `.bind`, колбэк, переданный при инициализации), шпиона не увидит.
+</Callout>
+
+<Callout type="warn" title="spyOn на ES-модуле">
+`import * as api from './api'; vi.spyOn(api, 'getUser')` — в нативном ESM падает с `Cannot redefine property`: объект
+пространства имён модуля заморожен. В Vitest это иногда «работает» из-за трансформации модулей, но полагаться на это не
+стоит. Для модулей — `vi.mock` (следующий урок) или внедрение зависимости.
+</Callout>
+
+<Cheatsheet>
+- `vi.spyOn(obj, 'm')` — заменить метод шпионом (call-through); `.mockImplementation` / `.mockReturnValue` — подменить.
+- Геттер/сеттер: `vi.spyOn(obj, 'prop', 'get' | 'set')`.
+- Методы из прототипа: `vi.spyOn(Storage.prototype, 'getItem')`.
+- clear — история; reset — + реализация; restore — + оригинал объекту (только spyOn).
+- Конфиг: `restoreMocks: true` против протечек.
+- Шпион не видит ссылки, сохранённые до его установки. ESM-namespace не шпионится.
+</Cheatsheet>

@@ -1,0 +1,171 @@
+---
+title: Конфиг, покрытие и тесты типов
+summary: "vitest.config до дна: setup-файлы, projects, pool, фильтры, CI; как устроено покрытие v8 и Istanbul; expectTypeOf."
+level: S
+minutes: 50
+---
+
+import * as ex from './04-config-coverage.ex'
+
+## Конфиг, который стоит знать
+
+```ts
+// vitest.config.ts
+import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],             // те же плагины и алиасы, что у приложения
+  test: {
+    environment: 'happy-dom',
+    setupFiles: ['./test/setup.ts'], // перед КАЖДЫМ тестовым файлом, в его воркере
+    globalSetup: './test/global.ts', // ОДИН раз на прогон, в главном процессе (поднять БД)
+    include: ['src/**/*.test.{ts,tsx}'],
+    restoreMocks: true,           // vi.restoreAllMocks() после каждого теста
+    unstubGlobals: true,          // откатывать vi.stubGlobal
+    pool: 'forks',                // forks | threads | vmThreads
+    testTimeout: 5_000,
+    allowOnly: !process.env.CI,   // забытый it.only не пройдёт в CI
+    coverage: {
+      provider: 'v8',             // или 'istanbul'
+      include: ['src/**'],
+      exclude: ['**/*.stories.tsx', 'src/generated/**'],
+      thresholds: { lines: 80, branches: 75 },
+    },
+  },
+});
+```
+
+```ts
+// test/setup.ts
+import '@testing-library/jest-dom/vitest';
+import { cleanup } from '@testing-library/react';
+import { server } from './msw/server';
+
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+afterEach(() => {
+  server.resetHandlers();
+  cleanup();
+});
+afterAll(() => server.close());
+```
+
+<Quiz data={ex.configQuiz} />
+
+**Командная строка** на каждый день:
+
+| Команда | Что делает |
+|---|---|
+| `vitest` | watch-режим: перезапуск затронутых тестов |
+| `vitest run` | один прогон (CI) |
+| `vitest cart` | только файлы, в пути которых есть `cart` |
+| `vitest -t "скидка"` | только тесты, в имени которых есть «скидка» |
+| `vitest --changed origin/main` | только тесты, задетые изменениями относительно ветки |
+| `vitest --shard=1/4` | четверть тестов — для параллельных джоб CI |
+| `vitest --coverage` | с покрытием |
+| `vitest --project unit` | один проект из `test.projects` |
+
+## Как считается покрытие
+
+Есть два способа узнать, какие строки выполнились.
+
+**Istanbul — инструментация.** Перед запуском код переписывается: перед каждым оператором и в каждой ветке вставляется
+счётчик. Посмотри, во что превращается функция и как растут счётчики:
+
+<CodeSteps
+  title="Istanbul: код после инструментации"
+  outTitle="Счётчики"
+  code={`function grade(score) {
+  cov.f[0]++;
+  cov.s[0]++;
+  if (score < 0 || score > 100) {
+    cov.b[0][0]++; cov.s[1]++;
+    throw new RangeError('score');
+  } else { cov.b[0][1]++; }
+  cov.s[2]++;
+  if (score >= 90) {
+    cov.b[1][0]++; cov.s[3]++;
+    return 'A';
+  } else { cov.b[1][1]++; }
+  cov.s[4]++;
+  return score >= 60
+    ? (cov.b[2][0]++, 'B')
+    : (cov.b[2][1]++, 'C');
+}`}
+  steps={[
+    { lines: [2, 3], phase: 'grade(95)', out: ['f: [1]', 's: [1, 0, 0, 0, 0]', 'b: [[0,0], [0,0], [0,0]]'], note: 'Вход в функцию и первый оператор.' },
+    { lines: [7, 8, 10, 11], phase: 'grade(95)', out: ['f: [1]', 's: [1, 0, 1, 1, 0]', 'b: [[0,1], [1,0], [0,0]]'], note: 'Первое условие ложно (добавленная инструментатором else-ветка), второе истинно. Вернули A.' },
+    { lines: [2, 3, 7, 8, 12, 13, 15], phase: 'grade(70)', out: ['f: [2]', 's: [2, 0, 2, 1, 1]', 'b: [[0,2], [1,1], [1,0]]'], note: 'Тернарник: в выражение нельзя вставить оператор, поэтому счётчик встроен через запятую.' },
+    { lines: [5, 6, 16], phase: 'итог', tone: 'warn', out: ['f: [2]', 's: [2, 0, 2, 1, 1]  → 80% операторов', 'b: [[0,2], [1,1], [1,0]]  → 4 из 6 веток', 'не выполнялись: throw (стр. 6), ветка C'], note: 'Нулевые счётчики и есть красные места в отчёте. Тестов на ошибку и на оценку C нет.' },
+  ]}
+/>
+
+<Exercise data={ex.instrument}>
+Сделай работу инструментатора руками — после этого отчёт о покрытии перестанет быть магией.
+</Exercise>
+
+**V8 — встроенное покрытие движка.** V8 сам умеет считать, какие блоки байткода выполнялись (то же, что вкладка Coverage
+в DevTools). Код не переписывается, поэтому тесты идут почти с обычной скоростью. Но V8 считает по **выполненному**
+JavaScript, а это код после трансформации Vite (TS, JSX). Vitest переводит результат обратно на исходники через source
+maps, а с версии 3 — ещё и через анализ AST исходника (`coverage.experimentalAstAwareRemapping`, в Vitest 4 стал
+поведением по умолчанию), поэтому отчёт v8 теперь практически совпадает с Istanbul.
+
+<Flow
+  title="Покрытие через V8"
+  steps={[
+    { label: 'Vite трансформирует', sub: 'TS/JSX → JS + source map', tone: 'cpu', note: 'Тесты выполняют уже трансформированный код.' },
+    { label: 'V8 считает блоки', sub: 'node:inspector', tone: 'gpu', note: 'Профайлер движка отмечает выполненные диапазоны байтов. Инструментации нет.' },
+    { label: 'Перевод на исходник', sub: 'source maps + AST', tone: 'js', note: 'Диапазоны сгенерированного кода переводятся в строки, операторы и ветки исходного файла.' },
+    { label: 'Отчёт', sub: 'html, lcov, json', tone: 'net', note: 'coverage-final.json в формате Istanbul — его читают все инструменты, включая сервисы вроде Codecov.' },
+  ]}
+/>
+
+| | v8 | istanbul |
+|---|---|---|
+| Как | счётчики движка | переписывание кода |
+| Скорость | почти без замедления | медленнее (лишний код) |
+| Среды | только V8 (Node, Chromium) | любые, включая Firefox и WebKit в browser mode |
+| Точность | с AST-ремаппингом — как istanbul | эталон |
+
+<Exercise data={ex.coverageSummary}>
+Отчёт — это просто арифметика над счётчиками. Именно так считаются проценты в `coverage/index.html`.
+</Exercise>
+
+## Тесты типов
+
+Для библиотек и сложных утилитных типов тесты нужны на уровне **типов**: они не выполняются, а проверяются компилятором.
+
+```ts
+// utils.test-d.ts — запуск: vitest --typecheck
+import { expectTypeOf } from 'vitest';
+
+test('pick сохраняет типы', () => {
+  expectTypeOf(pick({ a: 1, b: 'x' }, ['a'])).toEqualTypeOf<{ a: number }>();
+  expectTypeOf(useUser).returns.toMatchTypeOf<{ id: string }>();
+  // @ts-expect-error — ключа c нет
+  pick({ a: 1 }, ['c']);
+});
+```
+
+`// @ts-expect-error` — отрицательный тест: строка **обязана** не компилироваться, иначе ошибка «неиспользованная
+директива». Как работает `expectTypeOf` изнутри — узнаешь, написав его:
+
+<Exercise data={ex.typeTests}>
+Задача проверяется настоящим компилятором TypeScript. Трюк с параметрами-кортежами использует и сам Vitest.
+</Exercise>
+
+<Callout type="interview" title="Вопрос на собеседовании">
+«Тесты в CI идут 20 минут. Что сделаешь?» Сильный ответ по шагам: посмотреть отчёт о длительности (`--reporter=verbose`,
+`slowTestThreshold`) — обычно виноваты единицы файлов; заменить реальные таймеры фейковыми, `sleep` — ожиданием условия;
+`happy-dom` вместо `jsdom` где возможно; `pool: 'threads'` и `isolate: false` для чистых unit-тестов; `--shard` на
+несколько джоб; `--changed` в PR; дорогую подготовку — в `beforeAll`/`globalSetup`.
+</Callout>
+
+<Cheatsheet>
+- `setupFiles` — в каждом воркере перед файлом (матчеры, MSW, cleanup). `globalSetup` — раз на прогон (БД в Docker).
+- `restoreMocks`, `unstubGlobals`, `allowOnly: false` в CI.
+- Фильтры: путь, `-t`, `--changed`, `--project`, `--shard=1/4`.
+- Istanbul: счётчики в переписанном коде. V8: счётчики движка + ремаппинг на исходник.
+- Ветки считаются по отдельности: if без else — две ветки.
+- Тесты типов: `expectTypeOf(...).toEqualTypeOf<T>()`, `// @ts-expect-error`, `vitest --typecheck`.
+</Cheatsheet>

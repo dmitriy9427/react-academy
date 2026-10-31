@@ -104,6 +104,87 @@ function subsetEquals(actual: unknown, expected: unknown): boolean {
   );
 }
 
+// ---------- сериализация снапшотов (упрощённый pretty-format, как в Vitest) ----------
+
+export function serialize(value: unknown, indent = '', seen = new Set<object>()): string {
+  const inner = indent + '  ';
+  if (typeof value === 'string') return JSON.stringify(value);
+  if (typeof value === 'bigint') return `${value}n`;
+  if (typeof value === 'symbol' || typeof value === 'number' || typeof value === 'boolean' || value == null) {
+    return Object.is(value, -0) ? '-0' : String(value);
+  }
+  if (typeof value === 'function') return `[Function ${value.name || 'anonymous'}]`;
+  const obj = value as object;
+  if (isAsymmetric(obj)) return obj[ASYMMETRIC]();
+  if (typeof (obj as Element).outerHTML === 'string') return (obj as Element).outerHTML;
+  if (seen.has(obj)) return '[Circular]';
+  if (obj instanceof Date) return obj.toISOString();
+  if (obj instanceof RegExp) return String(obj);
+  if (obj instanceof Error) return `[${obj.name}: ${obj.message}]`;
+  seen.add(obj);
+  try {
+    const block = (open: string, items: string[], close: string) =>
+      items.length ? `${open}\n${items.map((i) => `${inner}${i},\n`).join('')}${indent}${close}` : `${open}${close}`;
+    if (Array.isArray(obj)) return block('[', obj.map((v) => serialize(v, inner, seen)), ']');
+    if (obj instanceof Map) {
+      return block('Map {', [...obj].map(([k, v]) => `${serialize(k, inner, seen)} => ${serialize(v, inner, seen)}`), '}');
+    }
+    if (obj instanceof Set) return block('Set {', [...obj].map((v) => serialize(v, inner, seen)), '}');
+    const proto = Object.getPrototypeOf(obj);
+    const name = proto === null ? 'Object' : proto === Object.prototype ? 'Object' : (proto.constructor?.name ?? 'Object');
+    const keys = Object.keys(obj).sort();
+    const items = keys.map((k) => `${JSON.stringify(k)}: ${serialize((obj as any)[k], inner, seen)}`);
+    return block(`${name === 'Object' ? '' : `${name} `}{`, items, '}');
+  } finally {
+    seen.delete(obj);
+  }
+}
+
+/** Убрать общий отступ и крайние пустые строки — как Vitest делает с inline-снапшотами. */
+function dedent(text: string): string {
+  const lines = text.replace(/^\n/, '').replace(/\n\s*$/, '').split('\n');
+  const pad = Math.min(...lines.filter((l) => l.trim()).map((l) => l.match(/^ */)![0].length));
+  return lines.map((l) => l.slice(Number.isFinite(pad) ? pad : 0)).join('\n');
+}
+
+// ---------- DOM (как в @testing-library/jest-dom) ----------
+
+interface DomNode {
+  nodeType: number;
+  isConnected?: boolean;
+  textContent: string | null;
+  ownerDocument?: { activeElement: unknown; defaultView?: { getComputedStyle(el: unknown): { display: string; visibility: string; opacity: string } } };
+  parentElement?: DomNode | null;
+  hasAttribute?(name: string): boolean;
+  getAttribute?(name: string): string | null;
+  outerHTML?: string;
+  [key: string]: any;
+}
+
+function assertElement(received: unknown, matcher: string): DomNode {
+  const el = received as DomNode | null;
+  if (!el || typeof el !== 'object' || el.nodeType !== 1) {
+    throw new AssertionError(`${matcher}: ожидался DOM-элемент, получено ${show(received)}. Найди его через screen.getBy…`);
+  }
+  return el;
+}
+
+const shortHtml = (el: DomNode) => {
+  const html = el.outerHTML ?? '';
+  return html.length > 120 ? `${html.slice(0, 117)}…` : html;
+};
+
+function isVisible(el: DomNode | null | undefined): boolean {
+  for (let node = el; node; node = node.parentElement) {
+    if (node.hasAttribute?.('hidden')) return false;
+    const style = node.ownerDocument?.defaultView?.getComputedStyle(node);
+    if (style && (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0')) return false;
+  }
+  return !!el?.isConnected;
+}
+
+const normalizeText = (text: string | null) => (text ?? '').replace(/\s+/g, ' ').trim();
+
 // ---------- матчеры ----------
 
 interface Outcome {
@@ -277,6 +358,105 @@ function createMatchers(actual: any, mode: 'value' | 'rejects'): Matchers {
         received: callsText(mock),
       };
     },
+    toHaveBeenCalledOnce: () => {
+      const mock = assertMock(actual, 'toHaveBeenCalledOnce');
+      return { pass: mock.mock.calls.length === 1, expected: 'ровно один вызов', received: callsText(mock) };
+    },
+    toHaveBeenCalledBefore: (other) => {
+      const mock = assertMock(actual, 'toHaveBeenCalledBefore');
+      const next = assertMock(other, 'toHaveBeenCalledBefore');
+      const a = mock.mock.invocationCallOrder[0];
+      const b = next.mock.invocationCallOrder[0];
+      return {
+        pass: a !== undefined && (b === undefined || a < b),
+        expected: `первый вызов ${mock.getMockName()} раньше первого вызова ${next.getMockName()}`,
+        received: `порядок вызовов: ${a ?? '—'} и ${b ?? '—'}`,
+      };
+    },
+    toHaveReturned: () => {
+      const mock = assertMock(actual, 'toHaveReturned');
+      return { pass: mock.mock.results.some((r) => r.type === 'return'), expected: 'хотя бы один возврат без исключения', received: show(mock.mock.results) };
+    },
+    toHaveReturnedTimes: (n) => {
+      const mock = assertMock(actual, 'toHaveReturnedTimes');
+      const count = mock.mock.results.filter((r) => r.type === 'return').length;
+      return { pass: count === n, expected: `${n} возврат(ов)`, received: String(count) };
+    },
+    toSatisfy: (predicate) => ({ pass: !!predicate(actual), expected: 'значение, удовлетворяющее предикату', received: show(actual) }),
+    toMatchInlineSnapshot: (snapshot?: string) => {
+      const received = serialize(actual);
+      if (snapshot === undefined) {
+        return {
+          pass: false,
+          expected: 'inline-снапшот',
+          received,
+          hint: 'В настоящем Vitest снапшот записался бы в код сам. Здесь скопируй вывод выше в toMatchInlineSnapshot(`…`).',
+        };
+      }
+      return { pass: dedent(snapshot) === received, expected: dedent(snapshot), received, hint: 'Если изменение намеренное — обнови снапшот (vitest -u).' };
+    },
+    // --- DOM-матчеры jest-dom ---
+    toBeInTheDocument: () => {
+      if (actual === null || actual === undefined) {
+        return { pass: false, expected: 'элемент в документе', received: show(actual), hint: 'queryBy… вернул null: элемента нет.' };
+      }
+      const el = assertElement(actual, 'toBeInTheDocument');
+      return { pass: !!el.isConnected, expected: 'элемент в документе', received: el.isConnected ? shortHtml(el) : 'элемент отсоединён от документа' };
+    },
+    toBeVisible: () => {
+      const el = assertElement(actual, 'toBeVisible');
+      return { pass: isVisible(el), expected: 'видимый элемент', received: shortHtml(el) };
+    },
+    toHaveTextContent: (text: string | RegExp) => {
+      const el = assertElement(actual, 'toHaveTextContent');
+      const content = normalizeText(el.textContent);
+      return {
+        pass: typeof text === 'string' ? content.includes(text) : text.test(content),
+        expected: `текст ${typeof text === 'string' ? show(text) : text}`,
+        received: show(content),
+      };
+    },
+    toBeDisabled: () => {
+      const el = assertElement(actual, 'toBeDisabled');
+      return { pass: !!el.disabled || el.getAttribute?.('aria-disabled') === 'true', expected: 'disabled', received: shortHtml(el) };
+    },
+    toBeEnabled: () => {
+      const el = assertElement(actual, 'toBeEnabled');
+      return { pass: !el.disabled && el.getAttribute?.('aria-disabled') !== 'true', expected: 'активный элемент', received: shortHtml(el) };
+    },
+    toBeChecked: () => {
+      const el = assertElement(actual, 'toBeChecked');
+      const checked = 'checked' in el ? !!el.checked : el.getAttribute?.('aria-checked') === 'true';
+      return { pass: checked, expected: 'отмеченный элемент', received: shortHtml(el) };
+    },
+    toHaveValue: (value) => {
+      const el = assertElement(actual, 'toHaveValue');
+      const current = el.type === 'number' ? (el.value === '' ? null : Number(el.value)) : el.value;
+      return { pass: equals(current, value), expected: show(value), received: show(current) };
+    },
+    toHaveAttribute: (name: string, ...value: unknown[]) => {
+      const el = assertElement(actual, 'toHaveAttribute');
+      const has = !!el.hasAttribute?.(name);
+      const current = el.getAttribute?.(name);
+      return {
+        pass: has && (value.length === 0 || equals(current, value[0])),
+        expected: value.length ? `${name}=${show(value[0])}` : `атрибут ${name}`,
+        received: has ? `${name}=${show(current)}` : 'атрибута нет',
+      };
+    },
+    toHaveClass: (...names: string[]) => {
+      const el = assertElement(actual, 'toHaveClass');
+      const list = String(el.className ?? '').split(/\s+/);
+      return { pass: names.every((n) => list.includes(n)), expected: `классы ${names.join(' ')}`, received: show(el.className) };
+    },
+    toHaveFocus: () => {
+      const el = assertElement(actual, 'toHaveFocus');
+      return { pass: el.ownerDocument?.activeElement === el, expected: 'элемент в фокусе', received: 'фокус на другом элементе' };
+    },
+    toBeEmptyDOMElement: () => {
+      const el = assertElement(actual, 'toBeEmptyDOMElement');
+      return { pass: el.childNodes?.length === 0, expected: 'пустой элемент', received: shortHtml(el) };
+    },
     toHaveReturnedWith: (value) => {
       const mock = assertMock(actual, 'toHaveReturnedWith');
       return {
@@ -288,7 +468,12 @@ function createMatchers(actual: any, mode: 'value' | 'rejects'): Matchers {
   };
 }
 
-function report(name: string, negated: boolean, outcome: Outcome): void {
+interface AssertState {
+  count: number;
+}
+
+function report(name: string, negated: boolean, outcome: Outcome, state?: AssertState): void {
+  if (state) state.count++;
   if (outcome.pass !== negated) return;
   const lines = [`expect(…)${negated ? '.not' : ''}.${name}(…)`, ''];
   if (outcome.expected !== undefined) lines.push(`Ожидалось: ${negated ? 'НЕ ' : ''}${outcome.expected}`);
@@ -297,16 +482,16 @@ function report(name: string, negated: boolean, outcome: Outcome): void {
   throw new AssertionError(lines.join('\n'));
 }
 
-function wrapSync(actual: unknown, negated: boolean, mode: 'value' | 'rejects' = 'value') {
+function wrapSync(actual: unknown, negated: boolean, mode: 'value' | 'rejects' = 'value', state?: AssertState) {
   const matchers = createMatchers(actual, mode);
   const api: Record<string, (...args: unknown[]) => void> = {};
   for (const [name, fn] of Object.entries(matchers)) {
-    api[name] = (...args) => report(name, negated, fn(...args));
+    api[name] = (...args) => report(name, negated, fn(...args), state);
   }
   return api;
 }
 
-function wrapAsync(promise: unknown, negated: boolean, kind: 'resolves' | 'rejects') {
+function wrapAsync(promise: unknown, negated: boolean, kind: 'resolves' | 'rejects', state: AssertState) {
   const names = Object.keys(createMatchers(undefined, 'value'));
   const api: Record<string, (...args: unknown[]) => Promise<void>> = {};
   for (const name of names) {
@@ -321,29 +506,52 @@ function wrapAsync(promise: unknown, negated: boolean, kind: 'resolves' | 'rejec
         if (kind === 'resolves') {
           throw new AssertionError(`.resolves: промис отклонён с ${show(error)}, а ожидалось выполнение`);
         }
-        wrapSync(error, negated, 'rejects')[name](...args);
+        wrapSync(error, negated, 'rejects', state)[name](...args);
         return;
       }
       if (kind === 'rejects') {
         throw new AssertionError(`.rejects: промис выполнился со значением ${show(value)}, а ожидалось отклонение`);
       }
-      wrapSync(value, negated)[name](...args);
+      wrapSync(value, negated, 'value', state)[name](...args);
     };
   }
   return api;
 }
 
 export function createExpect() {
+  const state: AssertState = { count: 0 };
+  let expectedCount: number | null = null;
+  let needsAny = false;
   const expect = (actual: unknown) => {
-    const api: any = wrapSync(actual, false);
-    api.not = wrapSync(actual, true);
-    api.resolves = wrapAsync(actual, false, 'resolves');
-    api.rejects = wrapAsync(actual, false, 'rejects');
-    api.resolves.not = wrapAsync(actual, true, 'resolves');
-    api.rejects.not = wrapAsync(actual, true, 'rejects');
+    const api: any = wrapSync(actual, false, 'value', state);
+    api.not = wrapSync(actual, true, 'value', state);
+    api.resolves = wrapAsync(actual, false, 'resolves', state);
+    api.rejects = wrapAsync(actual, false, 'rejects', state);
+    api.resolves.not = wrapAsync(actual, true, 'resolves', state);
+    api.rejects.not = wrapAsync(actual, true, 'rejects', state);
     return api;
   };
+  /** Сколько проверок обязано выполниться в тесте — ловит забытые await и непройденные catch-ветки. */
+  expect.assertions = (n: number) => {
+    expectedCount = n;
+  };
+  expect.hasAssertions = () => {
+    needsAny = true;
+  };
+  expect.resetAssertions = () => {
+    state.count = 0;
+    expectedCount = null;
+    needsAny = false;
+  };
+  expect.verifyAssertions = () => {
+    if (expectedCount !== null && state.count !== expectedCount) {
+      throw new AssertionError(`expect.assertions(${expectedCount}): выполнено проверок — ${state.count}`);
+    }
+    if (needsAny && state.count === 0) throw new AssertionError('expect.hasAssertions(): в тесте не выполнилось ни одной проверки');
+  };
   expect.any = (ctor: any) => asymmetric(`Any<${ctor?.name}>`, (v) => matchesType(ctor, v));
+  expect.closeTo = (n: number, digits = 2) =>
+    asymmetric(`NumberCloseTo ${n} (${digits} знака)`, (v) => typeof v === 'number' && Math.abs(v - n) < 10 ** -digits / 2);
   expect.anything = () => asymmetric('Anything', (v) => v !== null && v !== undefined);
   expect.stringContaining = (s: string) =>
     asymmetric(`StringContaining ${show(s)}`, (v) => typeof v === 'string' && v.includes(s));

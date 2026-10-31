@@ -1,0 +1,163 @@
+---
+title: "Фикстуры, Page Object, сеть и CI"
+summary: "Как устроены фикстуры Playwright, Page Object Model, сохранённая авторизация, page.route, трассировка, ретраи, flaky-тесты и шардинг."
+level: S
+minutes: 50
+---
+
+import * as ex from './02-fixtures-ci.ex'
+
+## Фикстуры: внедрение зависимостей для тестов
+
+В Playwright Test нет `beforeEach` на каждый чих — вместо них **фикстуры**. Тест просит то, что ему нужно, деструктуризацией
+параметров, а раннер создаёт это, отдаёт и потом убирает:
+
+```ts
+// fixtures.ts
+import { test as base } from '@playwright/test';
+
+type Fixtures = { todoPage: TodoPage; adminUser: User };
+
+export const test = base.extend<Fixtures>({
+  adminUser: async ({ request }, use) => {
+    const user = await createUser(request, { role: 'admin' }); // подготовка
+    await use(user);                                           // тест работает
+    await deleteUser(request, user.id);                        // очистка — даже если тест упал
+  },
+  todoPage: async ({ page }, use) => {
+    const todo = new TodoPage(page);
+    await todo.goto();
+    await use(todo);
+  },
+});
+
+// todo.spec.ts
+test('добавляет задачу', async ({ todoPage }) => {
+  await todoPage.add('Купить молоко');
+  await expect(todoPage.items).toHaveText(['Купить молоко']);
+});
+```
+
+<Sequence
+  title="Жизненный цикл фикстур одного теста"
+  actors={['Раннер', 'browser', 'page', 'todoPage', 'Тест']}
+  messages={[
+    { from: 0, to: 4, label: 'тесту нужен todoPage', note: 'Раннер читает параметры функции теста и строит граф зависимостей: todoPage ← page ← context ← browser.' },
+    { from: 0, to: 1, label: 'setup (worker scope)', note: 'browser живёт на весь воркер: запускается один раз и переиспользуется.' },
+    { from: 0, to: 2, label: 'setup → use(page)', note: 'page (и context) — scope test: новый на каждый тест, полная изоляция.' },
+    { from: 0, to: 3, label: 'setup → use(todoPage)', note: 'Фикстура «замирает» на await use(...) до конца теста.' },
+    { from: 0, to: 4, label: 'тест выполняется' },
+    { from: 0, to: 3, label: 'teardown', note: 'Обратный порядок: сначала зависящие, потом зависимости.' },
+    { from: 0, to: 2, label: 'teardown: закрыть контекст', kind: 'res' },
+  ]}
+/>
+
+Чем фикстуры лучше хуков: создаётся только то, что тест реально запросил; зависимости явные; подготовка и очистка рядом
+в одной функции; переиспользование без наследования.
+
+<Exercise data={ex.fixtures}>
+Самая интересная часть — как приостановить фикстуру на `await use(value)` до конца теста. Это два промиса: один отдаёт
+значение наружу, второй держит фикстуру, пока тест не закончится.
+</Exercise>
+
+## Page Object Model
+
+Page Object прячет **как** взаимодействовать со страницей за методами **что** сделать:
+
+```ts
+export class LoginPage {
+  constructor(private page: Page) {}
+  readonly email = this.page.getByLabel('Email');
+  readonly error = this.page.getByRole('alert');
+  async goto() { await this.page.goto('/login'); }
+  async login(email: string, password: string) {
+    await this.email.fill(email);
+    await this.page.getByLabel('Пароль').fill(password);
+    await this.page.getByRole('button', { name: 'Войти' }).click();
+  }
+}
+```
+
+Правила: проверки (`expect`) — в тестах, а не в page object; локаторы — свойства; методы — действия пользователя. Изменилась
+вёрстка — правишь одно место.
+
+## Авторизация один раз
+
+Логиниться через UI в каждом тесте — медленно. Playwright сохраняет состояние (куки + localStorage) в файл и подставляет
+его в контекст:
+
+```ts
+// auth.setup.ts — отдельный проект, который запускается первым
+setup('логин', async ({ page }) => {
+  await page.goto('/login');
+  // …ввод данных…
+  await page.context().storageState({ path: 'playwright/.auth/user.json' });
+});
+
+// playwright.config.ts
+projects: [
+  { name: 'setup', testMatch: /auth\.setup\.ts/ },
+  { name: 'chromium', use: { storageState: 'playwright/.auth/user.json' }, dependencies: ['setup'] },
+],
+```
+
+Ещё быстрее — получить токен через API (`request.post('/api/login')`) без браузера.
+
+## Сеть в e2e
+
+`page.route` перехватывает запросы страницы:
+
+```ts
+await page.route('**/api/recommendations', (route) =>
+  route.fulfill({ json: [] }));                       // пустой ответ
+await page.route('**/api/pay', (route) => route.abort()); // сеть упала
+await page.route('**/*.{png,jpg}', (route) => route.abort()); // без картинок — быстрее
+await page.routeFromHAR('tests/payment.har');               // ответы из записанного HAR
+```
+
+Мокать в e2e стоит то, что нестабильно или не принадлежит тебе: сторонние платёжки, аналитику, рекламу, редкие ошибки.
+Свой бэкенд — по-настоящему, иначе это уже не e2e.
+
+## Отладка и стабильность
+
+- `npx playwright test --ui` — UI-режим: шаги, снимки DOM до и после каждого действия, сеть, консоль, «машина времени».
+- **Trace Viewer**: `trace: 'on-first-retry'` в конфиге — при падении в CI сохраняется трасса, открывается локально
+  (`npx playwright show-trace`) или на trace.playwright.dev.
+- `page.pause()` и `--debug` — пошаговое выполнение с инспектором; `codegen` записывает действия в код.
+
+<Quiz data={ex.flakyQuiz} />
+
+Причины flaky-тестов почти всегда одни и те же: проверка без авто-ожидания; тесты делят данные (один удалил то, что
+читает другой — каждому тесту свои данные); анимации (`reducedMotion: 'reduce'` в конфиге); время и часовой пояс
+(`timezoneId`, `page.clock`); гонка с сетью (`waitForResponse`). Ретраи (`retries: 2` в CI) — страховка, а отчёт
+помечает такие тесты как flaky — их чинят, а не терпят.
+
+## Шардинг
+
+Playwright параллелит тесты по воркерам на одной машине (`workers`) и по машинам (`--shard=2/4`). Чтобы джобы шли
+одинаково долго, тесты делят по длительности:
+
+<Exercise data={ex.shards}>
+Жадный алгоритм LPT (longest processing time first) — классика планирования. Он гарантирует результат не хуже 4/3
+от оптимума и почти всегда очень близок к идеалу.
+</Exercise>
+
+```yaml
+# GitHub Actions: 4 параллельные джобы, потом общий отчёт
+strategy:
+  matrix: { shard: [1, 2, 3, 4] }
+steps:
+  - run: npx playwright test --shard=${{ matrix.shard }}/4 --reporter=blob
+# отдельная джоба: npx playwright merge-reports --reporter=html ./all-blob-reports
+```
+
+<Cheatsheet>
+- Фикстуры: `test.extend({ name: async ({ deps }, use) => { setup; await use(v); teardown } })`; ленивые, явные, с очисткой.
+- Scope: `test` (page, context) и `worker` (browser, тяжёлые ресурсы).
+- Page Object: локаторы — свойства, действия — методы, expect — в тестах.
+- Авторизация: setup-проект + `storageState`; или токен через API.
+- `page.route` → `fulfill` / `abort` / HAR. Свой бэкенд — по-настоящему.
+- Отладка: `--ui`, trace `on-first-retry`, `show-trace`, `codegen`.
+- Flaky: найти причину по трассе. Ретраи — страховка, не решение.
+- `--shard=i/n` + merge-reports; балансировка по длительности.
+</Cheatsheet>

@@ -796,6 +796,8 @@ button {
 .callout code {
   font-size: 0.86em;
   padding: 0.12em 0.4em;
+  /* длинные вызовы вроде expect(…).toHaveBeenCalledWith(…) не должны раздвигать страницу на телефоне */
+  overflow-wrap: anywhere;
   border-radius: 5px;
   background: var(--bg-sunken);
   border: 1px solid var(--border);

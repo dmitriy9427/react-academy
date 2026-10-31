@@ -1,0 +1,117 @@
+---
+title: "Vitest: describe, it, expect и жизненный цикл"
+summary: "Как раннер собирает и запускает тесты, матчеры и сравнение, порядок хуков — и свой раннер с нуля."
+level: J
+minutes: 45
+---
+
+import * as ex from './01-basics.ex'
+
+## Почему Vitest
+
+Vitest — тест-раннер на базе Vite: тот же конфиг, те же плагины и алиасы, что и у приложения, нативный ESM и TypeScript без
+отдельного Babel/ts-jest. API почти совместим с Jest (`describe`, `it`, `expect`, `vi` вместо `jest`), поэтому знания
+переносятся в обе стороны. Песочница этого учебника — мини-Vitest: всё, что ниже, можно сразу пробовать в задачах.
+
+## Две фазы: сбор и запуск
+
+Главное, что нужно понять про любой раннер (Vitest, Jest, Mocha, Playwright Test): файл теста выполняется **дважды по
+смыслу**.
+
+1. **Сбор (collection).** Раннер импортирует файл. Тела `describe` выполняются **сразу** и регистрируют тесты и хуки.
+   Тела `it` пока не трогаются.
+2. **Запуск (run).** Раннер идёт по собранному дереву и выполняет тесты с хуками.
+
+<CodeSteps
+  title="Порядок выполнения файла теста"
+  outTitle="console.log"
+  code={`console.log('1. верх файла');
+
+beforeAll(() => console.log('beforeAll'));
+beforeEach(() => console.log('  beforeEach'));
+afterEach(() => console.log('  afterEach'));
+
+describe('корзина', () => {
+  console.log('2. тело describe');
+  beforeEach(() => console.log('    beforeEach корзины'));
+
+  it('добавляет', () => console.log('      тест: добавляет'));
+  it('удаляет', () => console.log('      тест: удаляет'));
+});
+
+it('отдельный', () => console.log('    тест: отдельный'));
+afterAll(() => console.log('afterAll'));`}
+  steps={[
+    { lines: [1], phase: 'сбор', out: ['1. верх файла'], note: 'Импорт файла: код верхнего уровня выполняется сразу.' },
+    { lines: [3, 4, 5], phase: 'сбор', out: ['1. верх файла'], note: 'Хуки только **регистрируются** в корневом сьюте.' },
+    { lines: [7, 8], phase: 'сбор', out: ['1. верх файла', '2. тело describe'], note: 'Тело describe выполняется **синхронно во время сбора**. Поэтому в нём нельзя делать асинхронную подготовку — для этого beforeAll/beforeEach.' },
+    { lines: [9, 11, 12, 15, 16], phase: 'сбор', out: ['1. верх файла', '2. тело describe'], note: 'Зарегистрированы три теста и хуки. Ни один тест ещё не запущен. Сбор закончен.' },
+    { lines: [3], phase: 'запуск', out: ['1. верх файла', '2. тело describe', 'beforeAll'], note: 'beforeAll корня — один раз перед первым тестом файла.' },
+    { lines: [4, 9, 11, 5], phase: 'тест 1', out: ['1. верх файла', '2. тело describe', 'beforeAll', '  beforeEach', '    beforeEach корзины', '      тест: добавляет', '  afterEach'], note: 'beforeEach — **снаружи внутрь**: сначала корневой, потом корзины. afterEach — изнутри наружу.' },
+    { lines: [4, 9, 12, 5], phase: 'тест 2', out: ['1. верх файла', '2. тело describe', 'beforeAll', '  beforeEach', '    beforeEach корзины', '      тест: добавляет', '  afterEach', '  beforeEach', '    beforeEach корзины', '      тест: удаляет', '  afterEach'], note: 'Хуки повторяются для **каждого** теста — каждый тест начинает с чистого состояния.' },
+    { lines: [4, 15, 5], phase: 'тест 3', out: ['1. верх файла', '2. тело describe', 'beforeAll', '  beforeEach', '    beforeEach корзины', '      тест: добавляет', '  afterEach', '  beforeEach', '    beforeEach корзины', '      тест: удаляет', '  afterEach', '  beforeEach', '    тест: отдельный', '  afterEach'], note: 'Тест вне describe получает только корневые хуки: beforeEach корзины на него не действует.' },
+    { lines: [16], phase: 'конец', tone: 'ok', out: ['1. верх файла', '2. тело describe', 'beforeAll', '  beforeEach', '    beforeEach корзины', '      тест: добавляет', '  afterEach', '  beforeEach', '    beforeEach корзины', '      тест: удаляет', '  afterEach', '  beforeEach', '    тест: отдельный', '  afterEach', 'afterAll'], note: 'afterAll — после последнего теста своего сьюта. Обрати внимание: он объявлен в конце файла, но это не важно — хуки привязаны к сьюту, а не к месту в коде.' },
+  ]}
+/>
+
+<Callout type="mistake" title="Подготовка в теле describe">
+```ts
+describe('users', () => {
+  const db = createTestDb(); // выполнится при СБОРЕ, даже если тесты отфильтрованы через -t
+  await db.seed();           // нельзя: тело describe синхронное
+});
+```
+Состояние создавай в `beforeEach` (свежее на каждый тест) или `beforeAll` (дорогое и только для чтения).
+</Callout>
+
+## Матчеры
+
+| Матчер | Как сравнивает | Когда |
+|---|---|---|
+| `toBe` | `Object.is` | примитивы, «тот же объект» |
+| `toEqual` | глубоко, игнорирует `undefined`-свойства и класс | обычные структуры данных |
+| `toStrictEqual` | глубоко + `undefined`-свойства, дыры массивов, класс | DTO, ответы API |
+| `toMatchObject` | подмножество | большой объект, важны несколько полей |
+| `toBeCloseTo` | с точностью до знаков | дробные числа: `0.1 + 0.2` |
+| `toThrow` | вызывает функцию, ловит ошибку | `expect(() => f()).toThrow(…)` |
+| `toContain` / `toContainEqual` | элемент по `===` / глубоко | массивы, строки |
+| `toHaveLength` / `toHaveProperty` | длина / путь к свойству | |
+
+**Асимметричные матчеры** встраиваются внутрь сравнения, когда точное значение неважно или непредсказуемо:
+`expect.any(Date)`, `expect.anything()`, `expect.stringMatching(/^u_/)`, `expect.objectContaining({...})`,
+`expect.arrayContaining([...])`, `expect.closeTo(0.3)`.
+
+<Quiz data={ex.equalityQuiz} />
+
+<Exercise data={ex.matcherTests}>
+Пять мутантов, и каждый ловится своим матчером. Подсказка: одним `toStrictEqual` с асимметричными матчерами внутри
+можно убить сразу троих.
+</Exercise>
+
+## Свой раннер с нуля
+
+Чтобы всё это стало очевидным, напиши раннер сам. Вся «магия» `describe/it` — это дерево сьютов, указатель на текущий
+сьют во время сбора и последовательный цикл при запуске.
+
+<Exercise data={ex.miniRunner}>
+Тот же механизм, что в харнессе этой песочницы и в Vitest (у Vitest сверху ещё изоляция файлов по воркерам, таймауты,
+`only/skip`, параллельный запуск и отчёты).
+</Exercise>
+
+<Callout type="deep" title="Что Vitest делает поверх">
+- **Изоляция файлов:** каждый тестовый файл по умолчанию выполняется в отдельном воркере (`pool: 'forks'` — дочерние
+  процессы, `'threads'` — worker_threads, `'vmThreads'` — VM-контексты). Глобальное состояние одного файла не протекает в
+  другой, а файлы идут параллельно.
+- **Внутри файла тесты последовательны**, если не включить `describe.concurrent` / `test.concurrent`.
+- **Модули трансформируются Vite** (плагины, алиасы, TS) и кэшируются; `vi.mock` работает через этот же граф модулей.
+- **Watch-режим** перезапускает только тесты, чей граф импортов задело изменение.
+</Callout>
+
+<Cheatsheet>
+- Две фазы: сбор (тела describe выполняются сразу) и запуск (тесты по очереди).
+- beforeEach — снаружи внутрь, afterEach — изнутри наружу; beforeAll/afterAll — раз на сьют.
+- Асинхронная подготовка — только в хуках, не в теле describe.
+- `toBe` — Object.is; `toEqual` — глубоко, прощает undefined; `toStrictEqual` — строго, с классом.
+- Асимметричные: `expect.any(Date)`, `expect.objectContaining`, `expect.closeTo`, `expect.stringMatching`.
+- `toThrow` принимает функцию: `expect(() => f()).toThrow()`.
+</Cheatsheet>

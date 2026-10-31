@@ -1,0 +1,106 @@
+---
+title: Фейковые таймеры, дата и случайность
+summary: "Как устроены useFakeTimers, advance против runAll и runOnlyPending, таймеры с промисами, setSystemTime, Math.random и crypto."
+level: M
+minutes: 50
+---
+
+import * as ex from './04-timers.ex'
+
+## Время — тоже зависимость
+
+Debounce на 300 мс, повтор запроса через 5 секунд, токен, который протухает через час, «3 минуты назад» под сообщением.
+Ждать реальное время в тестах нельзя: медленно и нестабильно. `vi.useFakeTimers()` подменяет `setTimeout`, `setInterval`,
+`Date` (и по желанию `requestAnimationFrame`, `performance.now`, `queueMicrotask`) версиями, которые работают на
+**виртуальном** времени. Время стоит, пока тест его не сдвинет.
+
+Под капотом — очередь таймеров, отсортированная по времени срабатывания. Покрути её:
+
+<FakeClockViz />
+
+| Метод | Что делает |
+|---|---|
+| `vi.advanceTimersByTime(ms)` | сдвинуть время на ms, выполнив всё, что наступает (включая таймеры, созданные по ходу) |
+| `vi.advanceTimersToNextTimer()` | прыгнуть к ближайшему таймеру |
+| `vi.runOnlyPendingTimers()` | выполнить только то, что в очереди сейчас (безопасно с setInterval) |
+| `vi.runAllTimers()` | крутить до пустой очереди (с setInterval — ошибка о бесконечном цикле) |
+| `vi.getTimerCount()` | сколько таймеров ждёт — проверка, что всё очищено |
+| `vi.setSystemTime(date)` | что вернёт `Date.now()` / `new Date()` |
+| `vi.useRealTimers()` | вернуть настоящие |
+
+<Exercise data={ex.fakeClock}>
+Механизм `@sinonjs/fake-timers`, на котором построены фейковые таймеры Vitest и Jest, в 60 строках. Самое тонкое —
+таймеры, созданные внутри колбэков, и интервалы.
+</Exercise>
+
+## Тестирование кода со временем
+
+<Exercise data={ex.debounceTests}>
+Классика собеседований: как протестировать debounce. Мутанты — реальные ошибки реализаций, которые встречаются в
+проектах.
+</Exercise>
+
+## Таймеры и промисы
+
+Самая частая проблема — код, в котором таймеры и `await` перемешаны:
+
+```ts
+async function poll() {
+  await sleep(1000);       // промис на setTimeout
+  const data = await load(); // ещё промис
+  setResult(data);
+}
+```
+
+`vi.advanceTimersByTime(1000)` выполнит колбэк таймера, тот разрешит промис `sleep`… но продолжение после `await` —
+**микрозадача**. Синхронный `advanceTimersByTime` вернул управление тесту раньше, чем она выполнилась.
+
+<Quiz data={ex.asyncTimersQuiz} />
+
+Правило: если в коде есть `await` между таймерами — используй **Async**-версии: `await vi.advanceTimersByTimeAsync(ms)`,
+`await vi.runAllTimersAsync()`. Они после каждого таймера дают отработать очереди микрозадач.
+
+<Callout type="tip" title="user-event и фейковые таймеры">
+`userEvent` внутри делает паузы через `setTimeout` между действиями. С фейковыми таймерами он зависнет. Решение:
+```ts
+vi.useFakeTimers({ shouldAdvanceTime: true }); // или:
+const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+```
+</Callout>
+
+## Дата, случайность, идентификаторы
+
+**Дата.** `vi.setSystemTime(new Date('2026-05-01T12:00:00Z'))` фиксирует «сейчас». Работает вместе с фейковыми таймерами.
+Всегда указывай часовой пояс в строке (`Z`) или ставь `TZ=UTC` в окружении теста — иначе тест, зелёный у тебя, упадёт в CI
+в другом поясе.
+
+<Exercise data={ex.relativeTimeTests}>
+Мутант «время запомнено при создании» — настоящий баг: `const now = Date.now()` вынесли «для оптимизации» на уровень
+модуля, и подписи перестали обновляться.
+</Exercise>
+
+**Случайность.**
+
+```ts
+vi.spyOn(Math, 'random').mockReturnValue(0.5);
+vi.spyOn(crypto, 'randomUUID').mockReturnValue('00000000-0000-4000-8000-000000000000');
+```
+
+Лучше — передавать генератор параметром (`createId = crypto.randomUUID`) или использовать сидируемый генератор: тогда
+«случайные» тесты воспроизводимы. Это пригодится в геймдеве и property-based тестах.
+
+<Callout type="mistake" title="Фейковые таймеры, которые забыли выключить">
+Если один тест включил фейковые таймеры и не выключил, следующий тест с реальным `await sleep(10)` зависнет до таймаута.
+Включай в `beforeEach`, выключай в `afterEach(() => vi.useRealTimers())`. Перед выключением полезно
+`vi.runOnlyPendingTimers()`, чтобы не терять отложенные эффекты (например, очистку в библиотеках).
+</Callout>
+
+<Cheatsheet>
+- `vi.useFakeTimers()` — время стоит; двигает тест.
+- advance(ms) — до момента; toNextTimer — к ближайшему; onlyPending — текущая очередь; runAll — до пустой (не с интервалами).
+- Есть await между таймерами → `await vi.advanceTimersByTimeAsync(ms)`.
+- `vi.getTimerCount()` — проверить, что таймеры очищены (утечки в хуках).
+- `vi.setSystemTime(...)` + явный часовой пояс.
+- `Math.random`, `crypto.randomUUID` — spyOn или генератор параметром.
+- user-event: `advanceTimers: vi.advanceTimersByTime`.
+</Cheatsheet>

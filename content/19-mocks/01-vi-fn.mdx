@@ -1,0 +1,95 @@
+---
+title: "vi.fn: мок-функция изнутри"
+summary: "mock.calls и mock.results, очередь Once, реализация и промисы — и своя мок-функция с нуля."
+level: M
+minutes: 40
+---
+
+import * as ex from './01-vi-fn.ex'
+
+## Мок-функция — это функция с памятью
+
+`vi.fn()` создаёт функцию, которая:
+
+1. **записывает** каждый вызов: аргументы (`mock.calls`), `this` (`mock.contexts`), результат или исключение
+   (`mock.results`), глобальный порядковый номер (`mock.invocationCallOrder`);
+2. **ведёт себя** так, как ей сказали: основная реализация плюс очередь разовых (`Once`).
+
+Матчеры `toHaveBeenCalledWith` и компания — просто удобные проверки поверх `mock.calls`.
+
+<CodeSteps
+  title="Что происходит внутри vi.fn при вызовах"
+  outTitle="Состояние мока"
+  code={`const getUser = vi.fn(() => null);
+
+getUser.mockResolvedValueOnce({ id: 1 });
+getUser.mockRejectedValueOnce(new Error('500'));
+
+await getUser(1);
+await getUser(2).catch(() => {});
+getUser(3);
+
+getUser.mockClear();
+getUser.mockReset();`}
+  steps={[
+    { lines: [1], out: ['реализация: () => null', 'очередь Once: []', 'calls: []'], note: 'Мок создан с начальной реализацией. Без аргумента — `() => undefined`.' },
+    { lines: [3, 4], out: ['реализация: () => null', 'очередь Once: [resolve {id:1}, reject 500]', 'calls: []'], note: 'Once-реализации встают в очередь в порядке добавления.' },
+    { lines: [6], out: ['реализация: () => null', 'очередь Once: [reject 500]', 'calls: [[1]]', 'results: [return Promise<{id:1}>]'], note: 'Первый вызов забрал первую Once-реализацию. Обрати внимание: results хранит **промис** — сам вызов не бросил.' },
+    { lines: [7], out: ['реализация: () => null', 'очередь Once: []', 'calls: [[1], [2]]', 'results: [return Promise, return Promise(rejected)]'], note: 'mockRejectedValueOnce тоже «return»: функция вернула отклонённый промис. type: throw появляется, только если реализация бросила синхронно.' },
+    { lines: [8], out: ['реализация: () => null', 'очередь Once: []', 'calls: [[1], [2], [3]]', 'results: […, return null]'], note: 'Очередь пуста — работает основная реализация.' },
+    { lines: [10], out: ['реализация: () => null', 'очередь Once: []', 'calls: []', 'results: []'], note: '**mockClear**: стёрта только история. Поведение то же. Типично — между тестами, когда мок общий.' },
+    { lines: [11], tone: 'warn', out: ['реализация: () => null (исходная)', 'очередь Once: []', 'calls: []'], note: '**mockReset**: история + очередь + реализация возвращается к **исходной** — той, что передали в vi.fn. Так с Vitest 3; в Vitest 2 и Jest реализация становилась пустой `() => undefined`.' },
+  ]}
+/>
+
+<Quiz data={ex.mockReturnQuiz} />
+
+## Шпаргалка API
+
+| Метод | Что делает |
+|---|---|
+| `mockReturnValue(v)` / `…Once(v)` | вернуть значение |
+| `mockResolvedValue(v)` / `…Once(v)` | вернуть `Promise.resolve(v)` |
+| `mockRejectedValue(e)` / `…Once(e)` | вернуть `Promise.reject(e)` |
+| `mockImplementation(fn)` / `…Once(fn)` | любая логика: `(id) => (id > 0 ? user : null)` |
+| `mockName('getUser')` | имя в сообщениях об ошибках |
+| `mock.calls` / `mock.lastCall` | `[[арг1, арг2], …]` / последний вызов |
+| `mock.results` | `[{ type: 'return' \| 'throw', value }]` |
+| `mock.settledResults` | результаты промисов: `{ type: 'fulfilled' \| 'rejected', value }` |
+| `vi.mocked(fn)` | только для TypeScript: «это мок» — без изменения значения |
+
+Матчеры: `toHaveBeenCalled()`, `toHaveBeenCalledTimes(n)`, `toHaveBeenCalledWith(...args)`,
+`toHaveBeenLastCalledWith`, `toHaveBeenNthCalledWith(n, ...)`, `toHaveBeenCalledOnce()`, `toHaveReturnedWith(v)`,
+`toHaveBeenCalledBefore(other)`. Внутри аргументов работают асимметричные: `toHaveBeenCalledWith(expect.objectContaining({
+id: 1 }))`.
+
+## Напиши свой
+
+<Exercise data={ex.ownFn}>
+Ровно так устроен `vi.fn` (исходник — пакет `tinyspy` + `@vitest/spy`) и мок-функции этого учебника.
+</Exercise>
+
+## Сценарии через Once-цепочки
+
+Очередь `Once` — идеальный способ описать **последовательность** ответов зависимости: «сначала ошибка, потом ещё ошибка,
+потом успех».
+
+<Exercise data={ex.retryTests}>
+Количество вызовов `fn` здесь — наблюдаемое поведение retry (сколько запросов уйдёт на сервер), поэтому проверять его
+правильно.
+</Exercise>
+
+<Callout type="mistake" title="mockReturnValue вместо mockResolvedValue">
+Код делает `await api.getUser()`, а мок — `vi.fn().mockReturnValue(user)`. `await` не-промиса работает, поэтому тест
+пройдёт… но если код делает `api.getUser().then(...)`, он упадёт с `then is not a function`. Мокай форму настоящей
+зависимости: асинхронная — `mockResolvedValue`.
+</Callout>
+
+<Cheatsheet>
+- vi.fn = записывает (calls, results, contexts) + ведёт себя (реализация + очередь Once).
+- Once идут первыми, по очереди; потом основная реализация.
+- `mockRejectedValue` — это return отклонённого промиса, не throw.
+- clear — история; reset — история + Once + исходная реализация (Vitest 3+).
+- Последовательности ответов — цепочкой `…Once`.
+- Асинхронную зависимость мокай промисом (`mockResolvedValue`).
+</Cheatsheet>

@@ -1,0 +1,121 @@
+---
+title: "MSW: моки на уровне сети"
+summary: "Как Mock Service Worker перехватывает запросы в браузере и в Node, обработчики и сценарии, server.use, общий слой моков для тестов, Storybook и dev."
+level: M
+minutes: 50
+---
+
+import * as ex from './06-msw.ex'
+
+## Мокать сеть, а не функции
+
+В прошлых уроках мы мокали **функции** — `getUser`, `fetch`. У такого мока есть проблема: тест знает, **как** код ходит в
+сеть. Перешли с `fetch` на `axios` или поменяли URL — тесты сломались или, хуже, остались зелёными с неверным адресом.
+
+**Mock Service Worker (MSW)** мокает на уровне **сети**: код делает настоящий запрос любым клиентом, а MSW перехватывает
+его по пути и отвечает тем, что описано в обработчике. Тестируется весь путь: построение URL, заголовки, разбор ответа,
+обработка статусов.
+
+<MswFlow />
+
+<Quiz data={ex.mswQuiz} />
+
+## Как он перехватывает
+
+- **В браузере** — настоящий **Service Worker** (`mockServiceWorker.js` в `public/`). Он стоит между страницей и сетью и
+  может ответить на `fetch` сам. В DevTools такие запросы видны во вкладке Network с пометкой «from service worker».
+- **В Node** (Vitest, Jest) Service Worker нет. MSW использует библиотеку `@mswjs/interceptors`: подменяет модули `http`/
+  `https`, глобальный `fetch` и `XMLHttpRequest`. Поэтому перехватываются и axios, и встроенный fetch Node.
+
+API обработчиков одинаковый в обоих мирах — в этом весь смысл.
+
+## Основы MSW 2
+
+```ts
+// test/msw/handlers.ts — базовые ответы «всё хорошо»
+import { http, HttpResponse, delay } from 'msw';
+
+export const handlers = [
+  http.get('/api/users/:id', ({ params }) =>
+    HttpResponse.json({ id: params.id, name: 'Ann' })),
+
+  http.post('/api/orders', async ({ request }) => {
+    const order = await request.json();
+    return HttpResponse.json({ ...order, id: 'o_1' }, { status: 201 });
+  }),
+];
+```
+
+```ts
+// test/msw/server.ts
+import { setupServer } from 'msw/node';
+import { handlers } from './handlers';
+export const server = setupServer(...handlers);
+
+// test/setup.ts
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
+```
+
+```ts
+// в тесте — сценарий только для этого теста
+test('ошибка сервера', async () => {
+  server.use(http.get('/api/users/:id', () => new HttpResponse(null, { status: 500 })));
+  render(<Profile id="7" />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось загрузить');
+});
+```
+
+Всё становится понятнее, если собрать MSW самому:
+
+<Exercise data={ex.mswLite}>
+Настоящий MSW сложнее (Request/Response по стандарту, cookies, GraphQL, стримы, WebSocket), но архитектура та же:
+перехватчик + упорядоченный список обработчиков + runtime-обработчики поверх базовых.
+</Exercise>
+
+## Сценарии
+
+Каждый экран, который грузит данные, имеет минимум четыре состояния — и каждое стоит проверить:
+
+| Сценарий | Обработчик |
+|---|---|
+| данные | `HttpResponse.json(data)` |
+| пусто | `HttpResponse.json([])` |
+| ошибка сервера | `HttpResponse.json({ message }, { status: 500 })` |
+| нет сети | `HttpResponse.error()` |
+| загрузка | `async () => { await delay(200); return … }` или `await delay('infinite')` |
+| 401 → обновление токена | обработчик со счётчиком: первый ответ 401, второй 200 |
+
+<Exercise data={ex.fetchProfileTests}>
+Сервер в этой задаче — твой мини-MSW из прошлой задачи. Обрати внимание на мутанта «не тот URL»: с моком fetch он бы выжил.
+</Exercise>
+
+<Callout type="tip" title="Один слой моков для всего">
+Те же `handlers` подключаются:
+- в тестах — `setupServer` (Node);
+- в Storybook — `msw-storybook-addon`: у каждой истории свои обработчики (`parameters.msw.handlers`), и компоненты с
+  загрузкой данных показываются во всех состояниях;
+- в dev-режиме — `setupWorker(...handlers).start()`: фронтенд работает без бэкенда или с ещё не готовыми эндпоинтами.
+
+Фикстуры лучше генерировать из схемы API (OpenAPI → типы и фабрики данных), чтобы моки не расходились с реальностью.
+</Callout>
+
+<Callout type="mistake" title="Частые ошибки с MSW">
+- Нет `onUnhandledRequest: 'error'` — забытый обработчик превращается в настоящий запрос в сеть или зависший тест.
+- Нет `server.resetHandlers()` в afterEach — `server.use` из одного теста протекает в следующий.
+- Относительный URL в Node: `fetch('/api/x')` в Node без базового адреса падает с «Invalid URL». В DOM-окружении базой
+  служит `location.href`; в node-окружении задай базу в API-клиенте.
+- Проверка «запрос ушёл» через шпион на fetch. Лучше проверить результат на экране; если нужен сам запрос (тело POST) —
+  сохрани его в обработчике или слушай `server.events.on('request:start', …)`.
+</Callout>
+
+<Cheatsheet>
+- MSW мокает сеть, а не функции: тест не зависит от fetch/axios и проверяет URL и обработку ответа.
+- Браузер — Service Worker; Node — interceptors (http, fetch, XHR).
+- `http.get(path, ({ request, params }) => HttpResponse.json(data, { status }))`.
+- `server.use(...)` — сценарий теста поверх базовых; `resetHandlers()` в afterEach.
+- `onUnhandledRequest: 'error'` в тестах — обязательно.
+- Сценарии: данные, пусто, 500, `HttpResponse.error()`, `delay()`.
+- Одни handlers — для тестов, Storybook и dev.
+</Cheatsheet>
