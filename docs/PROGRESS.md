@@ -11,7 +11,7 @@
 | 2 | TS/React/types в песочнице (`3d4e8a9`); 02 TS (5), 03 CSS (4), 04 React (5), 05 рендеринг (5) (`2f2a5ef`); 06 хуки (7), 07 устройство хуков (3), 08 свои хуки (3) | `116776a` |
 | 3 | харнесс ≈ Vitest (beforeAll/afterAll, each, todo, assertions, stubGlobal, *AllMocks, jest-dom-матчеры, inline-снапшоты); 19 визуализаций тестирования; 17 теория (5), 18 Vitest (4), 19 моки (7), 20 RTL (3), 21 E2E (4) | `b04b2da` |
 
-Итого 75 уроков, ~850 автотестов (`npm test`).
+Итого 79 уроков, ~850 автотестов (`npm test`).
 
 ## Порядок этапов (из CURRICULUM.md)
 
@@ -89,6 +89,8 @@
 - Метаданные уроков — виртуальный модуль `virtual:lesson-meta` (плагин в `vite.config.ts`), чтобы уроки грузились чанками.
 - Превью: высота iframe — по `body.getBoundingClientRect()`, дублируется таймером (rAF/ResizeObserver не работают в скрытой
   панели браузера — при проверках в браузере это норма).
+- Suspense в React-тестах (React 19): `await act(async () => { render(…) })`, ожидание — `await act(() => new Promise(r =>
+  setTimeout(r, ms)))`. С `findBy*` повторный рендер после промиса не происходит (и в happy-dom, и в iframe).
 - Бесконечный синхронный цикл в React-задаче вешает вкладку (iframe в том же потоке) — известное ограничение.
 
 ## Проверка и запуск
@@ -96,3 +98,35 @@
 - Dev-сервер: конфиг `react-academy` в `/Users/dima/projects/.claude/launch.json`, порт **5195** (`preview_start`).
 - Перед коммитом: `npm test`, `npm run typecheck`, `npx vite build`; ключевые сценарии — в браузере.
 - Коммиты: по-русски, по модулю/этапу, с `Co-Authored-By`. Git-идентичность задана локально в репозитории.
+
+## Этап 4 (модули 09–16) — план и статус
+
+**Статус:** ✅ 09-patterns (4 урока). Визуализации этапа — в `src/components/viz/app/`, стили — `src/styles/viz-app.css`
+(подключён в `main.tsx`): ControlModes, CompoundTree, SlotMerge, PortalBubbling, LoadWaterfall. Дальше — 10-state.
+
+**Уроки (≈25):**
+- 09-patterns: 01-composition-controlled (слоты, controlled/uncontrolled, useControllableState), 02-compound-headless
+  (compound через контекст, headless-хуки, prop getters, state reducer), 03-polymorphic (as / asChild + Slot, render props,
+  HOC), 04-errors-suspense (порталы и всплытие — PortalBubbling, Error Boundaries и повторы, Suspense — LoadWaterfall).
+- 10-state: 01-where-state (классификация, Context: разделение, селекторы), 02-redux (🔧 mini-Redux + middleware, RTK,
+  нормализация), 03-zustand-atoms (🔧 mini-Zustand на useSyncExternalStore, атомы, сигналы), 04-server-state
+  (🔧 mini-TanStack Query: кэш, staleTime/gcTime, дедупликация, инвалидация, оптимистичные апдейты), 05-machines-url
+  (конечные автоматы, XState, состояние в URL).
+- 11-forms: 01-native-rhf (FormData, constraint validation, 🔧 mini register), 02-schemas (🔧 mini-zod с выводом типов),
+  03-actions-a11y (useActionState, многошаговые, фокус на первой ошибке).
+- 12-routing: 01-router (🔧 mini-router на History API, вложенные маршруты), 02-data-routers (loaders/actions, TanStack
+  Router, code splitting, prefetch).
+- 13-performance: 01-measure-memo, 02-compiler-virtual, 03-web-vitals-assets, 04-workers-long-tasks.
+- 14-ssr: 01-modes-hydration, 02-rsc-flight (разбор payload по строкам), 03-next-caching-actions (слои кэша, безопасность
+  Server Actions).
+- 15-a11y: 01-semantics-aria (дерево доступности), 02-focus-live (roving tabindex, focus trap, live regions).
+- 16-design-system: 01-tokens-variants (токены, темы, 🔧 cva), 02-storybook-publish (Storybook, changesets, codemods).
+
+**Новые визуализации (в `viz/app/`):** PortalBubbling ✅, LoadWaterfall ✅, далее — StatePlacement (опросник «где хранить
+состояние»), QueryCacheViz (fresh → stale → inactive → gc со слайдерами staleTime/gcTime), StateMachineViz
+(кликабельный автомат загрузки), FormRenders (живой счётчик рендеров controlled vs uncontrolled), RouteMatcher (URL →
+дерево совпавших маршрутов и Outlet), VirtualListViz (живое окно виртуального списка), WebVitalsViz (LCP/CLS/INP на ленте
+загрузки, демо сдвига), LongTaskViz (главный поток: один блок против разбиения с yield), RenderModes (CSR/SSR/SSG/streaming
+на ленте), FlightPayload (строки RSC payload с пояснениями), NextCacheLayers (слои кэша Next.js), A11yTree (DOM против
+дерева доступности), RovingTabindex (живой виджет), TokenPlayground (токены, темы, варианты cva). Плюс CodeSteps, Flow,
+Sequence и React-песочницы (`playground` с `env: 'react'`) для живых демо.

@@ -25,6 +25,11 @@ import { RerenderTree } from './viz/RerenderTree';
 import { Specificity } from './viz/Specificity';
 import { StackingViz } from './viz/StackingViz';
 import { TypeSets } from './viz/TypeSets';
+import { ControlModes } from './viz/app/ControlModes';
+import { CompoundTree } from './viz/app/CompoundTree';
+import { SlotMerge } from './viz/app/SlotMerge';
+import { PortalBubbling } from './viz/app/PortalBubbling';
+import { LoadWaterfall } from './viz/app/LoadWaterfall';
 import { AutoWaitViz } from './viz/testing/AutoWaitViz';
 import { CodeSteps } from './viz/testing/CodeSteps';
 import { CoverageViz } from './viz/testing/CoverageViz';
@@ -69,6 +74,11 @@ export const mdxComponents: MDXComponents = {
   Specificity,
   StackingViz,
   TypeSets,
+  ControlModes,
+  CompoundTree,
+  SlotMerge,
+  PortalBubbling,
+  LoadWaterfall,
   AutoWaitViz,
   CodeSteps,
   CoverageViz,

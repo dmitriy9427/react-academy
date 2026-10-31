@@ -1,0 +1,117 @@
+---
+title: Полиморфные компоненты, render props и HOC
+summary: "Проп as и его типизация, asChild и Slot из Radix, а также что осталось от render props и HOC в эпоху хуков."
+level: S
+minutes: 40
+---
+
+import * as ex from './03-polymorphic.ex'
+
+## Задача: одна кнопка — разные теги
+
+У дизайн-системы есть `<Button>` со стилями, размерами и состоянием загрузки. Но иногда «кнопка» должна быть ссылкой
+`<a>`, ссылкой роутера `<Link>` или `<label>` для загрузки файла. Копировать стили в три компонента нельзя. Есть два
+решения.
+
+### Проп `as`
+
+```tsx
+<Button as="a" href="/docs">Документация</Button>
+<Button as={Link} to="/settings">Настройки</Button>
+```
+
+Внутри всё просто: `const Comp = as ?? 'button'; return <Comp {...props} />`. Сложность — в типах: `href` допустим
+только при `as="a"`, `to` — только при `as={Link}`. Типизация выглядит так:
+
+```tsx
+type PolymorphicProps<C extends React.ElementType, Own = object> = Own & { as?: C } &
+  Omit<React.ComponentPropsWithRef<C>, keyof Own | 'as'>;
+
+function Button<C extends React.ElementType = 'button'>({ as, ...props }: PolymorphicProps<C, { size?: 'sm' | 'md' }>) {
+  const Comp = as ?? 'button';
+  return <Comp {...props} />;
+}
+```
+
+`ComponentPropsWithRef<C>` берёт props выбранного тега или компонента, `Omit` убирает конфликты с собственными props.
+Работает, но дорого: TypeScript выводит `C` при каждом использовании, ошибки получаются на три экрана, а
+`React.forwardRef` раньше ломал дженерик (в React 19 ref — обычный prop, стало проще). Поэтому Radix и shadcn/ui выбрали
+другой путь.
+
+### `asChild` и Slot
+
+Компонент не принимает тег. Он принимает **готовый элемент** в `children` и сливает в него свои props:
+
+<SlotMerge />
+
+Типы тут простые: props ссылки проверяются на самой ссылке, как обычно. А Button остаётся `<button>` по умолчанию.
+Правила слияния — вся суть Slot: классы склеиваются, обработчики вызываются оба, ref приходит обоим.
+
+<Exercise data={ex.slot}>
+Напиши Slot как в `@radix-ui/react-slot`. Ориентир по объёму — примерно 30 строк. Именно на этом приёме держатся все
+`asChild` в Radix и shadcn/ui.
+</Exercise>
+
+<Callout type="mistake">
+`asChild` требует **ровно один** элемент-ребёнок, который передаёт props на DOM-узел. Строка, фрагмент или компонент,
+который не пробрасывает `className`, `onClick` и `ref` дальше, молча «съедят» стили и обработчики. Поэтому свои
+компоненты, которые могут оказаться внутри `asChild`, пишут так: `function Link(props) { return <a {...props} /> }`.
+</Callout>
+
+## Render props
+
+Render prop — функция в props, которой компонент отдаёт управление разметкой: `<DataTable renderCell={(row) => …} />`
+или `children` как функция. До хуков так переиспользовали логику:
+`<Mouse>{({ x, y }) => <Cursor x={x} y={y} />}</Mouse>`. Сейчас это хук `useMouse()`.
+
+Render props по-прежнему полезны там, где компонент **владеет циклом рендера**, а вызывающий код решает, как выглядит
+элемент: ячейки таблиц, строки виртуального списка (`react-window`), опции в комбобоксе, `<Field render={…}>` в формах.
+
+## HOC: функция от компонента
+
+Higher-Order Component — функция `withX(Component) → NewComponent`. Она добавляет props, обёртки или условия:
+`withAuth(Page)`, `connect(mapState)(Component)` из старого Redux, `observer(Component)` из MobX, `memo(Component)` —
+тоже HOC.
+
+<CodeSteps
+  title="HOC внутри рендера: тихая потеря state"
+  code={`const withAuth = (C) => (props) =>
+  props.user ? <C {...props} /> : <Login />;
+
+function Page({ user }) {
+  const SecureForm = withAuth(Form); // ← здесь
+  return <SecureForm user={user} />;
+}`}
+  outTitle="что видит React"
+  steps={[
+    { lines: [1, 2], out: [], phase: 'HOC', note: '`withAuth` возвращает **новую функцию** при каждом вызове.' },
+    { lines: [5, 6], out: ['рендер 1: тип = SecureForm#1', 'монтируем Form, вводим текст'], phase: 'рендер 1', note: 'Первый рендер Page создал компонент SecureForm#1.' },
+    { lines: [5, 6], out: ['рендер 1: тип = SecureForm#1', 'монтируем Form, вводим текст', 'рендер 2: тип = SecureForm#2', '✗ SecureForm#1 ≠ SecureForm#2 → размонтировать', '✗ state и фокус Form потеряны'], phase: 'рендер 2', tone: 'fail', note: 'Page перерисовался (например, от родителя). Новый вызов `withAuth` — новая функция. При сверке типы сравниваются по ссылке: другой тип означает другой компонент. Старое поддерево уничтожено, новое смонтировано пустым.' },
+    { lines: [1, 2], out: ['const SecureForm = withAuth(Form) // уровень модуля', '✓ тип стабилен, state живёт'], phase: 'исправление', tone: 'ok', note: 'HOC применяют один раз — при объявлении модуля. Та же ошибка возникает, если объявить компонент внутри другого компонента.' },
+  ]}
+/>
+
+<Quiz data={ex.hocQuiz} />
+
+Ещё недостатки HOC: обёртка прячет, откуда пришёл prop; два HOC могут передать props с одинаковыми именами; статические
+методы и `displayName` теряются, если их не скопировать (`hoist-non-react-statics`); типизация цепочек `withA(withB(C))`
+тяжёлая. Хуки решают эти проблемы для логики, поэтому HOC остались для сквозных обёрток: защиты маршрутов,
+error boundary, инструментирования.
+
+<Quiz data={ex.reuseQuiz} />
+
+<Callout type="interview">
+«Хуки полностью заменили HOC и render props?» Для переиспользования логики — да. Но у паттернов разные задачи. Хук
+отдаёт **данные**, render prop — **управление разметкой** внутри чужого цикла, HOC — **обёртку** вокруг компонента
+целиком. Хороший ответ приводит пример для каждого: `useQuery`, `renderItem` у виртуального списка, `memo` или
+`withErrorBoundary`.
+</Callout>
+
+<Cheatsheet>
+- `as`: `const Comp = as ?? 'button'`. Типы — `PolymorphicProps<C>` с `ComponentPropsWithRef<C>` и `Omit`; дорого для компилятора.
+- `asChild` + Slot: свои props сливаются в единственного ребёнка. Классы склеиваются, обработчики вызываются оба, ref — композиция.
+- Компонент внутри `asChild` должен пробрасывать props и ref на DOM.
+- Render props — когда отдаёшь управление разметкой (ячейки, строки, опции).
+- HOC применяют на уровне модуля, никогда — в рендере.
+- Логику переиспользуют хуками.
+</Cheatsheet>

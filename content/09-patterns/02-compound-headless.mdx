@@ -1,0 +1,114 @@
+---
+title: Compound-компоненты и headless
+summary: "Части виджета, которые договариваются через контекст; хуки без разметки; prop getters и state reducer — инверсия управления как у Radix и Downshift."
+level: S
+minutes: 45
+---
+
+import * as ex from './02-compound-headless.ex'
+
+## Проблема: апокалипсис пропсов
+
+Компонент `<Tabs items={[...]} />` удобен ровно до первого «а можно, чтобы…». Иконка во вкладке — `renderIcon`. Вкладка
+справа — `alignLast`. Ленивая панель — `lazy`. Через год у компонента 40 пропсов, и половина из них конфликтует.
+
+Выход — **инверсия управления**: компонент перестаёт решать всё сам и отдаёт решение вызывающему коду. Есть три уровня:
+
+| Паттерн | Что отдаёт | Пример |
+|---|---|---|
+| Compound-компоненты | структуру: ты собираешь виджет из частей | `<Tabs><Tabs.List><Tabs.Tab/>…` (Radix, Reach) |
+| Headless-хук + prop getters | разметку: хук даёт состояние и атрибуты, теги твои | `useCombobox` (Downshift), `useTabs` (React Aria) |
+| State reducer | логику: ты можешь переопределить любой переход | `stateReducer` в Downshift |
+
+## Compound-компоненты
+
+Части виджета (`Tabs.List`, `Tabs.Tab`, `Tabs.Panel`) — отдельные компоненты, которые пользователь расставляет как
+хочет. Но им нужно общее состояние: какая вкладка активна. Есть два способа договориться.
+
+<CompoundTree />
+
+`React.Children.map` + `cloneElement` — старый способ. Он хрупкий: работает только с прямыми детьми, ломается от
+обёртки, фрагмента или условного рендера, а TypeScript не видит подмешанных props. Контекст доходит сквозь любую
+глубину. Поэтому все современные библиотеки строят compound-компоненты на контексте.
+
+<Exercise data={ex.tabs}>
+Собери Tabs с правильной ARIA-разметкой: роли `tablist`/`tab`/`tabpanel`, связи через `aria-controls` и
+`aria-labelledby`. Тест специально оборачивает одну вкладку в `<span>`.
+</Exercise>
+
+<Callout type="deep">
+Почему в контекст кладут `useId()`, а не генерируют id из счётчика? При SSR сервер и клиент должны получить **одинаковые**
+id, иначе гидратация сломает связи `aria-controls`. `useId` строит id из позиции компонента в дереве, а позиция совпадает
+на сервере и клиенте. Счётчик зависит от порядка вызовов и расходится.
+</Callout>
+
+<Callout type="tip">
+Значение контекста — новый объект каждый рендер `Tabs`. Все потребители перерисуются вместе с ним, но здесь это и так
+нужно: смена вкладки затрагивает каждую часть. Для больших виджетов контекст делят на два — со стабильными действиями и с
+часто меняющимся состоянием. Подробно — в модуле 10.
+</Callout>
+
+## Headless: логика без разметки
+
+Compound-компонент всё ещё решает, какие теги рендерить. Headless-хук не рендерит ничего. Он возвращает состояние и
+**prop getters** — функции, которые выдают нужные атрибуты для твоих элементов.
+
+<CodeSteps
+  title="Что возвращает getToggleProps"
+  code={`const d = useDisclosure();
+
+<button {...d.getToggleProps({
+  onClick: track,
+  className: 'faq-q',
+})}>
+  Вопрос
+</button>
+<div {...d.getPanelProps()}>Ответ</div>`}
+  outTitle="props кнопки"
+  steps={[
+    { lines: [1], out: [], phase: 'хук', note: 'Хук хранит `isOpen` и создаёт `panelId = useId()`. Разметки нет.' },
+    { lines: [3, 4, 5, 6], out: ["type: 'button'", "'aria-expanded': false", "'aria-controls': ':r1:'"], phase: 'ARIA', note: 'Getter добавляет атрибуты доступности. Пользователь хука о них не думает и не может их забыть.' },
+    { lines: [4], out: ["type: 'button'", "'aria-expanded': false", "'aria-controls': ':r1:'", 'onClick: (e) => { track(e); if (!e.defaultPrevented) toggle() }'], phase: 'склейка', tone: 'warn', note: 'Главная работа getter: **склеить обработчики**. Если просто написать `{...getToggleProps()} onClick={track}`, onClick пользователя затрёт внутренний — и кнопка перестанет работать. Getter вызывает оба и даёт пользователю отменить действие через `preventDefault`.' },
+    { lines: [5], out: ["type: 'button'", "'aria-expanded': false", "'aria-controls': ':r1:'", 'onClick: (e) => { track(e); if (!e.defaultPrevented) toggle() }', "className: 'faq-q'"], phase: 'остальное', note: 'Прочие props проходят как есть.' },
+    { lines: [9], out: ["// panel: { id: ':r1:', hidden: true }"], phase: 'панель', tone: 'ok', note: '`getPanelProps` выдаёт тот же id — кнопка и панель связаны автоматически.' },
+  ]}
+/>
+
+## State reducer: переопредели любой переход
+
+Prop getters отдают разметку, но логика переходов всё ещё внутри хука. Что если нужно «открыть можно, а закрыть кликом —
+нет»? Паттерн **state reducer** (его придумал Кент Доддс для Downshift): каждое действие проходит через редьюсер хука,
+а результат — `changes` — передаётся в твой `stateReducer`. Ты возвращаешь итоговое состояние: принимаешь `changes`,
+меняешь их или отклоняешь.
+
+<Flow
+  title="Действие проходит через два редьюсера"
+  steps={[
+    { label: 'dispatch', sub: "{ type: 'toggle' }", tone: 'js', note: 'Кнопка вызвала toggle().' },
+    { label: 'встроенный', sub: 'changes', tone: 'cpu', note: 'Редьюсер хука считает, что сделал бы он: `{ isOpen: false }`.' },
+    { label: 'stateReducer', sub: 'твоё решение', tone: 'gpu', note: 'Твой редьюсер получает `(state, { type, changes })`. Можно вернуть `changes`, вернуть `state` (отменить) или что-то третье.' },
+    { label: 'state', sub: 'итог', tone: 'net', note: 'Хук не знает о твоём правиле — и не должен.' },
+  ]}
+/>
+
+<Exercise data={ex.disclosure}>
+Собери headless-хук раскрывашки со всеми тремя механизмами: состоянием, prop getters и state reducer.
+</Exercise>
+
+<Quiz data={ex.headlessQuiz} />
+
+<Callout type="interview">
+«Как бы ты спроектировал Select для дизайн-системы?» Сильный ответ — слоями: headless-хук (`useSelect`: состояние,
+клавиатура, ARIA, prop getters) → compound-компоненты поверх него (`<Select.Trigger>`, `<Select.Option>`) → стилизованные
+обёртки дизайн-системы. Каждый слой можно использовать отдельно, когда следующий не подходит. Так устроены React Aria
+(`useSelect` → `<Select>`) и связка Radix + shadcn/ui.
+</Callout>
+
+<Cheatsheet>
+- Инверсия управления: компонент отдаёт решение вызывающему коду вместо новых флагов.
+- Compound: части + общий контекст; хук-аксессор бросает понятную ошибку вне провайдера.
+- `cloneElement` ломается от обёрток — используй контекст.
+- id для ARIA — `useId()`: совпадает при SSR и гидратации.
+- Prop getters склеивают обработчики (`onClick` пользователя + свой) и добавляют ARIA.
+- State reducer: `stateReducer(state, { ...action, changes })` — пользователь переопределяет любой переход.
+</Cheatsheet>

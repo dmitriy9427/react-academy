@@ -10,6 +10,7 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import './styles/global.css';
 import './styles/viz.css';
 import './styles/viz-testing.css';
+import './styles/viz-app.css';
 
 const router = createBrowserRouter([
   {
