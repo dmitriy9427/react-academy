@@ -1,0 +1,94 @@
+// Типы контента. Задачи урока описываются в файле <урок>.ex.ts рядом с <урок>.mdx.
+
+export type Level = 'J' | 'M' | 'S' | 'S+';
+
+export interface LessonFrontmatter {
+  title: string;
+  summary: string;
+  level: Level;
+  minutes: number;
+}
+
+/** ✍️ Напиши код / 🐞 найди баг — проверяется тестами. */
+export interface ExerciseDef {
+  type: 'exercise';
+  id: string;
+  title: string;
+  kind?: 'code' | 'bug';
+  level?: Level;
+  starter: string;
+  solution: string;
+  tests: string;
+  hints?: string[];
+}
+
+/** 🔮 Предскажи вывод. expected проверяется автотестом контента — он обязан совпадать с реальным выводом. */
+export interface PredictDef {
+  type: 'predict';
+  id: string;
+  title?: string;
+  level?: Level;
+  code: string;
+  expected: string[];
+}
+
+export interface QuizOption {
+  text: string;
+  correct?: boolean;
+  explain?: string;
+}
+
+/** ❓ Квиз. Если правильных вариантов несколько — множественный выбор. */
+export interface QuizDef {
+  type: 'quiz';
+  id: string;
+  question: string;
+  code?: string;
+  options: QuizOption[];
+  level?: Level;
+}
+
+/** Свободная песочница для экспериментов (не учитывается в прогрессе). */
+export interface PlaygroundDef {
+  type: 'playground';
+  id: string;
+  title?: string;
+  code: string;
+}
+
+export interface EventLoopStep {
+  line?: number;
+  stack: string[];
+  micro: string[];
+  macro: string[];
+  out: string[];
+  note: string;
+}
+
+/** Пошаговая визуализация event loop. */
+export interface EventLoopDef {
+  type: 'eventloop';
+  id: string;
+  code: string;
+  steps: EventLoopStep[];
+}
+
+export type ContentDef = ExerciseDef | PredictDef | QuizDef | PlaygroundDef | EventLoopDef;
+export type TaskDef = ExerciseDef | PredictDef | QuizDef;
+
+export const isTask = (def: ContentDef): def is TaskDef =>
+  def.type === 'exercise' || def.type === 'predict' || def.type === 'quiz';
+
+/** Хелперы для объявления задач с проверкой типов. */
+export const exercise = (def: Omit<ExerciseDef, 'type'>): ExerciseDef => ({ type: 'exercise', ...def });
+export const predict = (def: Omit<PredictDef, 'type'>): PredictDef => ({ type: 'predict', ...def });
+export const quiz = (def: Omit<QuizDef, 'type'>): QuizDef => ({ type: 'quiz', ...def });
+export const playground = (def: Omit<PlaygroundDef, 'type'>): PlaygroundDef => ({ type: 'playground', ...def });
+export const eventLoop = (def: Omit<EventLoopDef, 'type'>): EventLoopDef => ({ type: 'eventloop', ...def });
+
+export const LEVEL_LABEL: Record<Level, string> = {
+  J: 'Junior',
+  M: 'Middle',
+  S: 'Senior',
+  'S+': 'Под капотом',
+};

@@ -1,0 +1,92 @@
+import { globSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vitest/config';
+import type { Plugin } from 'vite';
+import react from '@vitejs/plugin-react';
+import mdx from '@mdx-js/rollup';
+import remarkGfm from 'remark-gfm';
+import remarkFrontmatter from 'remark-frontmatter';
+import remarkMdxFrontmatter from 'remark-mdx-frontmatter';
+import rehypeSlug from 'rehype-slug';
+import rehypeShiki from '@shikijs/rehype';
+
+const mdxPlugin = mdx({
+  remarkPlugins: [remarkGfm, remarkFrontmatter, [remarkMdxFrontmatter, { name: 'frontmatter' }]],
+  rehypePlugins: [
+    rehypeSlug,
+    [rehypeShiki, { themes: { light: 'github-light', dark: 'github-dark' }, defaultColor: false }],
+  ],
+});
+
+const ROOT = fileURLToPath(new URL('.', import.meta.url));
+const LESSON_GLOB = 'content/*/*.mdx';
+
+/** Простой разбор YAML-frontmatter уроков: только плоские пары `ключ: значение`. */
+function readFrontmatter(file: string): Record<string, string | number> {
+  const match = readFileSync(file, 'utf8').match(/^---\n([\s\S]*?)\n---/);
+  const meta: Record<string, string | number> = {};
+  for (const line of match?.[1].split('\n') ?? []) {
+    const pair = line.match(/^(\w+):\s*(.*)$/);
+    if (!pair) continue;
+    const raw = pair[2].trim().replace(/^(['"])(.*)\1$/, '$2');
+    meta[pair[1]] = /^\d+(\.\d+)?$/.test(raw) ? Number(raw) : raw;
+  }
+  return meta;
+}
+
+/**
+ * `virtual:lesson-meta` — frontmatter всех уроков, собранный при сборке.
+ * Если импортировать frontmatter из самих .mdx, все уроки попадут в основной бандл.
+ */
+function lessonMeta(): Plugin {
+  const id = 'virtual:lesson-meta';
+  const resolved = `\0${id}`;
+  return {
+    name: 'lesson-meta',
+    resolveId: (source) => (source === id ? resolved : undefined),
+    load(loadId) {
+      if (loadId !== resolved) return;
+      const meta: Record<string, unknown> = {};
+      for (const file of globSync(LESSON_GLOB, { cwd: ROOT }).sort()) {
+        const absolute = resolve(ROOT, file);
+        this.addWatchFile(absolute);
+        const [, moduleSlug, slug] = file.match(/content\/([^/]+)\/([^/]+)\.mdx$/)!;
+        meta[`${moduleSlug}/${slug}`] = readFrontmatter(absolute);
+      }
+      return `export default ${JSON.stringify(meta)};`;
+    },
+    configureServer(server) {
+      // новый урок — пересобрать список
+      server.watcher.on('add', (file) => {
+        if (!/content\/[^/]+\/[^/]+\.mdx$/.test(file)) return;
+        const mod = server.moduleGraph.getModuleById(resolved);
+        if (mod) server.moduleGraph.invalidateModule(mod);
+        server.ws.send({ type: 'full-reload' });
+      });
+    },
+  };
+}
+
+export default defineConfig({
+  plugins: [
+    lessonMeta(),
+    <Plugin>{
+      ...mdxPlugin,
+      enforce: 'pre',
+      // `?raw`-импорты уроков (для поиска) должны отдавать исходный текст, а не скомпилированный MDX.
+      transform(code, id) {
+        if (id.includes('?')) return null;
+        return mdxPlugin.transform!.call(this as never, code, id) as Promise<{ code: string } | undefined>;
+      },
+    },
+    react({ include: /\.(mdx|tsx|ts)$/ }),
+  ],
+  worker: { format: 'es' },
+  test: {
+    environment: 'node',
+    // Кэш трансформаций не знает о новых файлах в import.meta.glob — тесты контента не видели бы новых уроков.
+    fsModuleCache: false,
+    include: ['src/**/*.test.ts', 'content/**/*.test.ts'],
+  },
+});

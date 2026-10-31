@@ -1,0 +1,103 @@
+---
+title: async/await, отмена и надёжность
+summary: Параллельно vs последовательно, AbortController, таймауты, ретраи и ограничение параллелизма.
+level: S
+minutes: 50
+---
+
+import * as ex from './08-async-await.ex'
+
+## async/await — сахар над промисами
+
+- `async`-функция **всегда** возвращает промис.
+- `await x` приостанавливает функцию до выполнения `x`, а остальной код страницы продолжает работать.
+- Ошибка отклонённого промиса превращается в исключение — ловится обычным `try/catch`.
+
+## Последовательно или параллельно
+
+<Sequence
+  title="Водопад: await подряд"
+  actors={['Компонент', 'API']}
+  messages={[
+    { from: 0, to: 1, label: 'GET /user', note: '`await getUser()` — ждём ответа.' },
+    { from: 1, to: 0, label: 'user (300 мс)' },
+    { from: 0, to: 1, label: 'GET /orders', note: 'Второй запрос стартовал только сейчас, хотя от первого не зависит.' },
+    { from: 1, to: 0, label: 'orders (300 мс)', note: 'Итого 600 мс.' },
+  ]}
+/>
+
+<Sequence
+  title="Параллельно: Promise.all"
+  actors={['Компонент', 'API']}
+  messages={[
+    { from: 0, to: 1, label: 'GET /user', note: 'Оба запроса стартуют сразу.' },
+    { from: 0, to: 1, label: 'GET /orders' },
+    { from: 1, to: 0, label: 'user' },
+    { from: 1, to: 0, label: 'orders', note: 'Итого ~300 мс — время самого долгого.' },
+  ]}
+/>
+
+<Quiz data={ex.parallelQuiz} />
+
+<Predict data={ex.forEachAsync}>
+`forEach` не ждёт промисов, которые возвращает колбэк, — он просто вызывает его три раза и идёт дальше. Поэтому
+`после forEach` печатается первым, а результаты — в порядке задержек. `for...of` с `await` честно ждёт каждую итерацию.
+</Predict>
+
+<Callout type="mistake">
+`array.forEach(async ...)`, `array.map(async ...)` без `Promise.all`, `filter` с async-предикатом (промис всегда truthy!) —
+частые источники багов. Для последовательной обработки — `for...of`, для параллельной — `Promise.all(arr.map(...))`.
+</Callout>
+
+## Отмена: AbortController
+
+У промиса нет встроенной отмены. Стандартный механизм — `AbortController`: контроллер выдаёт `signal`, который передаётся
+в операцию, и вызов `controller.abort()` её прерывает. `fetch` понимает сигнал из коробки.
+
+```js
+const controller = new AbortController();
+fetch('/api/search?q=re', { signal: controller.signal })
+  .then((r) => r.json())
+  .catch((e) => {
+    if (e.name === 'AbortError') return; // отменили сами — не ошибка
+    throw e;
+  });
+
+controller.abort(); // пользователь ввёл следующую букву — старый запрос не нужен
+```
+
+<Callout type="tip" title="В React">
+В `useEffect` отмена обязательна: если компонент размонтировался или изменились зависимости, ответ старого запроса не должен
+записаться в state. Классический паттерн — создать `AbortController` в эффекте и вызвать `abort()` в функции очистки. Это
+решает **гонку запросов** (race condition): ответ на «re» пришёл позже ответа на «react» и перезаписал его.
+</Callout>
+
+<Exercise data={ex.sleep}>
+Промис-задержка, который можно отменить. Этот же приём (подписка на `abort` + очистка ресурса) используется везде, где
+операцию нужно прервать.
+</Exercise>
+
+## Надёжность сетевого кода
+
+<Exercise data={ex.withTimeout}>
+`fetch` по умолчанию может висеть очень долго. Таймаут — обязательная часть продакшен-клиента API. (В современных браузерах
+есть и `AbortSignal.timeout(ms)`.)
+</Exercise>
+
+<Exercise data={ex.retry}>
+Повтор с экспоненциальной задержкой (exponential backoff) — стандарт для нестабильных сетей. В продакшене к задержке ещё
+добавляют случайный разброс (jitter), чтобы тысячи клиентов не повторяли запросы синхронно.
+</Exercise>
+
+<Exercise data={ex.mapLimit}>
+Загрузить 500 картинок через `Promise.all` — значит открыть 500 запросов разом и положить сервер (или упереться в лимиты
+браузера). Ограничение параллелизма — задача уровня senior и частый вопрос на собеседованиях.
+</Exercise>
+
+<Cheatsheet>
+- Независимые операции — `Promise.all`, а не `await` подряд.
+- `forEach/map/filter` не ждут async-колбэков.
+- Отмена — `AbortController` + `signal`; ошибку `AbortError` обычно игнорируют.
+- В эффектах всегда отменяй устаревшие запросы — это лечит гонки.
+- Продакшен-сеть: таймаут + retry с backoff и jitter + лимит параллелизма.
+</Cheatsheet>

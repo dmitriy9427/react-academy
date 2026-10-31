@@ -1,0 +1,140 @@
+---
+title: Same-origin, CORS, куки и хранилища
+summary: Почему браузер блокирует запросы, как работает preflight, флаги кук и где хранить данные.
+level: M
+minutes: 35
+---
+
+import * as ex from './04-cors-cookies.ex'
+
+## Origin и same-origin policy
+
+**Origin** — это тройка: схема + хост + порт. `https://app.example:443` и `https://api.app.example` — **разные** origin.
+
+Same-origin policy: скрипт может свободно **читать** ответы только своего origin. Отправлять запросы на чужие можно
+(картинки, формы, `fetch`), а вот прочитать ответ без разрешения сервера — нельзя.
+
+<Callout type="note">
+**Site** — более широкое понятие: схема + регистрируемый домен (eTLD+1). `app.example` и `api.example` — разные origin, но
+один site. Именно site используется в `SameSite` у кук.
+</Callout>
+
+## CORS — разрешение читать чужие ответы
+
+Браузер добавляет к запросу `Origin: https://app.example`, а сервер отвечает, кому разрешено читать:
+
+```http
+Access-Control-Allow-Origin: https://app.example
+Access-Control-Allow-Credentials: true
+```
+
+Если заголовка нет или он не совпадает, ответ всё равно **пришёл в браузер**, но JS получит ошибку.
+
+<Sequence
+  title="Простой запрос без разрешения: сервер ответил, но JS ответа не увидит"
+  actors={['JS на app.example', 'Браузер', 'api.other']}
+  messages={[
+    { from: 0, to: 1, label: "fetch('https://api.other/me')" },
+    { from: 1, to: 2, label: 'GET /me + Origin: app.example', note: 'Браузер сам добавил заголовок Origin.' },
+    { from: 2, to: 1, label: '200 OK (без Allow-Origin)', note: 'Сервер обработал запрос и ответил! Если это было действие, оно уже выполнено.' },
+    { from: 1, to: 0, label: 'TypeError: CORS', kind: 'fail', note: 'Браузер видит, что разрешения нет, и прячет ответ от JS. В консоли — CORS-ошибка, во вкладке Network — ответ сервера.' },
+  ]}
+/>
+
+<Quiz data={ex.corsWho} />
+
+### Простые запросы и preflight
+
+Запрос считается «простым», если:
+- метод `GET`, `HEAD` или `POST`;
+- заголовки только из безопасного списка (`Accept`, `Accept-Language`, `Content-Language`, `Content-Type`);
+- `Content-Type` — один из `application/x-www-form-urlencoded`, `multipart/form-data`, `text/plain`.
+
+Всё остальное — **непростой запрос**: браузер сначала отправляет `OPTIONS` (preflight) с вопросом «можно?», и только
+получив разрешение, — сам запрос.
+
+<Sequence
+  title="Непростой запрос: сначала preflight"
+  actors={['JS', 'Браузер', 'API']}
+  messages={[
+    { from: 0, to: 1, label: "fetch(url, { method: 'PUT', JSON })" },
+    { from: 1, to: 2, label: 'OPTIONS /api/orders', note: 'Preflight: «можно ли PUT с заголовком content-type?». Сам запрос ещё не отправлен.' },
+    { from: 2, to: 1, label: '204 + Allow-Methods: PUT', note: 'Сервер разрешил. Ответ кэшируется на Access-Control-Max-Age секунд.' },
+    { from: 1, to: 2, label: 'PUT /api/orders', note: 'Теперь браузер отправляет настоящий запрос.' },
+    { from: 2, to: 1, label: '200 + Allow-Origin' },
+    { from: 1, to: 0, label: 'Response ✓' },
+  ]}
+/>
+
+```http
+OPTIONS /api/orders HTTP/1.1
+Origin: https://app.example
+Access-Control-Request-Method: PUT
+Access-Control-Request-Headers: content-type, authorization
+```
+
+```http
+HTTP/1.1 204 No Content
+Access-Control-Allow-Origin: https://app.example
+Access-Control-Allow-Methods: GET, POST, PUT, DELETE
+Access-Control-Allow-Headers: content-type, authorization
+Access-Control-Max-Age: 600
+```
+
+`Access-Control-Max-Age` кэширует разрешение, чтобы не отправлять preflight перед каждым запросом.
+
+<Exercise data={ex.needsPreflight}>
+Реализуй правило браузера: нужен ли preflight. Обрати внимание, что обычный `POST` с JSON — **не** простой запрос, и это
+частая причина «почему у меня два запроса в Network».
+</Exercise>
+
+<Callout type="tip" title="CORS в разработке">
+Самый простой способ избавиться от CORS в dev — **проксировать** API через dev-сервер (`server.proxy` в Vite): тогда фронт и
+API живут на одном origin. В проде то же самое делают nginx или BFF — подробно в модуле про Docker.
+</Callout>
+
+## Куки
+
+```http
+Set-Cookie: session=abc; Path=/; Max-Age=86400; HttpOnly; Secure; SameSite=Lax
+```
+
+| Флаг | Смысл |
+|---|---|
+| `HttpOnly` | недоступна из JS (`document.cookie`) — защита от кражи через XSS |
+| `Secure` | только по HTTPS |
+| `SameSite=Strict` | не отправляется ни с какими межсайтовыми запросами |
+| `SameSite=Lax` | отправляется только при навигации верхнего уровня (переход по ссылке); **по умолчанию** |
+| `SameSite=None` | отправляется всегда, требует `Secure` (нужна для встраиваемых виджетов) |
+| `Domain` / `Path` | где кука действует |
+| `Max-Age` / `Expires` | без них кука сессионная — живёт до закрытия браузера |
+
+Для cross-origin `fetch` куки отправляются только с `credentials: 'include'`, а сервер обязан ответить
+`Access-Control-Allow-Credentials: true` и **конкретным** origin вместо `*`.
+
+<Quiz data={ex.sameSite} />
+
+## Хранилища браузера
+
+| | Объём | Живёт | Доступ | Для чего |
+|---|---|---|---|---|
+| Cookie | ~4 КБ | по `Max-Age` | сервер + JS (если не HttpOnly) | сессия |
+| `localStorage` | ~5 МБ | всегда | JS, синхронно | настройки, черновики |
+| `sessionStorage` | ~5 МБ | пока открыта вкладка | JS, синхронно | состояние вкладки |
+| IndexedDB | сотни МБ | всегда | JS, асинхронно | офлайн-данные, большие объёмы |
+| Cache API | сотни МБ | всегда | JS / Service Worker | ответы HTTP для офлайна |
+
+<Callout type="warn">
+`localStorage` — синхронный API: чтение и запись блокируют главный поток. Для больших данных используй IndexedDB. Ещё помни,
+что в приватном режиме и при отключённых куках обращение к хранилищу может **бросить исключение** — оборачивай в try/catch.
+</Callout>
+
+<Quiz data={ex.tokenStorage} />
+
+<Cheatsheet>
+- Origin = схема + хост + порт. Site = схема + eTLD+1.
+- CORS решает браузер; сервер лишь сообщает разрешения. CORS не защищает от CSRF.
+- Preflight нужен для методов кроме GET/HEAD/POST, своих заголовков, `Authorization` и JSON.
+- Сессия: кука `HttpOnly; Secure; SameSite=Lax`. Токены в localStorage уязвимы к XSS.
+- Хранилище может быть недоступно — try/catch обязателен.
+</Cheatsheet>

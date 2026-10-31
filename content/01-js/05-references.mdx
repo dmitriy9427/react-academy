@@ -1,0 +1,111 @@
+---
+title: Ссылки, мутации и копирование
+summary: Почему изменение копии ломает оригинал, shallow vs deep copy и иммутабельность — основа React-состояния.
+level: M
+minutes: 35
+---
+
+import * as ex from './05-references.ex'
+
+## Переменная хранит ссылку
+
+Переменная с объектом хранит не сам объект, а **ссылку** на него в куче. Присваивание копирует ссылку, а не объект.
+
+<MemoryGraph
+  title="const b = a и const c = { ...a }"
+  steps={[
+    {
+      note: 'Создали объект. Массив tags — отдельный объект в куче, у a.tags лишь ссылка на него.',
+      vars: [{ name: 'a', ref: 'obj' }],
+      objects: [
+        { id: 'obj', label: 'Object #1', fields: [{ name: 'count', value: '1' }, { name: 'tags', ref: 'tags' }] },
+        { id: 'tags', label: "Array ['x']" },
+      ],
+    },
+    {
+      note: 'const b = a — скопировали ссылку. a и b указывают на ОДИН объект.',
+      vars: [{ name: 'a', ref: 'obj' }, { name: 'b', ref: 'obj' }],
+      objects: [
+        { id: 'obj', label: 'Object #1', fields: [{ name: 'count', value: '1' }, { name: 'tags', ref: 'tags' }] },
+        { id: 'tags', label: "Array ['x']" },
+      ],
+    },
+    {
+      note: 'const c = { ...a } — новый объект, но копия поверхностная: c.tags ссылается на тот же массив!',
+      vars: [{ name: 'a', ref: 'obj' }, { name: 'b', ref: 'obj' }, { name: 'c', ref: 'copy' }],
+      objects: [
+        { id: 'obj', label: 'Object #1', fields: [{ name: 'count', value: '1' }, { name: 'tags', ref: 'tags' }] },
+        { id: 'copy', label: 'Object #2 (копия)', fields: [{ name: 'count', value: '1' }, { name: 'tags', ref: 'tags' }] },
+        { id: 'tags', label: "Array ['x']" },
+      ],
+    },
+    {
+      note: "b.count = 2 меняет Object #1 (его видит и a). c.count = 3 — только копию. c.tags.push('y') — общий массив!",
+      vars: [{ name: 'a', ref: 'obj' }, { name: 'b', ref: 'obj' }, { name: 'c', ref: 'copy' }],
+      objects: [
+        { id: 'obj', label: 'Object #1', fields: [{ name: 'count', value: '2' }, { name: 'tags', ref: 'tags' }] },
+        { id: 'copy', label: 'Object #2 (копия)', fields: [{ name: 'count', value: '3' }, { name: 'tags', ref: 'tags' }] },
+        { id: 'tags', label: "Array ['x', 'y']" },
+      ],
+    },
+  ]}
+/>
+
+<Predict data={ex.refPredict}>
+Пройди схему выше по шагам — она показывает ровно этот код. Spread копирует только **первый уровень**.
+</Predict>
+
+## Аргументы передаются по значению… ссылки
+
+В функцию передаётся копия ссылки. Мутировать объект через неё можно, а вот присваивание параметру новой ссылки на
+внешнюю переменную не влияет.
+
+<Predict data={ex.paramPredict}>
+`user.name = name` меняет общий объект. `user = {...}` лишь перенаправляет **локальную** переменную на новый объект —
+внешняя `u` об этом не знает.
+</Predict>
+
+## Shallow и deep copy
+
+| Способ | Глубина | Ограничения |
+|---|---|---|
+| `{ ...obj }`, `Object.assign({}, obj)` | 1 уровень | вложенное — общее |
+| `[...arr]`, `arr.slice()` | 1 уровень | то же |
+| `JSON.parse(JSON.stringify(x))` | полная | теряет `undefined`, функции, Date → строка, Map → `{}`, падает на циклах |
+| `structuredClone(x)` | полная | нет функций, прототипы теряются |
+
+<Quiz data={ex.structuredQuiz} />
+
+<Exercise data={ex.deepClone}>
+Напиши свой `deepClone`. Самое интересное — циклические ссылки: без запоминания уже скопированных объектов рекурсия уйдёт в
+бесконечность.
+</Exercise>
+
+## Иммутабельность и React
+
+React сравнивает state **по ссылке** (`Object.is`). Если мутировать объект и передать тот же объект в `setState`, React решит,
+что ничего не изменилось, и **не перерендерит** компонент.
+
+```js
+// ✗ мутация — ссылка та же, ре-рендера не будет
+user.address.city = 'Казань';
+setUser(user);
+
+// ✓ новая ссылка на каждом изменённом уровне
+setUser({ ...user, address: { ...user.address, city: 'Казань' } });
+```
+
+Для глубоких структур используют **Immer**: пишешь «мутирующий» код, а библиотека через `Proxy` создаёт новые объекты
+только там, где что-то изменилось (structural sharing). Как работает `Proxy` — в отдельном уроке.
+
+<Exercise data={ex.deepEqual}>
+Структурное сравнение — основа `toEqual` в тестах и мемоизации по содержимому. Сравни с `Object.is`, который использует React.
+</Exercise>
+
+<Cheatsheet>
+- Переменная хранит ссылку; `=` копирует ссылку, а не объект.
+- Spread и `Object.assign` — поверхностные копии.
+- `structuredClone` — глубокая копия данных (без функций и прототипов), понимает циклы.
+- React сравнивает по ссылке: мутация + `setState(тот же объект)` = нет ре-рендера.
+- Обновляй иммутабельно: новая ссылка на каждом изменённом уровне (или Immer).
+</Cheatsheet>

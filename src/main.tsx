@@ -1,0 +1,30 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { RouterProvider, createBrowserRouter } from 'react-router';
+import { Layout } from './layout/Layout';
+import { HomePage } from './pages/HomePage';
+import { LessonPage } from './pages/LessonPage';
+import { MapPage } from './pages/MapPage';
+import { ModulePage } from './pages/ModulePage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import './styles/global.css';
+import './styles/viz.css';
+
+const router = createBrowserRouter([
+  {
+    element: <Layout />,
+    children: [
+      { index: true, element: <HomePage /> },
+      { path: 'map', element: <MapPage /> },
+      { path: 'learn/:module', element: <ModulePage /> },
+      { path: 'learn/:module/:lesson', element: <LessonPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+]);
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <RouterProvider router={router} />
+  </StrictMode>,
+);

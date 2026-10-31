@@ -1,0 +1,134 @@
+---
+title: Scope, hoisting и замыкания
+summary: Лексические окружения, var/let/const, TDZ и замыкания — фундамент для хуков React.
+level: M
+minutes: 45
+---
+
+import * as ex from './02-closures.ex'
+
+## Зачем
+
+Замыкания — это механизм, на котором держится **весь React**: хуки, обработчики событий, эффекты. Знаменитая проблема
+«stale closure» в `useEffect` — это непонимание именно этой темы. Разберём, как движок хранит переменные.
+
+## Лексическое окружение
+
+Каждый вызов функции и каждый блок `{}` создают **лексическое окружение** — объект, в котором лежат переменные, плюс
+ссылка на **внешнее** окружение. Где оно внешнее — определяется местом, где функция **написана** (лексически), а не местом,
+откуда её вызвали.
+
+```js
+const theme = 'dark';
+function createButton(label) {
+  const size = 'm';
+  return function render() {
+    const id = Math.random();
+    return `${label} ${size} ${theme}`;
+  };
+}
+```
+
+<ScopeChain
+  title="Окружения в момент вызова render()"
+  lookup="theme"
+  scopes={[
+    { name: 'Глобальное', vars: { theme: "'dark'", createButton: 'ƒ' } },
+    { name: 'createButton("OK")', vars: { label: "'OK'", size: "'m'" } },
+    { name: 'render()', vars: { id: '0.42' } },
+  ]}
+/>
+
+Введи в поле `id`, `label`, `theme` или `missing` и посмотри, как идёт поиск. Движок поднимается по цепочке, пока не найдёт
+имя. Не нашёл — `ReferenceError`.
+
+## Hoisting и TDZ
+
+Перед выполнением кода движок проходит по нему и **регистрирует** все объявления в окружении:
+
+| Объявление | Создаётся при входе в окружение | До строки объявления |
+|---|---|---|
+| `function f() {}` | с телом функции | можно вызывать |
+| `var x` | со значением `undefined` | `undefined` |
+| `let`, `const`, `class` | без значения | **TDZ**: обращение бросает `ReferenceError` |
+
+TDZ (temporal dead zone) — участок от начала блока до строки объявления. Переменная уже есть, но трогать её нельзя.
+
+<Predict data={ex.hoisting}>
+- `var a` поднят и равен `undefined` до присваивания.
+- Function declaration поднята целиком, вместе с телом.
+- `let b` тоже поднята (иначе поиск ушёл бы во внешнее окружение), но находится в TDZ — отсюда `ReferenceError`.
+</Predict>
+
+## Замыкание
+
+**Замыкание** — функция вместе с окружением, в котором она была создана. Пока функция жива, живо и это окружение, даже
+если внешняя функция давно завершилась.
+
+<MemoryGraph
+  title="Что держит замыкание в памяти"
+  steps={[
+    {
+      note: 'Вызвали createCounter(): создано окружение с count = 0. Возвращённые функции держат ссылку на него.',
+      vars: [{ name: 'counter', ref: 'api' }],
+      objects: [
+        { id: 'api', label: '{ increment, value }', fields: [{ name: 'increment', ref: 'fn' }, { name: 'value', ref: 'fn2' }] },
+        { id: 'fn', label: 'ƒ increment', fields: [{ name: '[[Environment]]', ref: 'env' }] },
+        { id: 'fn2', label: 'ƒ value', fields: [{ name: '[[Environment]]', ref: 'env' }] },
+        { id: 'env', label: 'окружение createCounter', fields: [{ name: 'count', value: '0' }] },
+      ],
+    },
+    {
+      note: 'counter.increment() дважды. createCounter давно завершилась, но её окружение живо — на него ссылаются функции.',
+      vars: [{ name: 'counter', ref: 'api' }],
+      objects: [
+        { id: 'api', label: '{ increment, value }', fields: [{ name: 'increment', ref: 'fn' }, { name: 'value', ref: 'fn2' }] },
+        { id: 'fn', label: 'ƒ increment', fields: [{ name: '[[Environment]]', ref: 'env' }] },
+        { id: 'fn2', label: 'ƒ value', fields: [{ name: '[[Environment]]', ref: 'env' }] },
+        { id: 'env', label: 'окружение createCounter', fields: [{ name: 'count', value: '2' }] },
+      ],
+    },
+  ]}
+/>
+
+<Predict data={ex.shadowing}>
+Функция `inner` ищет `x` в окружении, где она **написана**: внутри `outer`. Глобальный `x` до неё не доходит — он
+«затенён» локальным. Изменение глобальной переменной ничего не меняет.
+</Predict>
+
+<Exercise data={ex.counter}>
+Классика: приватное состояние без классов. Именно так до появления `#private` полей делали инкапсуляцию, и именно так
+устроен `useState` — значение живёт в замыкании (точнее, на Fiber-узле), а наружу отдаются функции.
+</Exercise>
+
+## Ловушка с циклом
+
+<Predict data={ex.loopPredict}>
+`var` объявлена в окружении функции — она **одна** на все итерации, и к моменту срабатывания таймеров равна 3. `let` в
+заголовке цикла создаёт **новое окружение на каждую итерацию**, поэтому каждый колбэк замыкает своё значение.
+</Predict>
+
+<Callout type="deep" title="Как это связано с React">
+Каждый рендер компонента — новый вызов функции, а значит, новое окружение со своими `props` и `state`. Обработчик, созданный
+в рендере №1, навсегда видит `count` из рендера №1. Если положить его в `setInterval` внутри `useEffect(() => …, [])`,
+он будет видеть устаревшее значение — это и есть **stale closure**. Разберём подробно в модуле «Как устроены хуки».
+</Callout>
+
+## Практика: функции высшего порядка
+
+<Exercise data={ex.once}>
+`once` пригодится для инициализации, которую нельзя выполнить дважды: подключение SDK, регистрация Service Worker.
+</Exercise>
+
+<Exercise data={ex.memoize}>
+Мемоизация — основа `useMemo`, `React.memo` и селекторов в Redux (`reselect`). Здесь кэш бесконечный; в уроке про память
+сделаем версию на `WeakMap`, которая не течёт.
+</Exercise>
+
+<Cheatsheet>
+- Окружение функции определяется местом **написания**, а не вызова.
+- `function` поднимается целиком, `var` — как `undefined`, `let/const/class` — в TDZ.
+- Замыкание = функция + ссылка на окружение создания; окружение живёт, пока жива функция.
+- `let` в `for` создаёт новую переменную на каждую итерацию.
+- Каждый рендер React — новое замыкание; stale closure — колбэк из старого рендера.
+</Cheatsheet>

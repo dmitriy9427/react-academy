@@ -1,0 +1,96 @@
+---
+title: Прототипы и классы
+summary: Цепочка прототипов, Object.create, что на самом деле делают class, extends, new и instanceof.
+level: M
+minutes: 40
+---
+
+import * as ex from './04-prototypes.ex'
+
+## Наследование без классов
+
+У каждого объекта есть скрытая ссылка `[[Prototype]]` на другой объект (или `null`). Если свойства нет у самого объекта,
+движок ищет его в прототипе, потом в прототипе прототипа — и так до `null`.
+
+```js
+class Admin extends User { /* ... */ }
+const ann = new Admin('Ann');
+ann.toString(); // откуда он взялся?
+```
+
+<PrototypeChain
+  lookup="hello"
+  chain={[
+    { name: 'ann', props: ['name'] },
+    { name: 'Admin.prototype', props: ['hello', 'ban'] },
+    { name: 'User.prototype', props: ['hello', 'logout'] },
+    { name: 'Object.prototype', props: ['toString', 'hasOwnProperty', 'valueOf'] },
+  ]}
+/>
+
+Попробуй `name`, `logout`, `toString` и `fly`. `hello` есть и у `Admin.prototype`, и у `User.prototype`, но находится
+первым — это и есть **переопределение метода**.
+
+<Predict data={ex.protoPredict}>
+- `describe` найден в прототипе, но `this` — это `rabbit` (вызов через точку).
+- `Object.keys` показывает только **собственные** свойства; `in` смотрит по всей цепочке.
+- Запись `rabbit.eats = false` **не меняет прототип** — создаётся собственное свойство, которое затеняет унаследованное.
+</Predict>
+
+## Что такое class на самом деле
+
+`class` — это синтаксис поверх функций-конструкторов и прототипов (плюс несколько настоящих новшеств: приватные поля,
+`super`, обязательный `new`, strict mode внутри).
+
+| Синтаксис класса | Что происходит |
+|---|---|
+| `class User { constructor(n) {} }` | функция `User` |
+| метод `hello() {}` | `User.prototype.hello` — один на все экземпляры |
+| поле `role = 'user'` | свойство **каждого** экземпляра, создаётся в конструкторе |
+| `static count` | свойство самой функции `User` |
+| `extends User` | `Admin.prototype.[[Prototype]] = User.prototype` |
+| `#secret` | приватный слот, недоступный снаружи |
+
+<Predict data={ex.classPredict}>
+- Класс — это функция: `typeof User === 'function'`.
+- Методы лежат в прототипе, поэтому `hasOwnProperty('hello')` — `false`.
+- Приватное поле `#password` не видно даже при выводе в консоль.
+</Predict>
+
+<Quiz data={ex.privateQuiz} />
+
+## Что делает new
+
+<Flow
+  title="new User('Ann') по шагам"
+  steps={[
+    { label: 'Создать', sub: '{}', tone: 'cpu', note: 'Создаётся пустой объект.' },
+    { label: 'Прототип', sub: '= User.prototype', tone: 'cpu', note: 'Его `[[Prototype]]` указывает на `User.prototype` — так экземпляр получает методы.' },
+    { label: 'Вызвать', sub: 'this = объект', tone: 'js', note: 'Конструктор вызывается с `this`, указывающим на новый объект, и заполняет поля.' },
+    { label: 'Вернуть', sub: 'объект', tone: 'gpu', note: 'Если конструктор явно вернул объект — вернётся он. Иначе — созданный объект.' },
+  ]}
+/>
+
+<Exercise data={ex.myNew}>
+Реализуй `new` в виде функции. Это классическая задача с собеседований на senior: она проверяет, понимаешь ли ты прототипы, а
+не только синтаксис классов.
+</Exercise>
+
+<Exercise data={ex.myInstanceOf}>
+`instanceof` не смотрит, «каким конструктором создан» объект, — он проверяет, есть ли `Ctor.prototype` в цепочке. Поэтому
+`[] instanceof Object` — `true`.
+</Exercise>
+
+<Callout type="deep" title="Прототипы и производительность">
+V8 оптимизирует доступ к свойствам по форме объекта (hidden class). Менять прототип у существующего объекта
+(`Object.setPrototypeOf`) очень дорого: все оптимизации для этой формы сбрасываются. Создавай объект сразу с нужным
+прототипом через `Object.create` или `class`. Подробнее — в уроке про V8.
+</Callout>
+
+<Cheatsheet>
+- Свойство ищется по цепочке `[[Prototype]]` до `null`; запись создаёт собственное свойство.
+- `class` = функция + `prototype`. Методы — в прототипе, поля — в каждом экземпляре.
+- `new`: создать объект → прототип = `Ctor.prototype` → вызвать с этим `this` → вернуть.
+- `instanceof` проверяет наличие `Ctor.prototype` в цепочке.
+- `#private` — настоящая приватность, `_private` — соглашение.
+</Cheatsheet>
