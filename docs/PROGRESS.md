@@ -101,9 +101,11 @@
 
 ## Этап 4 (модули 09–16) — план и статус
 
-**Статус:** ✅ 09-patterns (4 урока), ✅ 10-state (5 уроков). Визуализации этапа — в `src/components/viz/app/`, стили — `src/styles/viz-app.css`
+**Статус:** ✅ 09-patterns (4), ✅ 10-state (5), ✅ 11-forms (3), ✅ 12-routing (2). Осталось 13, 14, 15, 16. Визуализации этапа — в `src/components/viz/app/`, стили — `src/styles/viz-app.css`
 (подключён в `main.tsx`): ControlModes, CompoundTree, SlotMerge, PortalBubbling, LoadWaterfall, StatePlacement, SelectorRerenders, TimeTravel,
-QueryCacheViz, StateMachineViz. Дальше — 11-forms (старые модули не трогаем до конца программы).
+QueryCacheViz, StateMachineViz, FormRenders, SchemaPlayground, ActionTimeline. Роутинг: `viz/routing/` (RouteMatcher,
+NavTimeline), стили `src/styles/viz-routing.css`. Новый модуль — своя папка `viz/<тема>/` и свой CSS, подключить в
+`main.tsx` и `mdx-components.tsx`.
 
 **Уроки (≈25):**
 - 09-patterns: 01-composition-controlled (слоты, controlled/uncontrolled, useControllableState), 02-compound-headless
@@ -142,3 +144,22 @@ J-уровня мало (7 уроков, 14 задач). План:
    Вставка разборов в готовые .ex.ts: скрипт-вставщик перед `hints:` (JSON id → walkthrough).
 2. **Отложено по решению пользователя** (сначала закончить программу): разборы для старых модулей 00–08, 17–21
    (≈160 задач) и больше J-задач в модулях 01, 04, 06: простые шаги с подсказками, «заполни пропуск», плавный вход.
+
+## Как продолжать (для новой сессии) — 2026-10-31
+
+Пользователь просит экономить токены: **одна сессия — один модуль**, без субагентов, браузер — только для новых
+визуализаций (без скриншотов каждого урока). В начале сессии прочитать этот файл, затем делать следующий модуль,
+прогнать проверки, закоммитить, обновить статус здесь.
+
+**Черновики от остановленных агентов (не закоммичены, не проверены мной — проверить и доработать, не писать заново):**
+- `src/components/viz/perf/` — VirtualListViz, WebVitalsViz, LongTaskViz, RenderProfiler + `src/styles/viz-perf.css`.
+  В WebVitalsViz.tsx:158 ошибка TS7053 (индекс строкой) — из-за неё `npm run typecheck` сейчас падает. Уроков 13 нет.
+- `content/14-ssr/01-modes-hydration.ex.ts` (только задачи урока 01; MDX и визуализаций нет).
+- `src/components/viz/a11y/` — A11yTree, RovingTabindex, ContrastChecker, LiveRegionViz, accname.ts. Уроков 15 нет.
+- `src/components/viz/ds/` — TokenPlayground, ExportsResolver, ReleasePlan + `src/styles/viz-ds.css`. Уроков 16 нет.
+- Планы уроков 13–16 — выше, в разделе «Уроки (≈25)».
+
+**Порядок:** 13-performance → 14-ssr → 15-a11y → 16-design-system → коммит этапа 4 → этап 5 (модули 22–28).
+Для каждого: проверить черновики (`npx vitest run content -t "<slug>"`, typecheck), дописать задачи с `walkthrough`
+(обязателен для 09–16, тест в `content/content.test.ts`), уроки MDX, подключить визуализации и CSS, `npm test`,
+`npm run typecheck`, `npx vite build`, коммит.

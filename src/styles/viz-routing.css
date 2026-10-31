@@ -1,0 +1,42 @@
+/* ================= Визуализации модуля 12 (роутинг) ================= */
+
+.rm-presets {
+  flex-wrap: wrap;
+  margin: 8px 0 12px;
+}
+.rm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.rm-grid > div {
+  min-width: 0;
+}
+.rm-node {
+  margin: 3px 0;
+  padding: 3px 8px;
+  border-left: 3px solid var(--border-strong);
+  border-radius: 4px;
+  font-size: 0.8rem;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+.rm-node.hit {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+.rm-params {
+  display: block;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+.nt-click {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--fail);
+  opacity: 0.6;
+}

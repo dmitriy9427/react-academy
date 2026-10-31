@@ -38,6 +38,8 @@ import { StateMachineViz } from './viz/app/StateMachineViz';
 import { FormRenders } from './viz/app/FormRenders';
 import { SchemaPlayground } from './viz/app/SchemaPlayground';
 import { ActionTimeline } from './viz/app/ActionTimeline';
+import { NavTimeline } from './viz/routing/NavTimeline';
+import { RouteMatcher } from './viz/routing/RouteMatcher';
 import { AutoWaitViz } from './viz/testing/AutoWaitViz';
 import { CodeSteps } from './viz/testing/CodeSteps';
 import { CoverageViz } from './viz/testing/CoverageViz';
@@ -95,6 +97,8 @@ export const mdxComponents: MDXComponents = {
   FormRenders,
   SchemaPlayground,
   ActionTimeline,
+  NavTimeline,
+  RouteMatcher,
   AutoWaitViz,
   CodeSteps,
   CoverageViz,
