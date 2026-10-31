@@ -60,6 +60,9 @@ async function preview(code: string) {
       <App />
     </ErrorBoundary>,
   );
+  // ResizeObserver и rAF не срабатывают в фоновой вкладке — дублируем таймером
+  requestAnimationFrame(reportHeight);
+  setTimeout(reportHeight, 50);
 }
 
 window.addEventListener('message', async (e: MessageEvent<FrameRequest & { theme?: string }>) => {
@@ -86,6 +89,8 @@ window.addEventListener('unhandledrejection', (e) => {
   log({ level: 'error', text: `Uncaught (in promise) ${reason}` });
 });
 
-new ResizeObserver(() => post({ type: 'height', height: document.documentElement.scrollHeight })).observe(document.body);
+// Высота содержимого, а не документа: scrollHeight у <html> не бывает меньше самого iframe
+const reportHeight = () => post({ type: 'height', height: Math.ceil(document.body.getBoundingClientRect().height) });
+new ResizeObserver(reportHeight).observe(document.body);
 
 post({ type: 'ready' });

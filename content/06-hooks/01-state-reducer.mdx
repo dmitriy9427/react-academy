@@ -1,0 +1,61 @@
+---
+title: useState и useReducer глубже
+summary: "Ленивая инициализация, объекты в state, Object.is, редьюсеры как чистые функции и конечные автоматы."
+level: M
+minutes: 40
+---
+
+import * as ex from './01-state-reducer.ex'
+
+## useState: детали, которые важны
+
+- **Сравнение через `Object.is`**: если новое значение равно старому, React пропускает ре-рендер.
+- **Ленивая инициализация**: `useState(() => expensive())` вычислит значение один раз.
+- **Объекты заменяются целиком**: в отличие от `this.setState` в классах, `setUser({ name })` не сливает поля — нужен spread.
+- **Функция в state**: `useState(() => fn)` — иначе React вызовет её как инициализатор.
+- **Сеттер стабилен**: идентичность `setX` не меняется между рендерами — его не нужно класть в зависимости эффектов.
+
+<Quiz data={ex.lazyInit} />
+
+## useReducer
+
+```js
+const [state, dispatch] = useReducer(reducer, initialArg, init?);
+// reducer(state, action) → новый state — чистая функция, без побочных эффектов
+```
+
+<Sequence
+  title="dispatch → reducer → рендер"
+  actors={['Компонент', 'React', 'reducer']}
+  messages={[
+    { from: 0, to: 1, label: "dispatch({ type: 'add', item })", note: 'Компонент описывает событие — «что случилось», а не «как поменять state».' },
+    { from: 1, to: 2, label: 'reducer(state, action)', note: 'React вызывает редьюсер во время следующего рендера (в StrictMode — дважды, чтобы проверить чистоту).' },
+    { from: 2, to: 1, label: 'новый state', note: 'Редьюсер вернул новый объект.' },
+    { from: 1, to: 0, label: 'ре-рендер', note: 'Если `Object.is(new, old)` — рендер пропускается.' },
+  ]}
+/>
+
+<Quiz data={ex.whenReducer} />
+
+<Exercise data={ex.cartReducer}>
+Редьюсер — обычная функция. Её тестируют без React, как здесь. Так же работают Redux Toolkit и Zustand-сторы.
+</Exercise>
+
+<Exercise data={ex.reducerComponent}>
+Многошаговый мастер — естественный конечный автомат. Вся логика переходов в редьюсере, компонент только рисует текущий
+шаг и отправляет действия.
+</Exercise>
+
+<Callout type="deep" title="Как React применяет обновления">
+`setState` и `dispatch` кладут объект обновления в **циклическую очередь** хука. На следующем рендере React проходит
+очередь и применяет обновления по порядку: функцию — вызывает с предыдущим значением, значение — подставляет. Поэтому
+`setCount(c => c + 1)` три раза даёт +3, а `setCount(count + 1)` — +1. В модуле 07 ты реализуешь эту очередь сам.
+</Callout>
+
+<Cheatsheet>
+- `Object.is` с прошлым значением → рендер пропускается.
+- `useState(() => init())` — ленивая инициализация.
+- Объекты в state заменяются целиком — spread обязателен.
+- `useReducer(reducer, initial)`: чистый редьюсер + `dispatch(action)`; логика тестируется без React.
+- Конечные автоматы (шаги мастера, статусы запроса) естественно ложатся на редьюсер.
+</Cheatsheet>

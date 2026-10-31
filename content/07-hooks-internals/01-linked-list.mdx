@@ -1,0 +1,86 @@
+---
+title: Хуки — связный список на Fiber
+summary: "Где React хранит состояние хуков, почему важен порядок вызовов и что происходит при mount и update."
+level: S+
+minutes: 35
+---
+
+import * as ex from './01-linked-list.ex'
+
+## Компонент — функция без памяти
+
+Функция компонента вызывается на каждый рендер заново, все её локальные переменные исчезают. Значит, состояние хранится
+**снаружи** — на Fiber-узле компонента, в поле `memoizedState`. Это односвязный список: каждый вызов хука получает
+следующую ячейку.
+
+```js
+// упрощённо: объект хука в React
+{
+  memoizedState, // для useState — значение; для useEffect — объект эффекта; для useRef — { current }
+  queue,         // очередь обновлений (useState/useReducer)
+  next,          // следующий хук в списке
+}
+```
+
+## Порядок — это идентичность
+
+<HookList
+  code={`function Profile({ showBio }) {
+  const [name, setName] = useState('Анна');
+  if (showBio) {
+    const [bio] = useState('Frontend');
+  }
+  const [age, setAge] = useState(30);
+  useEffect(() => {
+    document.title = name;
+  }, [name]);
+  return null;
+}`}
+  steps={[
+    { line: 2, phase: 'Первый рендер (mount), showBio = true', hooks: [{ kind: 'useState', value: "'Анна'" }], cursor: 0, note: 'При монтировании React **создаёт** ячейки по мере вызовов. Первый useState → ячейка #0.' },
+    { line: 4, phase: 'Первый рендер (mount), showBio = true', hooks: [{ kind: 'useState', value: "'Анна'" }, { kind: 'useState', value: "'Frontend'" }], cursor: 1, note: 'showBio = true, поэтому вызвался второй useState → ячейка #1.' },
+    { line: 6, phase: 'Первый рендер (mount), showBio = true', hooks: [{ kind: 'useState', value: "'Анна'" }, { kind: 'useState', value: "'Frontend'" }, { kind: 'useState', value: '30' }], cursor: 2, note: 'Возраст → ячейка #2.' },
+    { line: 7, phase: 'Первый рендер (mount), showBio = true', hooks: [{ kind: 'useState', value: "'Анна'" }, { kind: 'useState', value: "'Frontend'" }, { kind: 'useState', value: '30' }, { kind: 'useEffect', value: "deps ['Анна']" }], cursor: 3, note: 'Эффект → ячейка #3. Список готов: React запомнил его на Fiber.' },
+    { line: 2, phase: 'Ре-рендер (update), showBio = false', hooks: [{ kind: 'useState', value: "'Анна'" }, { kind: 'useState', value: "'Frontend'" }, { kind: 'useState', value: '30' }, { kind: 'useEffect', value: "deps ['Анна']" }], cursor: 0, note: 'При обновлении React **идёт по существующему списку**: первый вызов useState читает ячейку #0 — всё верно.' },
+    { line: 6, phase: 'Ре-рендер (update), showBio = false', hooks: [{ kind: 'useState', value: "'Анна'" }, { kind: 'useState', value: "'Frontend'" }, { kind: 'useState', value: '30' }, { kind: 'useEffect', value: "deps ['Анна']" }], cursor: 1, error: true, note: 'Условие ложно, вызов пропущен. Следующий useState (возраст) читает ячейку **#1** — и получает `\'Frontend\'` вместо 30!' },
+    { line: 7, phase: 'Ре-рендер (update), showBio = false', hooks: [{ kind: 'useState', value: "'Анна'" }, { kind: 'useState', value: "'Frontend'" }, { kind: 'useState', value: '30' }, { kind: 'useEffect', value: "deps ['Анна']" }], cursor: 2, error: true, note: 'useEffect читает ячейку #2, где лежит состояние, а не эффект. React замечает несоответствие и бросает ошибку «Rendered fewer hooks than expected» / предупреждение о смене порядка хуков.' },
+  ]}
+/>
+
+<Quiz data={ex.rulesQuiz} />
+
+<Quiz data={ex.conditionalFix} />
+
+## Mount и update — разные реализации
+
+Внутри React у хуков два набора реализаций, и между рендерами подменяется «диспетчер» (`ReactCurrentDispatcher`):
+
+<Flow
+  title="Один вызов useState — две реализации"
+  steps={[
+    { label: 'useState()', sub: 'из react', tone: 'muted', note: 'Пакет `react` ничего не реализует — он вызывает текущий диспетчер: `dispatcher.useState(initial)`.' },
+    { label: 'mountState', sub: 'первый рендер', tone: 'cpu', note: 'Создаёт объект хука, вычисляет начальное значение (вызывает ленивый инициализатор), создаёт очередь и функцию dispatch, привязанную к этому Fiber и очереди.' },
+    { label: 'updateState', sub: 'последующие', tone: 'js', note: 'Берёт следующий хук из списка current-Fiber, применяет все обновления из очереди по порядку и возвращает итог. Начальное значение игнорируется.' },
+    { label: 'dispatch', sub: 'setState', tone: 'gpu', note: 'Кладёт обновление в кольцевую очередь хука и планирует рендер Fiber с нужной lane. Если очередь пуста, а новое значение равно текущему (eager state), рендер не планируется вовсе.' },
+  ]}
+/>
+
+Вне рендера компонента диспетчер — «ContextOnlyDispatcher», который бросает знаменитую ошибку *Invalid hook call*. Поэтому
+хук нельзя вызвать в обычной функции или в обработчике события.
+
+<Quiz data={ex.customHookQuiz} />
+
+<Callout type="deep" title="Читаем исходники">
+Всё описанное лежит в `packages/react-reconciler/src/ReactFiberHooks.js`: функции `mountWorkInProgressHook`,
+`updateWorkInProgressHook`, `mountState`, `updateReducer`, `dispatchSetState`, `mountEffect`/`updateEffect`. Это один из
+самых читаемых файлов React. Открой его на GitHub и найди, как `areHookInputsEqual` сравнивает зависимости через
+`Object.is`.
+</Callout>
+
+<Cheatsheet>
+- Состояние хуков — односвязный список в `fiber.memoizedState`; ячейка определяется **порядком** вызова.
+- Правила хуков: только на верхнем уровне компонента или кастомного хука, без условий, циклов и ранних return перед хуками.
+- Mount создаёт ячейки, update читает их по порядку; разные диспетчеры.
+- setState → кольцевая очередь хука + планирование рендера; eager-сравнение может отменить рендер.
+- Кастомный хук делит логику, а не состояние.
+</Cheatsheet>

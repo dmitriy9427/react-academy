@@ -1,0 +1,92 @@
+---
+title: useRef, DOM и useLayoutEffect
+summary: "Изменяемые значения без ре-рендера, доступ к DOM, callback refs, ref как prop в React 19 и измерения до отрисовки."
+level: M
+minutes: 35
+---
+
+import * as ex from './03-refs.ex'
+
+## useRef — коробка, которую React не отслеживает
+
+`useRef(initial)` возвращает объект `{ current }`, который **один и тот же** на всех рендерах. Менять `current` можно когда
+угодно — React об этом не узнает, и ре-рендера не будет.
+
+| | `useState` | `useRef` |
+|---|---|---|
+| Значение между рендерами | сохраняется | сохраняется |
+| Изменение вызывает рендер | да | нет |
+| Новое значение видно | в следующем рендере | сразу |
+| Для чего | то, что видно на экране | id таймеров, DOM-узлы, «предыдущее значение», флаги |
+
+<Quiz data={ex.refVsState} />
+
+<Exercise data={ex.stopwatch}>
+id интервала не влияет на отрисовку — классический кандидат для ref. Тесты используют фейковые таймеры и `act`.
+</Exercise>
+
+<Quiz data={ex.readRefInRender} />
+
+## Доступ к DOM
+
+```jsx
+const inputRef = useRef(null);
+<input ref={inputRef} />
+// после коммита: inputRef.current — это <input>
+inputRef.current.focus();
+```
+
+В React 19 `ref` — **обычный prop**: свой компонент может просто принять его и передать вниз. `forwardRef` больше не нужен.
+
+```jsx
+function TextField({ label, ref, ...props }) {
+  return <label>{label} <input ref={ref} {...props} /></label>;
+}
+```
+
+<Exercise data={ex.focusInput}>
+Управление фокусом — важная часть доступности: после ошибки фокус должен оказаться там, где её исправлять.
+</Exercise>
+
+## Callback refs
+
+Вместо объекта можно передать функцию — React вызовет её с узлом при монтировании. В React 19 она может вернуть cleanup:
+
+```jsx
+<div
+  ref={(node) => {
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(node);
+    return () => observer.disconnect(); // React 19
+  }}
+/>
+```
+
+## useLayoutEffect: измерить до отрисовки
+
+Тултип должен появиться над элементом, а для этого нужно знать его размер. Если измерять в `useEffect`, пользователь на
+один кадр увидит тултип в неправильном месте. `useLayoutEffect` выполняется после изменения DOM, но **до** отрисовки кадра:
+
+<Flow
+  title="Где выполняются эффекты"
+  steps={[
+    { label: 'Render', tone: 'cpu', note: 'Вычислили новое дерево.' },
+    { label: 'Commit DOM', tone: 'cpu', note: 'DOM обновлён, ref-ы заполнены.' },
+    { label: 'useLayoutEffect', sub: 'синхронно', tone: 'js', note: 'Можно измерить DOM и сразу поправить state — React перерендерит синхронно, и пользователь увидит только итоговый результат.' },
+    { label: 'Paint', tone: 'gpu', note: 'Браузер рисует кадр.' },
+    { label: 'useEffect', sub: 'после кадра', tone: 'muted', note: 'Не блокирует отрисовку. Для всего, что не влияет на геометрию.' },
+  ]}
+/>
+
+<Callout type="tip" title="useImperativeHandle">
+Если компонент должен отдать родителю не DOM-узел, а ограниченный API (`open()`, `scrollToBottom()`), используй
+`useImperativeHandle(ref, () => ({ open, close }), [])`. Применяй редко — декларативные props почти всегда лучше.
+</Callout>
+
+<Cheatsheet>
+- `useRef` — изменяемое значение без ре-рендера; читай и пиши в обработчиках и эффектах, а не в рендере.
+- DOM-ref: `ref={myRef}` → `myRef.current` после коммита.
+- React 19: `ref` — обычный prop; callback ref может вернуть cleanup.
+- `useLayoutEffect` — измерения и позиционирование до отрисовки; не злоупотребляй.
+- `useImperativeHandle` — узкий императивный API компонента.
+</Cheatsheet>

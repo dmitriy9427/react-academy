@@ -15,11 +15,17 @@ npm run build
 
 ## Как устроено
 
-- `src/engine/` — песочница. Код выполняется в Web Worker (новый на каждый запуск, бесконечный цикл не повесит страницу).
+- `src/engine/` — песочница с тремя средами (`env` задачи):
+  - `js` (по умолчанию) — Web Worker, новый на каждый запуск: бесконечный цикл не повесит страницу. `lang: 'ts'` — типы
+    вырезаются sucrase перед запуском;
+  - `react` — iframe-рантайм `preview.html` с React 19 и Testing Library (`render`, `screen`, `userEvent`, `renderHook`…);
+    живое превью для React-песочниц (`export default`);
+  - `types` — проверка компилятором TypeScript 5.9 (пакет-псевдоним `typescript-api`, у TS 7 нет JS API) в отдельном воркере.
   `harness.ts` — свой мини-Vitest: `describe/it/expect`, `vi.fn`, `vi.spyOn`, фейковые таймеры. Работает и в браузере, и в Node.
 - `src/components/` — блоки уроков: `Exercise`, `Predict`, `Quiz`, `Playground`, `Callout`, `Cheatsheet`.
 - `src/components/viz/` — интерактивные визуализации: `Flow`, `Sequence`, `MemoryGraph`, `ScopeChain`, `PrototypeChain`,
-  `EventLoopViz`, `RenderPipeline`, `CacheTimeline`, `DebounceViz`, `PromiseStates`, `ThrashingViz`, `UrlAnatomy`.
+  `EventLoopViz`, `RenderPipeline`, `CacheTimeline`, `DebounceViz`, `PromiseStates`, `ThrashingViz`, `UrlAnatomy`,
+  `TypeSets`, `Specificity`, `LayoutPlayground`, `StackingViz`, `JsxCompiler`, `RerenderTree`, `FiberTree`, `HookList`.
 - `src/data/curriculum.ts` — карта всех 54 модулей. Модуль открывается автоматически, как только в `content/` появляется его папка.
 - `content/<NN-slug>/<NN-lesson>.mdx` — урок, рядом `<NN-lesson>.ex.ts` — его задачи.
 
@@ -30,7 +36,7 @@ npm run build
    ```mdx
    ---
    title: Название
-   summary: Одна фраза о чём урок.
+   summary: "Одна фраза о чём урок (в кавычках — внутри бывают двоеточия)."
    level: M        # J | M | S | S+
    minutes: 30
    ---
@@ -41,7 +47,7 @@ npm run build
 2. Опиши задачи в `16-new-topic.ex.ts` через хелперы `exercise`, `predict`, `quiz`, `playground`, `eventLoop`
    из `src/data/types.ts` и вставь их в урок: `<Exercise data={ex.myTask}>описание</Exercise>`.
 3. Запусти `npm test`. Тест контента проверит, что:
-   - эталонное решение проходит все тесты, а заготовка — нет;
+   - эталонное решение проходит все тесты, а заготовка — нет (для `env: 'react'` — в happy-dom, для `types` — компилятором);
    - ожидаемый вывод в «предскажи вывод» совпадает с реальным выполнением;
    - у квизов есть правильный ответ, а все задачи из `.ex.ts` использованы в уроке.
 

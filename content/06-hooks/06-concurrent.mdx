@@ -1,0 +1,76 @@
+---
+title: Concurrent-хуки и внешние сторы
+summary: "useTransition, useDeferredValue, useSyncExternalStore и useId — неблокирующий интерфейс и подписки без tearing."
+level: S
+minutes: 40
+---
+
+import * as ex from './06-concurrent.ex'
+
+## Срочные и несрочные обновления
+
+Ввод текста должен отражаться **мгновенно**. Перерисовка тяжёлого списка результатов может подождать. Concurrent-хуки
+позволяют сказать React, какие обновления можно отложить и прервать.
+
+<Playground data={ex.transitionDemo} />
+
+Выключи «использовать transition» и попробуй быстро печатать: поле будет заметно подтормаживать, потому что каждый символ
+блокирует поток на ~120 мс рендера списка. С transition ввод остаётся плавным, а список догоняет.
+
+<Sequence
+  title="Что делает startTransition"
+  actors={['Ввод', 'React', 'Рендер списка']}
+  messages={[
+    { from: 0, to: 1, label: "setText('re') — срочно", note: 'Обновление поля в высокоприоритетной lane.' },
+    { from: 0, to: 1, label: "startTransition(setQuery('re'))", note: 'Обновление списка — в transition lane, низкий приоритет.' },
+    { from: 1, to: 0, label: 'коммит поля', note: 'Сначала React рендерит и коммитит срочное: поле показывает «re».' },
+    { from: 1, to: 2, label: "рендер списка для 're'…", note: 'Рендер прерываемый: каждые ~5 мс React проверяет, нет ли срочной работы.' },
+    { from: 0, to: 1, label: "setText('rea') — срочно", note: 'Пришла новая буква.' },
+    { from: 1, to: 2, label: "✕ выбросить, начать для 'rea'", note: 'Незавершённый рендер списка выбрасывается (DOM ещё не тронут), поле обновляется сразу, затем список рендерится для актуального запроса.' },
+  ]}
+/>
+
+<Quiz data={ex.transitionQuiz} />
+
+<Callout type="note">
+Transitions не делают код быстрее — они делают интерфейс **отзывчивым**. Если рендер списка тяжёлый, его всё равно стоит
+оптимизировать: виртуализация, memo, вынос вычислений.
+</Callout>
+
+## useSyncExternalStore
+
+Когда данные живут **вне** React (свой стор, браузерный API, WebSocket), подписываться на них через `useEffect + useState`
+опасно: при concurrent-рендере разные компоненты могут увидеть разные версии данных в одном кадре (**tearing**).
+`useSyncExternalStore` гарантирует консистентность. На нём построены Zustand, Redux (react-redux), Jotai, TanStack Query.
+
+```js
+const value = useSyncExternalStore(
+  subscribe,      // (onChange) => unsubscribe
+  getSnapshot,    // () => текущее значение (стабильное, если не изменилось!)
+  getServerSnapshot, // для SSR
+);
+```
+
+<Exercise data={ex.onlineStatus}>
+Напиши ядро хука `useStore` из Zustand — с селектором, который подписывает компонент только на нужную часть состояния.
+</Exercise>
+
+## useId
+
+`useId()` генерирует уникальный и **стабильный между сервером и клиентом** id — для связки `<label htmlFor>` и
+`aria-describedby`. Не используй `Math.random()`: при гидратации id на сервере и клиенте не совпадут.
+
+```jsx
+const id = useId();
+<label htmlFor={id}>Email</label>
+<input id={id} aria-describedby={`${id}-hint`} />
+<p id={`${id}-hint`}>Мы не рассылаем спам</p>
+```
+
+<Cheatsheet>
+- `useTransition` → `[isPending, startTransition]`: обновление внутри — низкий приоритет, прерываемое.
+- `useDeferredValue(value)` — отстающая копия значения из props.
+- Transitions = отзывчивость, а не скорость; тяжёлый рендер всё равно оптимизируй.
+- Внешний стор → `useSyncExternalStore(subscribe, getSnapshot)`; снимок должен быть стабильным.
+- `useId` для связки label/aria, безопасен для SSR.
+</Cheatsheet>

@@ -83,6 +83,10 @@ export default defineConfig({
     react({ include: /\.(mdx|tsx|ts)$/ }),
   ],
   worker: { format: 'es' },
+  // Предоптимизация в dev: иначе первая задача на типы или React перезагружает страницу
+  optimizeDeps: {
+    include: ['sucrase', 'typescript-api', '@testing-library/react', '@testing-library/user-event', 'react-dom/client'],
+  },
   build: {
     rollupOptions: {
       // preview.html — iframe-рантайм для React-задач
@@ -93,6 +97,9 @@ export default defineConfig({
     environment: 'node',
     // Кэш трансформаций не знает о новых файлах в import.meta.glob — тесты контента не видели бы новых уроков.
     fsModuleCache: false,
+    // Заготовки задач намеренно содержат баги (например, промис без catch). Их необработанные
+    // отклонения рождаются внутри кода песочницы — такие ошибки не считаем сбоем тестов.
+    onUnhandledError: (error) => !(error.stack ?? '').includes('src/engine/harness.ts'),
     include: ['src/**/*.test.ts', 'content/**/*.test.ts'],
   },
 });

@@ -1,0 +1,83 @@
+---
+title: Хуки React 19
+summary: "use(), actions и useActionState, useFormStatus, useOptimistic, useEffectEvent и Activity."
+level: S
+minutes: 45
+---
+
+import * as ex from './07-react19.ex'
+
+## use — чтение ресурсов
+
+```jsx
+function Comments({ commentsPromise }) {
+  const comments = use(commentsPromise); // пока промис не выполнен — Suspense fallback
+  return comments.map((c) => <p key={c.id}>{c.text}</p>);
+}
+
+<Suspense fallback={<Spinner />}>
+  <Comments commentsPromise={fetchComments(postId)} />  {/* промис создан выше и стабилен */}
+</Suspense>
+```
+
+`use(Context)` тоже работает — и, в отличие от `useContext`, его можно вызвать внутри `if`.
+
+<Quiz data={ex.useQuiz} />
+
+## Actions
+
+**Action** — асинхронная функция, запущенная в transition. React сам отслеживает её состояние: pending, ошибки, порядок,
+оптимистичные обновления. Формы получили нативную поддержку: `<form action={fn}>` вызывает `fn(formData)`.
+
+<Flow
+  title="Жизнь действия формы"
+  steps={[
+    { label: 'submit', tone: 'js', note: 'Пользователь отправляет форму. React собирает FormData и запускает action в transition.' },
+    { label: 'pending', sub: 'isPending', tone: 'cpu', note: '`useActionState` → isPending = true; `useFormStatus()` в любой кнопке внутри формы видит pending.' },
+    { label: 'optimistic', sub: 'useOptimistic', tone: 'cpu', note: 'Пока ждём сервер, можно показать ожидаемый результат.' },
+    { label: 'result', sub: 'новый state', tone: 'gpu', note: 'То, что вернуло действие, становится новым state; оптимистичное значение заменяется настоящим. Неконтролируемые поля формы сбрасываются автоматически.' },
+  ]}
+/>
+
+<Exercise data={ex.subscribeForm}>
+Форма без единого `useState` для статуса загрузки и ошибок — всё это даёт `useActionState`.
+</Exercise>
+
+<Callout type="tip" title="useFormStatus">
+Кнопка-компонент дизайн-системы может узнать, что её форма отправляется, без пропсов:
+`const { pending } = useFormStatus();` — работает внутри любой `<form action>`.
+</Callout>
+
+## useOptimistic
+
+Оптимистичный интерфейс показывает результат **до** ответа сервера — лайки, отправленные сообщения, перетаскивание карточек.
+Если сервер ответил ошибкой, значение откатывается само.
+
+<Exercise data={ex.optimistic}>
+Классический лайк. Тест управляет «сервером» вручную, чтобы проверить состояние в момент ожидания.
+</Exercise>
+
+## useEffectEvent
+
+Иногда эффекту нужна свежая версия значения, но его изменение **не должно** перезапускать эффект. Например, подключение к
+чату зависит от комнаты, а уведомление о сообщении — ещё и от темы. `useEffectEvent` создаёт функцию, которая всегда видит
+актуальные props и state, но не является зависимостью.
+
+<Exercise data={ex.effectEvent}>
+Раньше такие случаи решали ref-ами или «подавлением» линтера. Теперь это стабильный хук React 19.2.
+</Exercise>
+
+<Callout type="deep" title="Activity">
+`<Activity mode="hidden">` скрывает поддерево, сохраняя его состояние, и откладывает его обновления на низкий приоритет.
+Эффекты скрытого поддерева при этом очищаются, а при показе запускаются снова — ещё одна причина делать эффекты
+симметричными. Идеально для вкладок и предзагрузки следующего экрана.
+</Callout>
+
+<Cheatsheet>
+- `use(promise | context)` — чтение ресурса, можно условно; промис должен быть стабильным; нужен Suspense.
+- Actions: async-функции в transition; `<form action={fn}>` передаёт FormData.
+- `useActionState(action, initial)` → `[state, formAction, isPending]`; `useFormStatus()` — pending внутри формы.
+- `useOptimistic(state, update)` — значение до ответа сервера, откат автоматически.
+- `useEffectEvent` — свежие значения без перезапуска эффекта.
+- `<Activity>` — скрыть с сохранением состояния.
+</Cheatsheet>

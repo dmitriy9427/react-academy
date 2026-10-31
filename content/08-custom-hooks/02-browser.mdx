@@ -1,0 +1,61 @@
+---
+title: Хуки для браузерных API
+summary: "useEventListener, useOnClickOutside, useMediaQuery и useInterval — паттерн «свежий колбэк через ref» и внешние сторы."
+level: S
+minutes: 45
+---
+
+import * as ex from './02-browser.ex'
+
+## Главный паттерн: свежий колбэк без переподписки
+
+Почти все хуки этого урока решают одну задачу: подписаться на что-то **один раз**, но вызывать **самую свежую** версию
+обработчика из props. Если положить обработчик в зависимости эффекта, подписка будет пересоздаваться на каждом рендере
+(обработчик — новая стрелка). Если не положить — получится stale closure.
+
+<Flow
+  title="Ref как мост между рендерами и подпиской"
+  steps={[
+    { label: 'Рендер N', sub: 'handler_N', tone: 'js', note: 'Компонент передаёт в хук новую функцию на каждом рендере.' },
+    { label: 'ref.current = handler_N', tone: 'cpu', note: 'После каждого рендера (в layout-эффекте) кладём свежую функцию в ref.' },
+    { label: 'Подписка', sub: 'один раз', tone: 'gpu', note: 'Эффект подписки зависит только от type/target. Подписанная функция-обёртка читает ref.current в момент события.' },
+    { label: 'Событие', sub: '→ handler_N', tone: 'gpu', note: 'Вызывается самый свежий обработчик, а подписка не пересоздавалась.' },
+  ]}
+/>
+
+Это ровно то, что делает встроенный `useEffectEvent` из прошлого модуля. Ручная версия на ref полезна, чтобы понимать
+механику, и для библиотек, которым нужно поддерживать старые версии React.
+
+<Exercise data={ex.useEventListener}>
+Универсальный хук подписки. Второй тест следит, что подписка создана ровно один раз.
+</Exercise>
+
+<Exercise data={ex.useClickOutside}>
+Закрытие выпадающих меню и попапов по клику снаружи — в каждом проекте. Обрати внимание, что хук работает с ref,
+который передаёт компонент.
+</Exercise>
+
+## Браузер как внешний стор
+
+`matchMedia`, `navigator.onLine`, размер окна, `document.visibilityState` — всё это внешние источники данных. Правильный
+инструмент — `useSyncExternalStore`: он консистентен при concurrent-рендере и поддерживает SSR через `getServerSnapshot`.
+
+<Exercise data={ex.useMediaQuery}>
+Тесты подменяют `window.matchMedia` управляемой подделкой — так тестируют всё, что зависит от среды. Подробно о моках — в
+модуле 19.
+</Exercise>
+
+## Декларативные таймеры
+
+<Exercise data={ex.useInterval}>
+Знаменитый хук из статьи Дэна Абрамова «Making setInterval Declarative with React Hooks»: интервал как декларация «тикать
+каждые N мс, пока delay не null».
+</Exercise>
+
+<Cheatsheet>
+- Подписка один раз + свежий обработчик: `ref.current = handler` после рендера, в подписке — `ref.current(e)`.
+- Всегда cleanup с той же функцией-обёрткой.
+- Браузерные состояния → `useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)`; subscribe стабилизируй `useCallback`.
+- `useInterval(cb, null)` — пауза; зависимость эффекта — только delay.
+- Тестирование: подделки браузерных API через `vi.spyOn(window, 'matchMedia')`.
+</Cheatsheet>
