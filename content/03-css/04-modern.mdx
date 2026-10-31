@@ -1,0 +1,98 @@
+---
+title: Современный CSS
+summary: ":has(), container queries, nesting, clamp(), View Transitions, scroll-driven анимации и anchor positioning."
+level: S
+minutes: 40
+---
+
+import * as ex from './04-modern.ex'
+
+## Что изменилось за последние годы
+
+CSS научился многому, для чего раньше нужен был JavaScript. Сеньору важно знать эти возможности: они упрощают код,
+убирают ре-рендеры и работают быстрее.
+
+| Возможность | Что заменяет |
+|---|---|
+| `:has()` | JS-проверки «есть ли внутри…», классы-модификаторы родителя |
+| Container queries | ResizeObserver + классы по ширине |
+| Nesting (`&`) | препроцессоры для вложенности |
+| `clamp()`, `min()`, `max()` | медиазапросы для каждого размера шрифта |
+| View Transitions | библиотеки анимации смены экранов |
+| Scroll-driven animations | JS-обработчики скролла для параллакса и прогресс-баров |
+| Anchor positioning | Popper/Floating UI для тултипов |
+| `@layer`, `@scope` | БЭМ-дисциплину и войны специфичности |
+| `<dialog>`, `popover` | самописные модалки и выпадашки (top layer, фокус, Esc из коробки) |
+
+## :has() — «родительский селектор»
+
+<Playground data={ex.hasDemo} />
+
+Введи что-нибудь некорректное в поле и уйди с него: рамка и подсказка появятся без единой строки JS. `:user-invalid`
+срабатывает только после взаимодействия — в отличие от `:invalid`, который «краснеет» сразу.
+
+## Container queries
+
+<Playground data={ex.containerDemo} />
+
+Двигай ползунок: раскладка карточки меняется по ширине **контейнера**, а размер окна не важен.
+
+<Quiz data={ex.containerQuiz} />
+
+## Fluid-типографика
+
+```css
+h1 {
+  /* минимум 1.75rem, максимум 3rem, между ними — плавно от ширины экрана */
+  font-size: clamp(1.75rem, 1rem + 3vw, 3rem);
+}
+```
+
+## Анимации без JS
+
+```css
+/* прогресс чтения: полоса растёт вместе со скроллом страницы */
+.progress {
+  animation: grow linear;
+  animation-timeline: scroll();
+}
+@keyframes grow { from { scale: 0 1; } to { scale: 1 1; } }
+
+/* появление карточек при попадании во вьюпорт */
+.card {
+  animation: fade-in linear both;
+  animation-timeline: view();
+  animation-range: entry 0% cover 30%;
+}
+```
+
+<Quiz data={ex.viewTransitionQuiz} />
+
+## Anchor positioning
+
+```css
+.button { anchor-name: --menu-btn; }
+.menu {
+  position: absolute;
+  position-anchor: --menu-btn;
+  top: anchor(bottom);
+  left: anchor(left);
+  position-try-fallbacks: flip-block; /* не влезает снизу — открыть сверху */
+}
+```
+
+Тултипы и выпадающие меню, привязанные к элементу, без библиотек позиционирования.
+
+<Callout type="warn" title="Поддержка браузерами">
+Перед использованием новинок проверяй [caniuse.com](https://caniuse.com) и [Baseline](https://web.dev/baseline). `:has`,
+container queries, nesting, `clamp`, `@layer` и `<dialog>` уже входят в Baseline. Scroll-driven анимации и anchor
+positioning есть в Chromium и постепенно появляются в остальных браузерах. Для них нужен прогрессивный фолбэк.
+</Callout>
+
+<Cheatsheet>
+- `:has()` — стилизация по содержимому; `:user-invalid` — ошибки только после взаимодействия.
+- Container queries для компонентов, media queries — для каркаса страницы.
+- `clamp(min, preferred, max)` для fluid-размеров.
+- View Transitions, scroll-driven animations, anchor positioning убирают JS из анимаций и тултипов.
+- `<dialog>` и `popover` дают top layer, управление фокусом и Esc из коробки.
+</Cheatsheet>

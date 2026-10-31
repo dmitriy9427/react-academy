@@ -1,0 +1,77 @@
+---
+title: Утилиты и mapped types
+summary: "Partial, Pick, Omit, Record изнутри; модификаторы readonly и ?, переименование ключей через as."
+level: S
+minutes: 40
+---
+
+import * as ex from './03-mapped.ex'
+
+## Встроенные утилиты
+
+| Утилита | Что делает | Пример |
+|---|---|---|
+| `Partial<T>` | все поля необязательные | черновик формы |
+| `Required<T>` | все поля обязательные | конфиг после применения значений по умолчанию |
+| `Readonly<T>` | все поля только для чтения | замороженное состояние |
+| `Pick<T, K>` / `Omit<T, K>` | взять или выкинуть поля | DTO без пароля |
+| `Record<K, V>` | объект с ключами K и значениями V | словари, `Record<Status, string>` |
+| `Exclude<U, X>` / `Extract<U, X>` | убрать или оставить члены объединения | `Exclude<Status, 'deleted'>` |
+| `NonNullable<T>` | убрать `null` и `undefined` | |
+| `ReturnType<F>` / `Parameters<F>` | типы результата и аргументов функции | типизировать обёртку |
+| `Awaited<T>` | развернуть промис | результат async-функции |
+
+<Quiz data={ex.utilities} />
+
+## Как устроены: mapped types
+
+Mapped type проходит по объединению ключей и строит новый объект:
+
+```ts
+type MyPartial<T>  = { [K in keyof T]?: T[K] };
+type MyReadonly<T> = { readonly [K in keyof T]: T[K] };
+type Mutable<T>    = { -readonly [K in keyof T]: T[K] };   // минус снимает модификатор
+type MyRequired<T> = { [K in keyof T]-?: T[K] };
+type MyRecord<K extends PropertyKey, V> = { [P in K]: V };
+```
+
+<Flow
+  title="{ [K in keyof T]?: T[K] } для T = { id: number; name: string }"
+  steps={[
+    { label: 'keyof T', sub: "'id' | 'name'", tone: 'muted', note: 'Берём объединение ключей.' },
+    { label: "K = 'id'", sub: 'id?: number', tone: 'cpu', note: 'Для каждого члена объединения создаётся свойство: имя K, тип T[K], модификатор ?.' },
+    { label: "K = 'name'", sub: 'name?: string', tone: 'cpu', note: 'То же для следующего ключа.' },
+    { label: 'Результат', sub: '{ id?: number; name?: string }', tone: 'gpu', note: 'Mapped types над массивами и кортежами сохраняют их форму — поэтому Partial<[number, string]> остаётся кортежем.' },
+  ]}
+/>
+
+<Exercise data={ex.myReadonly}>
+Рекурсивный mapped type. Встроенный `Readonly` поверхностный, а для иммутабельного состояния часто нужен глубокий.
+</Exercise>
+
+## Переименование ключей: as
+
+Начиная с TS 4.1 в mapped type можно **переименовывать** ключи и **фильтровать** их (если `as` вернул `never`, ключ
+выбрасывается).
+
+<Exercise data={ex.getters}>
+Генерация имён методов по полям — так типизируют, например, сторы с автоматическими геттерами и сеттерами.
+</Exercise>
+
+<Exercise data={ex.omitByType}>
+Фильтрация полей по типу значения. Пригодится, чтобы, например, получить из модели только числовые поля для графиков.
+</Exercise>
+
+<Callout type="deep" title="Гомоморфные mapped types">
+Тип вида `{ [K in keyof T]: ... }` называется гомоморфным: компилятор понимает, что ключи пришли из `T`, и **сохраняет
+модификаторы** (`readonly`, `?`) исходных полей, а для массивов и кортежей — их форму. Если ключи пришли не из `keyof T`
+напрямую (например, `[K in Keys]`), модификаторы теряются. Поэтому встроенный `Pick` объявлен как
+`{ [P in K]: T[P] }` с `K extends keyof T` — это тоже гомоморфная форма.
+</Callout>
+
+<Cheatsheet>
+- Mapped type: `{ [K in Keys]: Type }`; модификаторы `readonly`, `?`, снятие — `-readonly`, `-?`.
+- `Partial/Required/Readonly/Pick/Record` — это mapped types, `Omit/Exclude/Extract` — условные.
+- Переименование: `[K in keyof T as NewName]`; `as never` выбрасывает ключ.
+- Рекурсия (`DeepReadonly`, `DeepPartial`) — останавливайся на примитивах и функциях.
+</Cheatsheet>

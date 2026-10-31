@@ -1,0 +1,59 @@
+---
+title: Flexbox и Grid
+summary: "Раскладки руками, а не по памяти: оси, распределение места, flex-basis, grid-template и ловушка min-width."
+level: M
+minutes: 40
+---
+
+import * as ex from './02-layout.ex'
+
+## Box model за минуту
+
+У каждого элемента: content → padding → border → margin. `box-sizing: border-box` включает padding и border в `width` —
+его ставят глобально, иначе `width: 100%` + padding вылезает за родителя. Вертикальные margin соседних блоков
+**схлопываются** (берётся больший), но не во flex и grid.
+
+## Flexbox — одномерный поток
+
+Есть **главная ось** (`flex-direction`) и **поперечная**. `justify-content` распределяет элементы вдоль главной,
+`align-items` — вдоль поперечной. Поиграй с каждым свойством:
+
+<LayoutPlayground mode="flex" />
+
+Размер flex-элемента считается так: стартовый размер `flex-basis` → свободное место делится по `flex-grow` → нехватка
+отнимается по `flex-shrink` (с учётом базового размера).
+
+<Quiz data={ex.flexOne} />
+
+<Quiz data={ex.minWidth} />
+
+## Grid — двумерная сетка
+
+Контейнер задаёт строки и колонки, элементы раскладываются по ячейкам (или по именованным областям).
+
+<LayoutPlayground mode="grid" items={7} />
+
+Главные приёмы:
+- `fr` — доля свободного места.
+- `repeat(auto-fill, minmax(200px, 1fr))` — адаптивная сетка карточек **без media-запросов**.
+- `grid-template-areas` — раскладка «картинкой».
+- `subgrid` — дочерняя сетка выравнивается по линиям родительской (выровненные карточки с разной высотой заголовков).
+
+<Playground data={ex.holyGrail} />
+
+Это React-песочница: правь CSS-строку и нажми «Обновить превью». Сузь окно браузера, чтобы увидеть мобильную раскладку.
+
+<Quiz data={ex.flexOrGrid} />
+
+<Callout type="tip" title="Центрирование">
+Отцентрировать что угодно: `display: grid; place-items: center;` на родителе. Одна строка — и по горизонтали, и по
+вертикали.
+</Callout>
+
+<Cheatsheet>
+- `box-sizing: border-box` глобально; вертикальные margin схлопываются (не во flex/grid).
+- Flex: `justify-content` — главная ось, `align-items` — поперечная; `flex: 1` = `1 1 0%`.
+- Flex/grid-элемент не сжимается меньше контента: лечится `min-width: 0` / `minmax(0, 1fr)`.
+- Grid: `fr`, `repeat(auto-fill, minmax(…))`, `grid-template-areas`, `subgrid`.
+- Центрирование: `display: grid; place-items: center`.
+</Cheatsheet>

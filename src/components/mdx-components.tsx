@@ -17,6 +17,14 @@ import { ScopeChain } from './viz/ScopeChain';
 import { Sequence } from './viz/Sequence';
 import { ThrashingViz } from './viz/ThrashingViz';
 import { UrlAnatomy } from './viz/UrlAnatomy';
+import { FiberTree } from './viz/FiberTree';
+import { HookList } from './viz/HookList';
+import { JsxCompiler } from './viz/JsxCompiler';
+import { LayoutPlayground } from './viz/LayoutPlayground';
+import { RerenderTree } from './viz/RerenderTree';
+import { Specificity } from './viz/Specificity';
+import { StackingViz } from './viz/StackingViz';
+import { TypeSets } from './viz/TypeSets';
 
 export const mdxComponents: MDXComponents = {
   Callout,
@@ -34,6 +42,14 @@ export const mdxComponents: MDXComponents = {
   Sequence,
   ThrashingViz,
   UrlAnatomy,
+  FiberTree,
+  HookList,
+  JsxCompiler,
+  LayoutPlayground,
+  RerenderTree,
+  Specificity,
+  StackingViz,
+  TypeSets,
   Exercise,
   Playground,
   Predict,

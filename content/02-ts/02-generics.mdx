@@ -1,0 +1,88 @@
+---
+title: Дженерики
+summary: "Параметры типов, ограничения через extends, keyof и индексный доступ, дженерики в функциях и типах."
+level: M
+minutes: 35
+---
+
+import * as ex from './02-generics.ex'
+
+## Переменные для типов
+
+Дженерик — это параметр, только не для значения, а для типа. Он связывает типы входа и выхода:
+
+```ts
+function first<T>(items: T[]): T | undefined {
+  return items[0];
+}
+const n = first([1, 2, 3]);      // number | undefined — T выведен как number
+const s = first(['a', 'b']);     // string | undefined
+```
+
+<Quiz data={ex.whyGenerics} />
+
+## Ограничения: extends
+
+`T extends Something` означает «T — любой тип, который **является подмножеством** Something». Внутри функции можно
+пользоваться тем, что гарантирует ограничение.
+
+```ts
+function longest<T extends { length: number }>(a: T, b: T): T {
+  return a.length >= b.length ? a : b;
+}
+longest('abc', 'de');     // string
+longest([1, 2], [3]);     // number[]
+longest(1, 2);            // ✗ у number нет length
+```
+
+## keyof и индексный доступ
+
+<Flow
+  title="keyof и T[K]"
+  steps={[
+    { label: 'T', sub: '{ id: number; name: string }', tone: 'muted', note: 'Исходный тип объекта.' },
+    { label: 'keyof T', sub: "'id' | 'name'", tone: 'cpu', note: 'keyof превращает тип объекта в объединение его ключей.' },
+    { label: 'K extends keyof T', sub: "K = 'name'", tone: 'js', note: 'Ограничиваем параметр K — он может быть только одним из ключей.' },
+    { label: 'T[K]', sub: 'string', tone: 'gpu', note: 'Индексный доступ к типу: тип значения по ключу K. Для объединения ключей — объединение значений.' },
+  ]}
+/>
+
+<Exercise data={ex.getProperty}>
+Классика: сигнатура, на которой построены `lodash.get`, `useForm().register(name)` и типизированные i18n-ключи.
+</Exercise>
+
+## Дженерики в типах
+
+Параметры бывают и у типов. Вместе с mapped types (следующий урок) это даёт все встроенные утилиты:
+
+```ts
+type ApiResponse<T> = { data: T; meta: { page: number } };
+type Box<T = string> = { value: T }; // значение по умолчанию
+```
+
+<Exercise data={ex.myPick}>
+Напиши свой `Pick`. Обрати внимание на тест с `@ts-expect-error`: он требует, чтобы неверный ключ был **ошибкой компиляции**.
+</Exercise>
+
+<Exercise data={ex.groupBy}>
+Рантайм-задача на TypeScript: тесты проверяют поведение, а в редакторе ты подбираешь правильную сигнатуру. Это
+`Object.groupBy` своими руками.
+</Exercise>
+
+<Callout type="tip" title="Дженерики в React">
+Компоненты тоже бывают дженериками: `function Select<T>({ options, value, onChange }: SelectProps<T>)`. Тогда `onChange`
+получит ровно тот тип, что и `options`. В `.tsx` у стрелочных функций дженерик пишут как `<T,>` — иначе он читается как JSX.
+</Callout>
+
+<Callout type="mistake">
+Дженерик, который используется **один раз**, обычно лишний: `function log<T>(x: T): void` ничем не лучше
+`function log(x: unknown): void`. Параметр типа нужен, когда он **связывает** несколько мест сигнатуры.
+</Callout>
+
+<Cheatsheet>
+- `<T>` — параметр типа; выводится из аргументов автоматически.
+- `T extends X` — ограничение: T обязан быть совместим с X.
+- `keyof T` — объединение ключей; `T[K]` — тип значения по ключу.
+- `K extends keyof T` + `T[K]` — типобезопасный доступ к свойству.
+- Дженерик полезен, только если связывает вход и выход.
+</Cheatsheet>

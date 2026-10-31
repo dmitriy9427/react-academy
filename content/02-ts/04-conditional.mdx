@@ -1,0 +1,83 @@
+---
+title: Условные типы и infer
+summary: "Тернарный оператор на уровне типов, распределение по объединениям и извлечение типов через infer."
+level: S
+minutes: 40
+---
+
+import * as ex from './04-conditional.ex'
+
+## Тернарник для типов
+
+```ts
+type IsString<T> = T extends string ? true : false;
+type A = IsString<'hi'>; // true
+type B = IsString<42>;   // false
+```
+
+`T extends U ? X : Y` читается как «если T — подмножество U, то X, иначе Y». Вместе с рекурсией и `infer` это делает
+систему типов TypeScript языком программирования (Тьюринг-полным).
+
+## Распределение по объединениям
+
+Если проверяемый тип — **голый параметр** (`T`, а не `T[]` или `[T]`), условие применяется к каждому члену объединения
+отдельно, и результаты снова объединяются. Именно так работают `Exclude` и `NonNullable`:
+
+```ts
+type MyExclude<T, U> = T extends U ? never : T;
+type R = MyExclude<'a' | 'b' | 'c', 'a'>;
+//   = ('a' extends 'a' ? never : 'a') | ('b' extends 'a' ? never : 'b') | ('c' ...)
+//   = never | 'b' | 'c' = 'b' | 'c'
+```
+
+<Flow
+  title="MyExclude<'a' | 'b' | 'c', 'a'>"
+  steps={[
+    { label: "'a' | 'b' | 'c'", tone: 'muted', note: 'Голый параметр T — условный тип распределяется.' },
+    { label: "'a' extends 'a'", sub: '→ never', tone: 'js', note: 'Подходит под U — выбрасываем (never).' },
+    { label: "'b' extends 'a'", sub: "→ 'b'", tone: 'cpu', note: 'Не подходит — оставляем.' },
+    { label: "'c' extends 'a'", sub: "→ 'c'", tone: 'cpu', note: 'Не подходит — оставляем.' },
+    { label: 'Объединение', sub: "'b' | 'c'", tone: 'gpu', note: 'never в объединении исчезает: never | X = X.' },
+  ]}
+/>
+
+<Quiz data={ex.distributive} />
+
+## infer — достать тип изнутри
+
+`infer X` внутри `extends` объявляет переменную типа, которую компилятор «вычислит» сопоставлением с образцом:
+
+```ts
+type UnwrapPromise<T> = T extends Promise<infer V> ? V : T;
+type Props<C> = C extends React.ComponentType<infer P> ? P : never;
+```
+
+<Exercise data={ex.myReturnType}>
+Встроенные `ReturnType` и `Parameters` устроены ровно так. После этого `typeof` + `ReturnType` станут твоим основным способом
+получать типы из уже написанного кода.
+</Exercise>
+
+<Exercise data={ex.myAwaited}>
+Рекурсивный условный тип. Обрати внимание на последний случай: промис внутри объединения тоже надо развернуть.
+</Exercise>
+
+<Exercise data={ex.elementType}>
+Сопоставление с образцом для массивов и кортежей. `as const` делает массив readonly-кортежем литералов — это часто
+используемый приём, чтобы получить объединение из массива значений.
+</Exercise>
+
+<Callout type="tip" title="Практика: типы из констант">
+```ts
+const STATUSES = ['draft', 'published', 'archived'] as const;
+type Status = (typeof STATUSES)[number]; // 'draft' | 'published' | 'archived'
+```
+Один источник правды: массив для рантайма (селект, валидация) и тип для компилятора.
+</Callout>
+
+<Cheatsheet>
+- `T extends U ? X : Y` — условный тип; голый `T` распределяется по объединению.
+- Отключить распределение: `[T] extends [U]`.
+- `infer X` — извлечь тип по образцу: результат функции, значение промиса, элемент массива.
+- Рекурсивные типы: `Awaited`, `DeepReadonly`, парсинг строк.
+- `typeof value` + `ReturnType`/`(typeof arr)[number]` — типы из существующего кода.
+</Cheatsheet>

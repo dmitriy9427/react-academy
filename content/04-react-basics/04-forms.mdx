@@ -1,0 +1,65 @@
+---
+title: Формы
+summary: "Controlled и uncontrolled поля, валидация, отправка формы и FormData."
+level: J
+minutes: 35
+---
+
+import * as ex from './04-forms.ex'
+
+## Два способа
+
+<Flow
+  title="Controlled: значение живёт в React"
+  steps={[
+    { label: 'Ввод', sub: 'нажали «a»', tone: 'js', note: 'Браузер меняет поле и генерирует событие input.' },
+    { label: 'onChange', sub: 'setValue("a")', tone: 'cpu', note: 'Обработчик кладёт новое значение в state.' },
+    { label: 'Ре-рендер', tone: 'cpu', note: 'Компонент рендерится с новым value.' },
+    { label: 'value="a"', sub: 'DOM = state', tone: 'gpu', note: 'React выставляет полю value из state. Единый источник правды — React. Можно фильтровать ввод, валидировать на лету, форматировать.' },
+  ]}
+/>
+
+```jsx
+// controlled
+const [email, setEmail] = useState('');
+<input value={email} onChange={(e) => setEmail(e.target.value)} />
+
+// uncontrolled — значение берём при отправке
+function onSubmit(e) {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.currentTarget));
+}
+<form onSubmit={onSubmit}><input name="email" defaultValue="" /></form>
+```
+
+<Quiz data={ex.controlledQuiz} />
+
+<Callout type="mistake">
+`<input value={x} />` без `onChange` — поле только для чтения (React предупредит в консоли). А `value={undefined}` →
+`value="текст"` переводит поле из uncontrolled в controlled — ещё одно предупреждение. Инициализируй строкой: `useState('')`.
+</Callout>
+
+## Валидация
+
+Хорошая форма:
+- показывает ошибки **после** взаимодействия (отправки или ухода с поля), а не с первой буквы;
+- связывает ошибку с полем (`aria-describedby`) и объявляет её скринридеру (`role="alert"`);
+- не теряет введённые данные при ошибке;
+- проверяет и на клиенте (удобство), и на сервере (безопасность).
+
+<Exercise data={ex.signup}>
+Форма с валидацией и отложенным показом ошибок. Обрати внимание: ошибки не хранятся в state — они вычисляются из значений.
+</Exercise>
+
+<Callout type="tip" title="Что дальше">
+Для больших форм используют React Hook Form (uncontrolled, минимум ре-рендеров) и Zod (схема валидации, общая с сервером, плюс
+вывод типов). В React 19 появились **actions**: `<form action={fn}>`, `useActionState`, `useFormStatus`. Всё это — в модуле
+«Формы».
+</Callout>
+
+<Cheatsheet>
+- Controlled: `value` + `onChange`, значение в state. Uncontrolled: `defaultValue`, чтение через FormData или ref.
+- Инициализируй поля строкой, а не `undefined`.
+- `onSubmit` на форме + `e.preventDefault()` — работают и кнопка, и Enter.
+- Ошибки вычисляй из значений; показывай после взаимодействия; `role="alert"` + `aria-describedby`.
+</Cheatsheet>

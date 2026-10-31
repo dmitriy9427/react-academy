@@ -1,0 +1,101 @@
+---
+title: Fiber, work loop и планировщик
+summary: "Как устроен React изнутри: Fiber-узлы, обход без рекурсии, фазы commit, lanes и прерываемый рендеринг."
+level: S+
+minutes: 45
+---
+
+import * as ex from './04-fiber.ex'
+
+## Fiber — единица работы
+
+Для каждого компонента и DOM-элемента React держит объект **Fiber**. Упрощённо:
+
+```js
+{
+  type,            // функция компонента или 'div'
+  key,
+  stateNode,       // DOM-узел (для host-компонентов)
+  child,           // первый ребёнок
+  sibling,         // следующий брат
+  return,          // родитель
+  pendingProps, memoizedProps,
+  memoizedState,   // для компонентов — связный список хуков!
+  updateQueue,
+  flags,           // что сделать при коммите: Placement, Update, Deletion…
+  lanes,           // приоритет ожидающей работы
+  alternate,       // пара в другом дереве (current ↔ workInProgress)
+}
+```
+
+Дерево связано тремя указателями: **child**, **sibling** и **return**. Благодаря им React обходит дерево циклом, а не
+рекурсией, и может остановиться на любом узле.
+
+<FiberTree />
+
+Пройди work loop по шагам: `beginWork` при спуске (вызов компонента, сравнение детей), `completeWork` при подъёме
+(подготовка DOM-изменений). Порядок — обход в глубину.
+
+<Quiz data={ex.whyFiber} />
+
+## Work loop
+
+```js
+function workLoopConcurrent() {
+  while (workInProgress !== null && !shouldYield()) {
+    performUnitOfWork(workInProgress);
+  }
+}
+
+function performUnitOfWork(fiber) {
+  const next = beginWork(fiber);        // вызвать компонент, reconcile детей
+  if (next) return (workInProgress = next); // есть ребёнок — вниз
+  let node = fiber;
+  while (node) {
+    completeWork(node);                 // подготовить DOM
+    if (node.sibling) return (workInProgress = node.sibling); // брат — вправо
+    node = node.return;                 // иначе вверх
+  }
+  workInProgress = null;
+}
+```
+
+`shouldYield()` проверяет, не прошло ли ~5 мс. Если прошло — цикл останавливается, а планировщик (Scheduler) ставит
+продолжение в новую макрозадачу через `MessageChannel`. Между ними браузер успевает обработать ввод и нарисовать кадр.
+
+<Quiz data={ex.doubleBuffer} />
+
+## Фазы
+
+<Flow
+  title="Рендер и коммит изнутри"
+  steps={[
+    { label: 'Render', sub: 'прерываемый', tone: 'cpu', note: 'beginWork / completeWork по всему workInProgress-дереву. Чистые вычисления, без изменений DOM. Может быть прерван и перезапущен — поэтому рендер обязан быть чистым.' },
+    { label: 'Before mutation', tone: 'js', note: 'Чтение DOM перед изменениями (getSnapshotBeforeUpdate).' },
+    { label: 'Mutation', sub: 'DOM', tone: 'gpu', note: 'Применяются флаги: вставка, обновление атрибутов, удаление узлов. Cleanup у useLayoutEffect. Затем current = workInProgress.' },
+    { label: 'Layout', tone: 'gpu', note: 'useLayoutEffect и ref-колбэки — DOM уже обновлён, кадр ещё не нарисован.' },
+    { label: 'Passive', sub: 'после paint', tone: 'muted', note: 'Асинхронно, после отрисовки — useEffect (сначала все cleanup, потом все setup).' },
+  ]}
+/>
+
+## Приоритеты: lanes
+
+Каждое обновление получает **lane** — бит в 31-битной маске. Примеры: `SyncLane` (дискретные события: клик, ввод),
+`InputContinuousLane` (скролл, mousemove), `DefaultLane`, `TransitionLanes` (`startTransition`), `IdleLane`.
+React выбирает самые приоритетные lanes, рендерит только их, а остальные откладывает.
+
+<Quiz data={ex.lanesQuiz} />
+
+<Callout type="interview">
+«Как работает React под капотом?» — сильный ответ: компоненты → элементы → Fiber-дерево с двойной буферизацией; work loop
+обходит его по указателям child/sibling/return; рендер прерываемый (shouldYield, MessageChannel); приоритеты через lanes;
+коммит синхронный, по фазам mutation → layout → passive.
+</Callout>
+
+<Cheatsheet>
+- Fiber — объект на каждый компонент/элемент; связи child, sibling, return; хуки — в `memoizedState`.
+- current (на экране) и workInProgress (строится), связаны через `alternate`.
+- Work loop: beginWork вниз, completeWork вверх; между узлами — `shouldYield()` (~5 мс).
+- Render прерываемый и чистый; commit синхронный: mutation → layout effects → (после paint) passive effects.
+- Lanes — битовые приоритеты; срочный ввод прерывает transition-рендер.
+</Cheatsheet>

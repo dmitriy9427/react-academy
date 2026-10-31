@@ -1,0 +1,107 @@
+---
+title: Template literal types и продвинутые приёмы
+summary: "Типы-строки, парсинг на уровне типов, branded types, satisfies, вариантность и tsconfig."
+level: S+
+minutes: 50
+---
+
+import * as ex from './05-advanced.ex'
+
+## Строки на уровне типов
+
+Template literal types строят строковые типы из других типов — так же, как шаблонные строки строят строки:
+
+```ts
+type Size = 'sm' | 'md' | 'lg';
+type Color = 'red' | 'blue';
+type ClassName = `btn-${Size}-${Color}`; // 6 вариантов: 'btn-sm-red' | 'btn-sm-blue' | ...
+
+type Event = 'click' | 'focus';
+type Handler = `on${Capitalize<Event>}`; // 'onClick' | 'onFocus'
+```
+
+Встроенные помощники: `Uppercase`, `Lowercase`, `Capitalize`, `Uncapitalize`. А с `infer` строки можно **разбирать**:
+
+```ts
+type Params<S> = S extends `${string}:${infer P}/${infer Rest}` ? P | Params<`/${Rest}`>
+  : S extends `${string}:${infer P}` ? P : never;
+type R = Params<'/users/:userId/posts/:postId'>; // 'userId' | 'postId'
+```
+
+Именно так React Router и TanStack Router выводят типы параметров из строки пути.
+
+<Exercise data={ex.eventHandlers}>
+Сгенерируй пропсы-обработчики из карты событий — типичная задача для типизации компонентов и EventEmitter.
+</Exercise>
+
+<Exercise data={ex.paths}>
+Задача уровня «под капотом»: типобезопасный `get(obj, 'a.b.c')`, как в React Hook Form (`register('user.address.city')`).
+Рекурсия по объекту — для путей, рекурсия по строке — для значения.
+</Exercise>
+
+## Branded (nominal) types
+
+TypeScript сравнивает типы **структурно**: `UserId = number` и `OrderId = number` — один и тот же тип. Чтобы различать
+значения одного представления, им добавляют фантомную «метку»:
+
+<Exercise data={ex.branded}>
+Брендирование защищает от перестановки аргументов, смешивания валют, неэкранированных строк в HTML. В рантайме ничего не
+меняется — метка существует только для компилятора.
+</Exercise>
+
+## satisfies
+
+<Quiz data={ex.satisfiesQuiz} />
+
+```ts
+const theme = {
+  primary: '#5b5bf6',
+  spacing: [0, 4, 8, 16],
+} satisfies Record<string, string | number[]>;
+
+theme.primary.toUpperCase(); // ✓ знает, что это string
+theme.spacing.map((n) => n * 2); // ✓ знает, что это number[]
+```
+
+## Вариантность
+
+<Quiz data={ex.varianceQuiz} />
+
+| | Направление | Пример |
+|---|---|---|
+| Ковариантность | `Dog → Animal` можно | возвращаемые значения, readonly-массивы |
+| Контравариантность | наоборот | параметры функций |
+| Инвариантность | только точное совпадение | изменяемые контейнеры (теоретически) |
+
+<Callout type="warn" title="Лазейка с массивами">
+Массивы в TS ковариантны, хотя изменяемы: `const dogs: Dog[] = []; const animals: Animal[] = dogs; animals.push(cat);` —
+скомпилируется, и в массиве собак окажется кошка. Это осознанный компромисс ради удобства. Принимай в функциях
+`readonly T[]`, если не собираешься менять массив.
+</Callout>
+
+## tsconfig, который стоит знать
+
+| Опция | Зачем |
+|---|---|
+| `strict: true` | включает весь набор строгих проверок; без неё TS сильно слабее |
+| `noUncheckedIndexedAccess` | `arr[i]` и `record[key]` получают `T \| undefined` — честнее |
+| `exactOptionalPropertyTypes` | `x?: string` перестаёт принимать явный `undefined` |
+| `moduleResolution: bundler` | правила резолва как у Vite/webpack |
+| `verbatimModuleSyntax` | `import type` обязателен для типов — предсказуемый вывод |
+| `isolatedModules` | каждый файл компилируется отдельно (нужно для esbuild/SWC) |
+| `paths` | алиасы импортов (`@/components`) |
+| `skipLibCheck` | не проверять `.d.ts` библиотек — быстрее |
+
+<Callout type="deep" title="TypeScript 7">
+TypeScript 7 переписан на Go (проект Corsa): проверка типов стала примерно в 10 раз быстрее. Пакет `typescript@7`
+поставляет нативный бинарь `tsc` и не имеет прежнего JS API, поэтому инструменты, которым нужен API компилятора, пока
+используют 5.x. Эта песочница проверяет задачи на типы именно через TS 5.9, загруженный в Web Worker.
+</Callout>
+
+<Cheatsheet>
+- Template literal types: `` `on${Capitalize<E>}` ``; с `infer` — парсинг строк на уровне типов.
+- Branded types: `T & { readonly __brand: 'X' }` + конструктор с `as`.
+- `satisfies` — проверить, не размывая выведенный тип.
+- Параметры функций контравариантны; массивы ковариантны (лазейка) — принимай `readonly T[]`.
+- `strict` + `noUncheckedIndexedAccess` — базовый минимум для нового проекта.
+</Cheatsheet>

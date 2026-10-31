@@ -1,0 +1,81 @@
+---
+title: JSX и компоненты
+summary: "Что такое JSX на самом деле, компоненты как функции, props, условный рендер и списки."
+level: J
+minutes: 35
+---
+
+import * as ex from './01-jsx.ex'
+
+## Компонент — это функция
+
+Компонент React — обычная функция, которая принимает объект `props` и возвращает описание интерфейса. Никакой магии: React
+вызывает твою функцию, получает дерево объектов и сам синхронизирует с ним DOM.
+
+<Playground data={ex.first} />
+
+Поменяй код и нажми «Обновить превью» (или ⌘↵). Это настоящий React 19, запущенный в изолированном iframe.
+
+## JSX — синтаксический сахар
+
+Браузер не понимает JSX. Компилятор (Babel, SWC, esbuild, sucrase) превращает каждый тег в вызов функции. Напиши что-нибудь
+слева — справа увидишь, что получает браузер:
+
+<JsxCompiler
+  initial={`function Card({ title, children }) {
+  return (
+    <section className="card">
+      <h2>{title}</h2>
+      {children}
+      <Button onClick={() => alert('hi')}>OK</Button>
+    </section>
+  );
+}`}
+/>
+
+Переключи режим: **classic** — старый `React.createElement(type, props, ...children)`, **automatic** (React 17+) — функция
+`jsx()` из `react/jsx-runtime`, которую компилятор импортирует сам, поэтому `import React` больше не нужен.
+
+Результат вызова — **React-элемент**, обычный объект: `{ type: 'section', props: { className: 'card', children: [...] }, key: null }`.
+Элемент — это описание, «что нарисовать», а не сам DOM-узел.
+
+<Quiz data={ex.componentNames} />
+
+<Quiz data={ex.jsxRules} />
+
+## Props
+
+- Props — **аргументы** компонента, они только для чтения. Компонент не меняет свои props.
+- `children` — особый prop: всё, что между открывающим и закрывающим тегом.
+- Значения по умолчанию — через деструктуризацию: `function Button({ size = 'm' })`.
+- Передать все свойства объекта: `<Input {...field} />`.
+
+## Условный рендер и списки
+
+```jsx
+{isLoggedIn ? <Profile /> : <LoginButton />}   // тернарник
+{error && <ErrorMessage text={error} />}       // && — если левая часть truthy
+{items.length > 0 && <List items={items} />}   // не items.length && …!
+{users.map((u) => <UserRow key={u.id} user={u} />)}
+```
+
+`null`, `undefined`, `false` и `true` React не рисует — а вот `0` и `''` рисует. Отсюда классический баг с `&&`.
+
+<Exercise data={ex.userCard}>
+React-задача: тесты рендерят компонент через Testing Library и ищут элементы по ролям, как это делает пользователь
+(и скринридер). Кнопка «Превью» покажет твой компонент вживую.
+</Exercise>
+
+<Callout type="deep" title="Почему React-элементы иммутабельны">
+Элемент — снимок «как должно выглядеть сейчас». Чтобы что-то изменилось, React вызывает компонент заново и получает новые
+элементы. Сравнением старого и нового дерева (reconciliation) он вычисляет минимальные изменения DOM. Подробно —
+в модуле «Модель рендеринга».
+</Callout>
+
+<Cheatsheet>
+- Компонент — функция `props → элементы`; имя с заглавной буквы.
+- JSX компилируется в `jsx(type, props)` / `React.createElement`; результат — обычный объект.
+- `className`, `htmlFor`, `style={{ … }}`, обработчики `onClick` в camelCase.
+- Один корень — используй фрагмент `<>…</>`.
+- Условия: тернарник и `&&` (осторожно с `0`); списки — `map` + `key`.
+</Cheatsheet>

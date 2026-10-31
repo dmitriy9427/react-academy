@@ -1,0 +1,94 @@
+---
+title: Типы как множества и сужение
+summary: "Объединения и пересечения, any vs unknown, сужение типов, discriminated unions и проверка исчерпанности через never."
+level: M
+minutes: 40
+---
+
+import * as ex from './01-narrowing.ex'
+
+## Тип — это множество значений
+
+Самая полезная ментальная модель TypeScript: **тип — множество допустимых значений**. `string` — все строки, литерал
+`'admin'` — множество из одной строки, `never` — пустое множество, `unknown` — все значения сразу.
+
+<TypeSets />
+
+Отсюда интуиция, которая сначала путает: **пересечение объектных типов** `A & B` содержит *больше свойств*, но *меньше
+значений* — ему подходят только объекты, у которых есть всё сразу.
+
+<Quiz data={ex.typeVsInterface} />
+
+## any, unknown, never
+
+| Тип | Множество | Можно присвоить в него | Можно использовать без проверок |
+|---|---|---|---|
+| `any` | «выключи проверку» | всё | всё (опасно) |
+| `unknown` | все значения | всё | ничего, пока не сузишь |
+| `never` | пусто | ничего | — |
+
+<Quiz data={ex.anyUnknown} />
+
+## Сужение (narrowing)
+
+Компилятор отслеживает проверки в коде и **сужает** тип в каждой ветке:
+
+```ts
+function format(value: string | number | Date | null) {
+  if (value === null) return '—';                 // null
+  if (typeof value === 'number') return value.toFixed(2); // number
+  if (value instanceof Date) return value.toISOString();  // Date
+  return value.toUpperCase();                    // осталось только string
+}
+```
+
+Инструменты сужения: `typeof`, `instanceof`, `in`, сравнение с литералом, `Array.isArray`, truthiness-проверка и
+**пользовательские предикаты** `value is T`.
+
+<Exercise data={ex.typeGuard}>
+Код на TypeScript: типы вырезаются перед запуском, а тесты проверяют поведение. Напиши предикат, который честно проверяет
+структуру `unknown`-значения, — так валидируют ответы API без библиотек.
+</Exercise>
+
+## Discriminated unions
+
+Объединение объектов с общим полем-литералом («дискриминантом») — главный паттерн моделирования состояний:
+
+```ts
+type RequestState<T> =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'success'; data: T }
+  | { status: 'error'; error: Error };
+```
+
+В отличие от набора флагов `isLoading`, `isError`, `data?`, здесь **невозможные состояния непредставимы**: нельзя
+одновременно иметь `data` и `error`. После `if (state.status === 'success')` TypeScript знает, что `state.data` существует.
+
+<Flow
+  title="Сужение по дискриминанту в switch"
+  steps={[
+    { label: 'Shape', sub: '3 варианта', tone: 'muted', note: 'До проверки `shape` — любой из трёх вариантов: доступно только общее поле `kind`.' },
+    { label: "case 'circle'", sub: '→ radius', tone: 'cpu', note: 'Внутри ветки тип сужен до `{ kind: "circle"; radius: number }`.' },
+    { label: "case 'square'", sub: '→ size', tone: 'cpu', note: 'Следующая ветка — только square.' },
+    { label: 'default', sub: 'shape: never?', tone: 'gpu', note: 'Если все варианты разобраны, в default остаётся пустое множество — `never`. Если нет — там останется забытый вариант, и `assertNever(shape)` не скомпилируется.' },
+  ]}
+/>
+
+<Exercise data={ex.exhaustive}>
+Задача на **типы**: решение проверяет компилятор TypeScript, а не тесты в рантайме. Ошибки компиляции появятся с номерами
+строк. Подсказка: в заготовке два недочёта.
+</Exercise>
+
+<Callout type="tip" title="В React">
+Discriminated unions идеальны для пропсов вариантов (`variant: 'link'` требует `href`, `variant: 'button'` — `onClick`) и для
+состояний редьюсеров: `useReducer` с экшенами `{ type: 'add'; item } | { type: 'remove'; id }` типизируется автоматически.
+</Callout>
+
+<Cheatsheet>
+- Тип = множество значений. `|` — объединение, `&` — пересечение, `never` — пусто, `unknown` — всё.
+- Внешние данные — `unknown`, затем сужение или валидация (Zod).
+- Сужение: `typeof`, `instanceof`, `in`, литералы, `Array.isArray`, предикаты `x is T`.
+- Моделируй состояния discriminated union, а не набором булевых флагов.
+- Исчерпанность: `assertNever(x: never)` в `default`.
+</Cheatsheet>

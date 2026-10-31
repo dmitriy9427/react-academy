@@ -1,0 +1,68 @@
+---
+title: Позиционирование и stacking context
+summary: "Почему z-index 9999 не помогает, что создаёт контекст наложения, sticky, BFC и top layer."
+level: S
+minutes: 30
+---
+
+import * as ex from './03-stacking.ex'
+
+## Порядок наложения
+
+Внутри одного stacking context элементы рисуются слоями (снизу вверх):
+
+<Flow
+  title="Порядок отрисовки внутри контекста"
+  steps={[
+    { label: 'Фон', sub: 'контекста', tone: 'muted', note: 'Фон и рамка элемента, создавшего контекст.' },
+    { label: 'z-index < 0', tone: 'cpu', note: 'Позиционированные потомки с отрицательным z-index.' },
+    { label: 'Блоки', sub: 'в потоке', tone: 'cpu', note: 'Обычные блочные элементы в порядке DOM.' },
+    { label: 'Float', tone: 'cpu', note: 'Плавающие элементы.' },
+    { label: 'Inline', sub: 'текст', tone: 'cpu', note: 'Строчные элементы и текст.' },
+    { label: 'z-index: 0/auto', sub: 'позиц.', tone: 'js', note: 'Позиционированные элементы без z-index или с 0 — в порядке DOM.' },
+    { label: 'z-index > 0', tone: 'gpu', note: 'Позиционированные с положительным z-index — по возрастанию.' },
+  ]}
+/>
+
+Ключевое слово — **внутри**. Элемент, создавший свой stacking context, участвует в наложении родителя **как единое целое**,
+а z-index его потомков сравнивается только между собой.
+
+<StackingViz />
+
+Переключи «создаёт контекст через» на `нет` — и модалка с z-index 9999 наконец окажется сверху. Верни `transform` —
+и даже миллионный z-index не поможет.
+
+<Quiz data={ex.createsContext} />
+
+<Quiz data={ex.portalQuiz} />
+
+## Позиционирование
+
+| `position` | Относительно чего | Занимает место в потоке |
+|---|---|---|
+| `static` | — | да |
+| `relative` | своего обычного места | да |
+| `absolute` | ближайшего **позиционированного** предка (или блока с transform) | нет |
+| `fixed` | окна (или предка с transform/filter!) | нет |
+| `sticky` | ближайшего скролл-контейнера | да, пока не прилип |
+
+<Callout type="mistake">
+`position: fixed` внутри элемента с `transform`, `filter` или `contain: paint` позиционируется относительно этого элемента,
+а не окна. Ещё одна причина выносить модалки и тосты в портал.
+</Callout>
+
+<Quiz data={ex.stickyQuiz} />
+
+## Block formatting context
+
+BFC — изолированная область раскладки. Внутри неё float не вылезают наружу, а margin детей не схлопываются с margin
+контейнера. Создаётся через `display: flow-root` (специально для этого), `overflow` не `visible`, flex/grid-элементы,
+`position: absolute/fixed`, `contain: layout`.
+
+<Cheatsheet>
+- z-index сравнивается только внутри одного stacking context.
+- Контекст создают: `position` + z-index, `opacity < 1`, `transform`, `filter`, `fixed/sticky`, `isolation: isolate`, `will-change`.
+- Модалки и тосты — в портал или `<dialog>.showModal()` (top layer).
+- `fixed` ломается внутри предка с `transform`; `sticky` — внутри предка с `overflow`.
+- BFC: `display: flow-root`.
+</Cheatsheet>

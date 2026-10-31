@@ -6,7 +6,7 @@ export interface FlowStep {
   sub?: string;
   note?: string;
   /** Цвет-группа шага: сеть, браузер, GPU и т.п. */
-  tone?: 'net' | 'cpu' | 'gpu' | 'js' | 'muted';
+  tone?: 'net' | 'cpu' | 'gpu' | 'js' | 'muted' | 'fail';
 }
 
 /** Горизонтальная цепочка шагов. Клик по шагу показывает пояснение, есть пошаговое проигрывание. */
