@@ -1,0 +1,118 @@
+# Формат урока — образцы
+
+Чтобы не читать готовые уроки. Подробности и подводные камни — в [PROGRESS.md](PROGRESS.md), разделы «Как устроен
+контент», «Среды задач», «Подводные камни».
+
+## `content/<NN-slug>/<NN-lesson>.ex.ts`
+
+```ts
+import { exercise, predict, quiz } from '../../src/data/types';
+
+export const name = exercise({
+  id: 'perf-unique-id',            // уникален во всём курсе
+  title: 'Заголовок задачи',       // 🔧 в начале — «собери свой мини-X»
+  level: 'J',                      // J | M | S | S+
+  // env: 'react',                 // iframe + Testing Library; по умолчанию 'js' (воркер); 'types' — компилятор TS
+  // kind: 'bug',                  // 🐞 найди баг
+  starter: `
+// контракт функции в комментариях; заготовка ОБЯЗАНА падать на тестах и не виснуть
+function fn(a) {
+  return null;
+}
+`,
+  solution: `
+function fn(a) {
+  return a;
+}
+`,
+  tests: `
+it('описание', () => {
+  expect(fn(1)).toBe(1);
+});
+`,
+  walkthrough: {                   // обязателен для модулей 09–16 (тест content/content.test.ts)
+    steps: [
+      { title: 'Зачем', text: 'Пояснение, поддерживает `код` и **жирный**.' },
+      { title: 'Шаг', text: 'Что делаем и почему.', code: `return a;` },
+    ],
+    mistakes: ['Типичная ошибка и чем она плоха.'],
+  },
+  hints: ['Подсказка 1', 'Подсказка 2'],
+});
+
+export const nameQuiz = quiz({
+  id: 'perf-quiz-id',
+  level: 'M',
+  question: 'Вопрос? (несколько правильных → множественный выбор)',
+  code: `необязательный код`,
+  options: [
+    { text: 'Верный', correct: true, explain: 'Почему.' },
+    { text: 'Неверный', explain: 'Почему нет.' },
+  ],
+});
+
+export const namePredict = predict({
+  id: 'perf-predict-id',
+  level: 'M',
+  code: `console.log(1);`,
+  expected: ['1'],                 // сверяется с реальным выводом (формат util.inspect)
+});
+```
+
+React-задача: в коде `export default function Comp()`, тесты обращаются к `Comp` по имени; глобалы `render, screen,
+fireEvent, waitFor, act, renderHook, userEvent`. Счётчик рендеров — `let renders = 0; // не удаляй` в заготовке,
+тест обнуляет его и проверяет. Бэктики и `${}` внутри строк экранировать.
+
+## `content/<NN-slug>/<NN-lesson>.mdx`
+
+```mdx
+---
+title: Заголовок
+summary: "В двойных кавычках: двоеточие ломает YAML."
+level: S
+minutes: 50
+---
+
+import * as ex from './NN-lesson.ex'
+
+## Зачем
+
+Текст. Внутри JSX-выражений — без TS-синтаксиса.
+
+<SomeViz />
+
+<Flow
+  title="Название"
+  steps={[
+    { label: 'шаг', sub: 'подпись', tone: 'js', note: 'Пояснение.' },   // tone: net cpu gpu js muted fail
+  ]}
+/>
+
+<CodeSteps
+  title="Название"
+  code={`строка 1
+строка 2`}
+  outTitle="вывод"
+  steps={[
+    { lines: [1], out: ['…'], phase: 'фаза', note: 'Пояснение.' },
+    { lines: [2], out: ['…', '…'], phase: 'фаза', tone: 'ok', note: '…' },   // tone: ok | fail
+  ]}
+/>
+
+<Exercise data={ex.name}>
+Короткая постановка.
+</Exercise>
+
+<Quiz data={ex.nameQuiz} />
+<Predict data={ex.namePredict} />
+
+<Callout type="deep">…</Callout>   {/* deep | tip | mistake | interview | warn | note */}
+
+<Cheatsheet>
+- пункт
+</Cheatsheet>
+```
+
+Каждая задача из `.ex.ts` должна встречаться в MDX как `ex.имя}`. Порядок: зачем → теория с визуализацией → задачи →
+Callout → Cheatsheet. Новая визуализация: `src/components/viz/<тема>/`, регистрация в
+`src/components/mdx-components.tsx`, CSS в `src/styles/viz-<тема>.css` и импорт в `src/main.tsx`.

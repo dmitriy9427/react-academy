@@ -101,7 +101,8 @@
 
 ## Этап 4 (модули 09–16) — план и статус
 
-**Статус:** ✅ 09-patterns (4), ✅ 10-state (5), ✅ 11-forms (3), ✅ 12-routing (2). Осталось 13, 14, 15, 16. Визуализации этапа — в `src/components/viz/app/`, стили — `src/styles/viz-app.css`
+**Статус:** ✅ 09-patterns (4), ✅ 10-state (5), ✅ 11-forms (3), ✅ 12-routing (2), ✅ 13-performance (4 — подробности в
+[modules/13-performance.md](modules/13-performance.md)). Осталось 14, 15, 16. Визуализации этапа — в `src/components/viz/app/`, стили — `src/styles/viz-app.css`
 (подключён в `main.tsx`): ControlModes, CompoundTree, SlotMerge, PortalBubbling, LoadWaterfall, StatePlacement, SelectorRerenders, TimeTravel,
 QueryCacheViz, StateMachineViz, FormRenders, SchemaPlayground, ActionTimeline. Роутинг: `viz/routing/` (RouteMatcher,
 NavTimeline), стили `src/styles/viz-routing.css`. Новый модуль — своя папка `viz/<тема>/` и свой CSS, подключить в
@@ -147,13 +148,13 @@ J-уровня мало (7 уроков, 14 задач). План:
 
 ## Как продолжать (для новой сессии) — 2026-10-31
 
-Пользователь просит экономить токены: **одна сессия — один модуль**, без субагентов, браузер — только для новых
+Пользователь просит экономить токены: **одна сессия — один урок или модуль**; для каждого модуля вести
+`docs/modules/<NN-slug>.md` (план задач каждого урока и статус), чтобы новая сессия продолжала с него. Когда урок
+готов и записан — сказать пользователю, что пора открыть новую сессию. Без лишнего текста, без субагентов, браузер — только для новых
 визуализаций (без скриншотов каждого урока). В начале сессии прочитать этот файл, затем делать следующий модуль,
 прогнать проверки, закоммитить, обновить статус здесь.
 
 **Черновики от остановленных агентов (не закоммичены, не проверены мной — проверить и доработать, не писать заново):**
-- `src/components/viz/perf/` — VirtualListViz, WebVitalsViz, LongTaskViz, RenderProfiler + `src/styles/viz-perf.css`.
-  В WebVitalsViz.tsx:158 ошибка TS7053 (индекс строкой) — из-за неё `npm run typecheck` сейчас падает. Уроков 13 нет.
 - `content/14-ssr/01-modes-hydration.ex.ts` (только задачи урока 01; MDX и визуализаций нет).
 - `src/components/viz/a11y/` — A11yTree, RovingTabindex, ContrastChecker, LiveRegionViz, accname.ts. Уроков 15 нет.
 - `src/components/viz/ds/` — TokenPlayground, ExportsResolver, ReleasePlan + `src/styles/viz-ds.css`. Уроков 16 нет.

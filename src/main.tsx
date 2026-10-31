@@ -12,6 +12,7 @@ import './styles/viz.css';
 import './styles/viz-testing.css';
 import './styles/viz-app.css';
 import './styles/viz-routing.css';
+import './styles/viz-perf.css';
 
 const router = createBrowserRouter([
   {

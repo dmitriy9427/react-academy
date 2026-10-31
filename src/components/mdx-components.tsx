@@ -40,6 +40,10 @@ import { SchemaPlayground } from './viz/app/SchemaPlayground';
 import { ActionTimeline } from './viz/app/ActionTimeline';
 import { NavTimeline } from './viz/routing/NavTimeline';
 import { RouteMatcher } from './viz/routing/RouteMatcher';
+import { LongTaskViz } from './viz/perf/LongTaskViz';
+import { RenderProfiler } from './viz/perf/RenderProfiler';
+import { VirtualListViz } from './viz/perf/VirtualListViz';
+import { WebVitalsViz } from './viz/perf/WebVitalsViz';
 import { AutoWaitViz } from './viz/testing/AutoWaitViz';
 import { CodeSteps } from './viz/testing/CodeSteps';
 import { CoverageViz } from './viz/testing/CoverageViz';
@@ -99,6 +103,10 @@ export const mdxComponents: MDXComponents = {
   ActionTimeline,
   NavTimeline,
   RouteMatcher,
+  LongTaskViz,
+  RenderProfiler,
+  VirtualListViz,
+  WebVitalsViz,
   AutoWaitViz,
   CodeSteps,
   CoverageViz,
