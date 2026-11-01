@@ -102,7 +102,7 @@
 ## Этап 4 (модули 09–16) — план и статус
 
 **Статус:** ✅ 09-patterns (4), ✅ 10-state (5), ✅ 11-forms (3), ✅ 12-routing (2), ✅ 13-performance (4 — подробности в
-[modules/13-performance.md](modules/13-performance.md)), ✅ 14-ssr (3 — [modules/14-ssr.md](modules/14-ssr.md)). Осталось 15, 16. Визуализации этапа — в `src/components/viz/app/`, стили — `src/styles/viz-app.css`
+[modules/13-performance.md](modules/13-performance.md)), ✅ 14-ssr (3 — [modules/14-ssr.md](modules/14-ssr.md)), ✅ 15-a11y (2 — [modules/15-a11y.md](modules/15-a11y.md)). Осталось 16. Визуализации этапа — в `src/components/viz/app/`, стили — `src/styles/viz-app.css`
 (подключён в `main.tsx`): ControlModes, CompoundTree, SlotMerge, PortalBubbling, LoadWaterfall, StatePlacement, SelectorRerenders, TimeTravel,
 QueryCacheViz, StateMachineViz, FormRenders, SchemaPlayground, ActionTimeline. Роутинг: `viz/routing/` (RouteMatcher,
 NavTimeline), стили `src/styles/viz-routing.css`. Новый модуль — своя папка `viz/<тема>/` и свой CSS, подключить в
@@ -145,6 +145,10 @@ J-уровня мало (7 уроков, 14 задач). План:
    Вставка разборов в готовые .ex.ts: скрипт-вставщик перед `hints:` (JSON id → walkthrough).
 2. **Отложено по решению пользователя** (сначала закончить программу): разборы для старых модулей 00–08, 17–21
    (≈160 задач) и больше J-задач в модулях 01, 04, 06: простые шаги с подсказками, «заполни пропуск», плавный вход.
+3. **Отложено до конца курса (решение пользователя 2026-11-01):** введение «О чём урок и зачем» по
+   [TEMPLATE.md](TEMPLATE.md) для готовых уроков — его нет у 82 из 96 (список: `grep -L "^## Зачем\|^## О чём урок"
+   content/*/*.mdx`). Делать по модулю за сессию; заодно углублять теорию до «почему → как устроено». Новые уроки
+   (с модуля 15) — сразу с введением.
 
 ## Как продолжать (для новой сессии) — 2026-10-31
 
@@ -156,7 +160,6 @@ J-уровня мало (7 уроков, 14 задач). План:
 
 **Черновики от остановленных агентов (не закоммичены, не проверены мной — проверить и доработать, не писать заново):**
 - `content/14-ssr/01-modes-hydration.ex.ts` (только задачи урока 01; MDX и визуализаций нет).
-- `src/components/viz/a11y/` — A11yTree, RovingTabindex, ContrastChecker, LiveRegionViz, accname.ts. Уроков 15 нет.
 - `src/components/viz/ds/` — TokenPlayground, ExportsResolver, ReleasePlan + `src/styles/viz-ds.css`. Уроков 16 нет.
 - Планы уроков 13–16 — выше, в разделе «Уроки (≈25)».
 

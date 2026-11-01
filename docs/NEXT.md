@@ -5,46 +5,48 @@
 
 ## Задача
 
-Модуль **15-a11y** (новый). Сначала — `docs/modules/15-a11y.md` с планом задач каждого урока (по образцу
-`docs/modules/14-ssr.md`): 01-semantics-aria (дерево доступности, accessible name, роли/состояния ARIA),
-02-focus-live (roving tabindex, focus trap, live regions, контраст). Затем урок **15/01 semantics-aria**:
-`content/15-a11y/01-semantics-aria.ex.ts` (задачи с `walkthrough`) и `.mdx`.
+Модуль **16-design-system** (последний в этапе 4), урок **16/01 tokens-variants**. Модуль новый, поэтому сначала:
 
-Визуализации уже есть черновиками в `src/components/viz/a11y/` (A11yTree, RovingTabindex, ContrastChecker,
-LiveRegionViz, `accname.ts` — алгоритм accessible name, пригодится как образец решения 🔧-задачи). Их нужно
-подключить: регистрация в `src/components/mdx-components.tsx` (рядом с `NextCacheLayers`, строки ~49 и ~115), CSS —
-создать `src/styles/viz-a11y.css` (префиксы классов посмотреть в компонентах) и импортировать в `src/main.tsx` рядом с
-`viz-ssr.css`. Перед использованием — проверить, что компоненты компилируются (`npm run typecheck`).
+1. Создать `docs/modules/16-design-system.md` по образцу `docs/modules/15-a11y.md`: план разделов и таблица задач
+   для обоих уроков (каждая задача с `walkthrough`).
+   - 01-tokens-variants: токены (примитивные → семантические → компонентные), CSS-переменные и темы (светлая/тёмная,
+     `prefers-color-scheme`, `color-scheme`, `light-dark()`), 🔧 свой `cva` (варианты, compoundVariants,
+     defaultVariants), типы вариантов (`VariantProps`), `cn`/слияние классов, polymorphic `as`/`asChild`.
+   - 02-storybook-publish: Storybook (CSF, args, play-функции, a11y-аддон), сборка библиотеки (`exports`, ESM/CJS,
+     `sideEffects`, peerDependencies), changesets и semver, codemods при breaking changes.
+2. Написать урок 01: `content/16-design-system/01-tokens-variants.ex.ts` + `.mdx`.
+
+Визуализации-черновики уже есть, но **не подключены**: `src/components/viz/ds/` (TokenPlayground — для урока 01;
+ExportsResolver, ReleasePlan — для урока 02), стили `src/styles/viz-ds.css`. Подключить: импорт CSS в `src/main.tsx`,
+компоненты в `src/components/mdx-components.tsx` (по образцу блока a11y). Это новые для курса визуализации — один раз
+открыть урок в браузере и проверить, что TokenPlayground работает (без скриншотов).
 
 ## Прочитать
 
 1. [TEMPLATE.md](TEMPLATE.md) — формат `.ex.ts` и `.mdx`.
-2. [modules/14-ssr.md](modules/14-ssr.md) — образец документа модуля.
-3. `src/components/viz/a11y/A11yTree.tsx` и `accname.ts` — что уже умеет визуализация.
+2. [modules/15-a11y.md](modules/15-a11y.md) — образец документа модуля.
+3. `src/components/viz/ds/TokenPlayground.tsx` — только строки 1–40 и 142–170 (модель данных и пропсы), чтобы
+   понять, что показывает визуализация.
 
 ## Состояние рабочего дерева
 
-Модуль 14 закоммичен. Не закоммичены черновики 15/16: `src/components/viz/a11y/`, `src/components/viz/ds/`,
-`src/styles/viz-ds.css` (не подключены). В коммит модуля 15 включать только a11y-файлы; ds — для модуля 16.
+Модуль 15 закоммичен. Не закоммичены только черновики модуля 16 (`src/components/viz/ds/`, `src/styles/viz-ds.css`)
+— войдут в коммит модуля 16.
 
 ## Проверка урока
 
 ```bash
-npx vitest run content -t "15-a11y" --reporter=dot 2>&1 | tail -15
+npx vitest run content -t "16-design-system" --reporter=dot 2>&1 | tail -5
 npm run typecheck 2>&1 | tail -5
 ```
 
 Быстрая проверка компиляции MDX без сборки:
 
 ```bash
-node --input-type=module -e "import {compile} from '@mdx-js/mdx'; import gfm from 'remark-gfm'; import fm from 'remark-frontmatter'; import fs from 'fs'; await compile(fs.readFileSync('content/15-a11y/01-semantics-aria.mdx','utf8'),{remarkPlugins:[gfm,fm]}); console.log('ok')"
+node --input-type=module -e "import {compile} from '@mdx-js/mdx'; import gfm from 'remark-gfm'; import fm from 'remark-frontmatter'; import fs from 'fs'; await compile(fs.readFileSync('content/16-design-system/01-tokens-variants.mdx','utf8'),{remarkPlugins:[gfm,fm]}); console.log('ok')"
 ```
 
-Dev-сервер: `preview_start` с именем `vite`, урок — `http://localhost:5195/learn/15-a11y/01-semantics-aria`;
-проверка через `read_console_messages` и JS (рендер MDX асинхронный — подождать ~1.5 с), без скриншотов. Если панель
-браузера скрыта, ширина окна 0 — для проверки вёрстки `resize_window` mobile.
+## После модуля 16
 
-## Коммит модуля (после урока 02)
-
-`npm test`, `npm run typecheck`, `npx vite build`; `git add` только файлы модуля 15, сообщение по-русски
-«Модуль 15: доступность — …» с `Co-Authored-By`.
+Коммит модуля (`npm test`, `npm run typecheck`, `npx vite build`), затем обновить статус этапа 4 в `docs/PROGRESS.md`
+(раздел «Этап 4», строка «Статус» и список черновиков) — дальше этап 5 (модули 22–28).

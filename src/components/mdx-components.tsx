@@ -47,6 +47,10 @@ import { WebVitalsViz } from './viz/perf/WebVitalsViz';
 import { RenderModes } from './viz/ssr/RenderModes';
 import { FlightPayload } from './viz/ssr/FlightPayload';
 import { NextCacheLayers } from './viz/ssr/NextCacheLayers';
+import { A11yTree } from './viz/a11y/A11yTree';
+import { RovingTabindex } from './viz/a11y/RovingTabindex';
+import { ContrastChecker } from './viz/a11y/ContrastChecker';
+import { LiveRegionViz } from './viz/a11y/LiveRegionViz';
 import { AutoWaitViz } from './viz/testing/AutoWaitViz';
 import { CodeSteps } from './viz/testing/CodeSteps';
 import { CoverageViz } from './viz/testing/CoverageViz';
@@ -113,6 +117,10 @@ export const mdxComponents: MDXComponents = {
   RenderModes,
   FlightPayload,
   NextCacheLayers,
+  A11yTree,
+  RovingTabindex,
+  ContrastChecker,
+  LiveRegionViz,
   AutoWaitViz,
   CodeSteps,
   CoverageViz,
