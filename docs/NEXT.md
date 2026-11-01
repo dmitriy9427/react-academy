@@ -1,32 +1,31 @@
 # Следующая сессия — начинать отсюда
 
-Подробности для первой задачи из [SONNET-TASKS.md](SONNET-TASKS.md). Читать только этот файл и файлы из списка.
+Первая невыполненная задача из [SONNET-TASKS.md](SONNET-TASKS.md).
 
 ## Задача
 
-Модуль **44 Алгоритмы и структуры данных**, урок **03-heap-lru** (куча, priority queue, LRU-кэш), затем 04-search-patterns.
-План и таблицы задач — [modules/44-algorithms.md](modules/44-algorithms.md). Урок начинается с «О чём урок и зачем».
+Модуль **29 Node.js** (Часть V, задачи-модели на JS). Сначала создать план `docs/modules/29-nodejs.md` по образцу
+[modules/45-design.md](modules/45-design.md) (план разделов и таблица задач для каждого урока), затем урок 01.
+Программа: `grep -n "^## 29\." docs/CURRICULUM.md` (строка ~369, читать только раздел 29).
 
 ## Прочитать
 
-1. [TEMPLATE.md](TEMPLATE.md); 2. [modules/44-algorithms.md](modules/44-algorithms.md);
-3. образец стиля — `content/44-algorithms/02-trees-graphs.ex.ts` (первые ~60 строк) и начало `.mdx`.
+1. [TEMPLATE.md](TEMPLATE.md); 2. раздел 29 в CURRICULUM.md;
+3. образец стиля — `content/45-design/02-patterns.ex.ts` (первые ~60 строк) и начало `02-patterns.mdx`.
+
+Правила Node-тем: нет среды Node в песочнице — задачи только модели на JS (мини-Readable/Writable с backpressure,
+EventEmitter, мини-резолвер CJS/ESM); event loop Node — через `Flow`/`CodeSteps`, не `Predict`.
 
 ## Состояние рабочего дерева
 
-Модуль 16 закоммичен. Не закоммичено: `content/44-algorithms/` (уроки 01, 02), `docs/modules/44-algorithms.md`, правки docs.
-Тесты на сложность — по счётчику операций (Proxy), не по времени.
+Модуль 45 закоммичен. `CLAUDE.md` содержит правки пользователя — не трогать.
 
 ## Проверка
 
 ```bash
-npx vitest run content -t "44-algorithms" --reporter=dot 2>&1 | tail -5
+npx vitest run content -t "29-nodejs" --reporter=dot 2>&1 | tail -5
 npm run typecheck 2>&1 | tail -5
 ```
 
-MDX-компиляция — команда `node --input-type=module -e "import {compile} from '@mdx-js/mdx'; ..."` (см. историю: gfm + frontmatter).
-
-## После модуля 44
-
-Коммит модуля (`npm test`, `npm run typecheck`, `npx vite build`), строка в «Запросах от Sonnet» про WALKTHROUGH_REQUIRED
-(если нужно), затем модуль 45 «Проектирование кода» (сначала план `docs/modules/45-design.md`).
+MDX-компиляция: `@mdx-js/mdx` `compile` с `remark-gfm` и `remark-frontmatter` (скрипт `.mjs` в корне проекта, затем удалить).
+Коммит — когда готов весь модуль: `npm test`, `npm run typecheck`, `npx vite build`.
