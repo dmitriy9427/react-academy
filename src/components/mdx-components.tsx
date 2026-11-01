@@ -51,6 +51,9 @@ import { A11yTree } from './viz/a11y/A11yTree';
 import { RovingTabindex } from './viz/a11y/RovingTabindex';
 import { ContrastChecker } from './viz/a11y/ContrastChecker';
 import { LiveRegionViz } from './viz/a11y/LiveRegionViz';
+import { TokenPlayground } from './viz/ds/TokenPlayground';
+import { ExportsResolver } from './viz/ds/ExportsResolver';
+import { ReleasePlan } from './viz/ds/ReleasePlan';
 import { AutoWaitViz } from './viz/testing/AutoWaitViz';
 import { CodeSteps } from './viz/testing/CodeSteps';
 import { CoverageViz } from './viz/testing/CoverageViz';
@@ -121,6 +124,9 @@ export const mdxComponents: MDXComponents = {
   RovingTabindex,
   ContrastChecker,
   LiveRegionViz,
+  TokenPlayground,
+  ExportsResolver,
+  ReleasePlan,
   AutoWaitViz,
   CodeSteps,
   CoverageViz,

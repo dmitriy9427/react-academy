@@ -1,37 +1,26 @@
 # Следующая сессия — начинать отсюда
 
-Обновляется в конце каждой сессии. Читать только этот файл и файлы из списка «Прочитать», остальное — по
+Подробности для первой задачи из [SONNET-TASKS.md](SONNET-TASKS.md). Обновляется в конце каждой сессии. Читать только этот файл и файлы из списка «Прочитать», остальное — по
 необходимости.
 
 ## Задача
 
-Модуль **16-design-system** (последний в этапе 4), урок **16/01 tokens-variants**. Модуль новый, поэтому сначала:
-
-1. Создать `docs/modules/16-design-system.md` по образцу `docs/modules/15-a11y.md`: план разделов и таблица задач
-   для обоих уроков (каждая задача с `walkthrough`).
-   - 01-tokens-variants: токены (примитивные → семантические → компонентные), CSS-переменные и темы (светлая/тёмная,
-     `prefers-color-scheme`, `color-scheme`, `light-dark()`), 🔧 свой `cva` (варианты, compoundVariants,
-     defaultVariants), типы вариантов (`VariantProps`), `cn`/слияние классов, polymorphic `as`/`asChild`.
-   - 02-storybook-publish: Storybook (CSF, args, play-функции, a11y-аддон), сборка библиотеки (`exports`, ESM/CJS,
-     `sideEffects`, peerDependencies), changesets и semver, codemods при breaking changes.
-2. Написать урок 01: `content/16-design-system/01-tokens-variants.ex.ts` + `.mdx`.
-
-Визуализации-черновики уже есть, но **не подключены**: `src/components/viz/ds/` (TokenPlayground — для урока 01;
-ExportsResolver, ReleasePlan — для урока 02), стили `src/styles/viz-ds.css`. Подключить: импорт CSS в `src/main.tsx`,
-компоненты в `src/components/mdx-components.tsx` (по образцу блока a11y). Это новые для курса визуализации — один раз
-открыть урок в браузере и проверить, что TokenPlayground работает (без скриншотов).
+Урок **16/02 storybook-publish** — последний в модуле 16 и в этапе 4. План задач — в
+[modules/16-design-system.md](modules/16-design-system.md), раздел «02-storybook-publish». Урок начинается с раздела
+«О чём урок и зачем» (см. TEMPLATE.md). Визуализации ExportsResolver и ReleasePlan уже подключены — один раз открыть
+урок в браузере и проверить, что они работают (без скриншотов, плюс ширина 375px).
 
 ## Прочитать
 
 1. [TEMPLATE.md](TEMPLATE.md) — формат `.ex.ts` и `.mdx`.
-2. [modules/15-a11y.md](modules/15-a11y.md) — образец документа модуля.
-3. `src/components/viz/ds/TokenPlayground.tsx` — только строки 1–40 и 142–170 (модель данных и пропсы), чтобы
-   понять, что показывает визуализация.
+2. [modules/16-design-system.md](modules/16-design-system.md) — план урока 02.
+3. `src/components/viz/ds/ExportsResolver.tsx` и `ReleasePlan.tsx` — только модель данных в начале файла (до
+   `export function`), чтобы задачи `resolveExports` и `bumpPlan` совпадали с визуализациями по смыслу.
 
 ## Состояние рабочего дерева
 
-Модуль 15 закоммичен. Не закоммичены только черновики модуля 16 (`src/components/viz/ds/`, `src/styles/viz-ds.css`)
-— войдут в коммит модуля 16.
+Модуль 15 закоммичен. Не закоммичено (войдёт в коммит модуля 16): `content/16-design-system/01-*`,
+`src/components/viz/ds/`, `src/styles/viz-ds.css`, правки `src/main.tsx` и `src/components/mdx-components.tsx`, `docs/`.
 
 ## Проверка урока
 
@@ -43,10 +32,13 @@ npm run typecheck 2>&1 | tail -5
 Быстрая проверка компиляции MDX без сборки:
 
 ```bash
-node --input-type=module -e "import {compile} from '@mdx-js/mdx'; import gfm from 'remark-gfm'; import fm from 'remark-frontmatter'; import fs from 'fs'; await compile(fs.readFileSync('content/16-design-system/01-tokens-variants.mdx','utf8'),{remarkPlugins:[gfm,fm]}); console.log('ok')"
+node --input-type=module -e "import {compile} from '@mdx-js/mdx'; import gfm from 'remark-gfm'; import fm from 'remark-frontmatter'; import fs from 'fs'; await compile(fs.readFileSync('content/16-design-system/02-storybook-publish.mdx','utf8'),{remarkPlugins:[gfm,fm]}); console.log('ok')"
 ```
 
-## После модуля 16
+Dev-сервер: `npx vite --port 5195 --strictPort` в фоне, урок — `http://localhost:5195/learn/16-design-system/02-storybook-publish`.
 
-Коммит модуля (`npm test`, `npm run typecheck`, `npx vite build`), затем обновить статус этапа 4 в `docs/PROGRESS.md`
-(раздел «Этап 4», строка «Статус» и список черновиков) — дальше этап 5 (модули 22–28).
+## После урока 02 — коммит модуля и этапа 4
+
+`npm test`, `npm run typecheck`, `npx vite build`; `git add` файлы модуля 16 и `docs/`, сообщение по-русски
+«Модуль 16: дизайн-система — …» с `Co-Authored-By`. Затем обновить статус этапа 4 в `docs/PROGRESS.md` (раздел «Этап 4»,
+строка «Статус», список черновиков) — дальше этап 5 (модули 22–28): сначала `docs/modules/22-….md`.
