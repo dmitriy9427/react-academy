@@ -44,12 +44,12 @@
 ## Очередь
 
 ### Этап 4 — завершение
-- [ ] **16/02 storybook-publish.** План — в [modules/16-design-system.md](modules/16-design-system.md). Визуализации
+- [x] **16/02 storybook-publish.** План — в [modules/16-design-system.md](modules/16-design-system.md). Визуализации
       ExportsResolver и ReleasePlan уже подключены; модель данных — начало файлов в `src/components/viz/ds/`. Затем
       коммит модуля 16 и статус этапа 4 в [PROGRESS.md](PROGRESS.md) (раздел «Этап 4», строка «Статус»).
 
 ### Часть VIII — Computer Science (чистый JS, инфраструктура не нужна)
-- [ ] **44 Алгоритмы и структуры данных — прикладные:** план модуля, затем уроки по одному.
+- [ ] **44 Алгоритмы и структуры данных — прикладные:** план — [modules/44-algorithms.md](modules/44-algorithms.md); готовы 01 и 02, осталось 03-heap-lru и 04-search-patterns.
 - [ ] **45 Проектирование кода:** план модуля, затем уроки по одному.
 
 ### Часть V — Бэкенд для фронтендера (задачи-модели на JS)
@@ -82,4 +82,6 @@
 
 ## Сделано
 
-(сюда — дата, урок, коротко что сделано и что осталось)
+- 2026-11-01 · 16/02 storybook-publish ✅ — 6 задач (resolveExports, bumpPlan, storyPlay, codemod + 2 квиза); модуль 16 закоммичен (344f9cb), этап 4 завершён. Визуализации ExportsResolver/ReleasePlan в браузере не открывал (только тесты, typecheck, компиляция MDX, vite build).
+- 2026-11-01 · 44/01 big-o-structures ✅, 44/02 trees-graphs ✅ (по просьбе пользователя три урока за сессию). Тесты/typecheck/MDX зелёные. Не закоммичено: коммит — когда готов весь модуль 44.
+- Запрос Opus не нужен; в модуле 44 WALKTHROUGH_REQUIRED пока не трогаем (в конце модуля — строка в «Запросах от Sonnet»).
