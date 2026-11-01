@@ -5,46 +5,46 @@
 
 ## Задача
 
-Модуль **14-ssr**, первая сессия: создать `docs/modules/14-ssr.md` (по образцу `13-performance.md`: план задач каждого
-урока + статус) и сделать урок **14/01 modes-hydration**.
+Модуль **15-a11y** (новый). Сначала — `docs/modules/15-a11y.md` с планом задач каждого урока (по образцу
+`docs/modules/14-ssr.md`): 01-semantics-aria (дерево доступности, accessible name, роли/состояния ARIA),
+02-focus-live (roving tabindex, focus trap, live regions, контраст). Затем урок **15/01 semantics-aria**:
+`content/15-a11y/01-semantics-aria.ex.ts` (задачи с `walkthrough`) и `.mdx`.
 
-Уроки модуля (из PROGRESS.md): 01-modes-hydration (CSR/SSR/SSG/streaming, гидрация и рассинхрон), 02-rsc-flight
-(разбор RSC payload по строкам), 03-next-caching-actions (слои кэша Next.js, безопасность Server Actions).
-Визуализации (запланированы, кода нет): RenderModes (CSR/SSR/SSG/streaming на ленте), FlightPayload, NextCacheLayers —
-папка `src/components/viz/ssr/`, стили `src/styles/viz-ssr.css`, регистрация в `src/main.tsx` и
-`src/components/mdx-components.tsx` (там уже есть блок perf — по его образцу).
-
-Для 14/01 есть непроверенный черновик задач `content/14-ssr/01-modes-hydration.ex.ts` (479 строк): `renderToString`
-(стр. 3), `findMismatch` (192), `mismatchQuiz` (385), `fixQuiz` (431), `streamingQuiz` (460). Проверить тестами,
-убедиться, что у exercise есть `walkthrough` (обязателен) — дописать, не переписывать. MDX нет — написать; для
-RenderModes нужна новая визуализация (проверка в браузере без скриншотов).
+Визуализации уже есть черновиками в `src/components/viz/a11y/` (A11yTree, RovingTabindex, ContrastChecker,
+LiveRegionViz, `accname.ts` — алгоритм accessible name, пригодится как образец решения 🔧-задачи). Их нужно
+подключить: регистрация в `src/components/mdx-components.tsx` (рядом с `NextCacheLayers`, строки ~49 и ~115), CSS —
+создать `src/styles/viz-a11y.css` (префиксы классов посмотреть в компонентах) и импортировать в `src/main.tsx` рядом с
+`viz-ssr.css`. Перед использованием — проверить, что компоненты компилируются (`npm run typecheck`).
 
 ## Прочитать
 
 1. [TEMPLATE.md](TEMPLATE.md) — формат `.ex.ts` и `.mdx`.
-2. [modules/13-performance.md](modules/13-performance.md) — строки 1–20 как образец документа модуля.
-3. `content/14-ssr/01-modes-hydration.ex.ts` — только `starter`-контракты и наличие `walkthrough`
-   (`grep -n "walkthrough\|starter" ...`), целиком не читать.
-4. `src/components/viz/perf/LongTaskViz.tsx` строки 1–40 — образец стиля визуализации (если нужна структура).
+2. [modules/14-ssr.md](modules/14-ssr.md) — образец документа модуля.
+3. `src/components/viz/a11y/A11yTree.tsx` и `accname.ts` — что уже умеет визуализация.
 
 ## Состояние рабочего дерева
 
-Модуль 13 закоммичен. Не закоммичены черновики 14/15/16: `content/14-ssr/`, `src/components/viz/a11y/`,
-`src/components/viz/ds/`, `src/styles/viz-ds.css` (последние три пока не подключены). Коммит — когда готов весь
-модуль 14 (включать только его файлы).
+Модуль 14 закоммичен. Не закоммичены черновики 15/16: `src/components/viz/a11y/`, `src/components/viz/ds/`,
+`src/styles/viz-ds.css` (не подключены). В коммит модуля 15 включать только a11y-файлы; ds — для модуля 16.
 
 ## Проверка урока
 
 ```bash
-npx vitest run content -t "14-ssr" --reporter=dot 2>&1 | tail -15
+npx vitest run content -t "15-a11y" --reporter=dot 2>&1 | tail -15
 npm run typecheck 2>&1 | tail -5
 ```
 
 Быстрая проверка компиляции MDX без сборки:
 
 ```bash
-node --input-type=module -e "import {compile} from '@mdx-js/mdx'; import gfm from 'remark-gfm'; import fm from 'remark-frontmatter'; import fs from 'fs'; await compile(fs.readFileSync('content/14-ssr/01-modes-hydration.mdx','utf8'),{remarkPlugins:[gfm,fm]}); console.log('ok')"
+node --input-type=module -e "import {compile} from '@mdx-js/mdx'; import gfm from 'remark-gfm'; import fm from 'remark-frontmatter'; import fs from 'fs'; await compile(fs.readFileSync('content/15-a11y/01-semantics-aria.mdx','utf8'),{remarkPlugins:[gfm,fm]}); console.log('ok')"
 ```
 
-Dev-сервер: `npx vite --port 5195`, уроки — `http://localhost:5195/learn/14-ssr/<урок>`; проверка через
-`read_console_messages` и JS, без скриншотов.
+Dev-сервер: `preview_start` с именем `vite`, урок — `http://localhost:5195/learn/15-a11y/01-semantics-aria`;
+проверка через `read_console_messages` и JS (рендер MDX асинхронный — подождать ~1.5 с), без скриншотов. Если панель
+браузера скрыта, ширина окна 0 — для проверки вёрстки `resize_window` mobile.
+
+## Коммит модуля (после урока 02)
+
+`npm test`, `npm run typecheck`, `npx vite build`; `git add` только файлы модуля 15, сообщение по-русски
+«Модуль 15: доступность — …» с `Co-Authored-By`.

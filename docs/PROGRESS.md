@@ -102,7 +102,7 @@
 ## Этап 4 (модули 09–16) — план и статус
 
 **Статус:** ✅ 09-patterns (4), ✅ 10-state (5), ✅ 11-forms (3), ✅ 12-routing (2), ✅ 13-performance (4 — подробности в
-[modules/13-performance.md](modules/13-performance.md)). Осталось 14, 15, 16. Визуализации этапа — в `src/components/viz/app/`, стили — `src/styles/viz-app.css`
+[modules/13-performance.md](modules/13-performance.md)), ✅ 14-ssr (3 — [modules/14-ssr.md](modules/14-ssr.md)). Осталось 15, 16. Визуализации этапа — в `src/components/viz/app/`, стили — `src/styles/viz-app.css`
 (подключён в `main.tsx`): ControlModes, CompoundTree, SlotMerge, PortalBubbling, LoadWaterfall, StatePlacement, SelectorRerenders, TimeTravel,
 QueryCacheViz, StateMachineViz, FormRenders, SchemaPlayground, ActionTimeline. Роутинг: `viz/routing/` (RouteMatcher,
 NavTimeline), стили `src/styles/viz-routing.css`. Новый модуль — своя папка `viz/<тема>/` и свой CSS, подключить в

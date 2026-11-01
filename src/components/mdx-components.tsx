@@ -44,6 +44,9 @@ import { LongTaskViz } from './viz/perf/LongTaskViz';
 import { RenderProfiler } from './viz/perf/RenderProfiler';
 import { VirtualListViz } from './viz/perf/VirtualListViz';
 import { WebVitalsViz } from './viz/perf/WebVitalsViz';
+import { RenderModes } from './viz/ssr/RenderModes';
+import { FlightPayload } from './viz/ssr/FlightPayload';
+import { NextCacheLayers } from './viz/ssr/NextCacheLayers';
 import { AutoWaitViz } from './viz/testing/AutoWaitViz';
 import { CodeSteps } from './viz/testing/CodeSteps';
 import { CoverageViz } from './viz/testing/CoverageViz';
@@ -107,6 +110,9 @@ export const mdxComponents: MDXComponents = {
   RenderProfiler,
   VirtualListViz,
   WebVitalsViz,
+  RenderModes,
+  FlightPayload,
+  NextCacheLayers,
   AutoWaitViz,
   CodeSteps,
   CoverageViz,
