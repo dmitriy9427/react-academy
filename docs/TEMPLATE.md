@@ -59,6 +59,57 @@ export const namePredict = predict({
 });
 ```
 
+### 🧪 Лаба — то, что не запускается в браузере (CLI, Docker, Git, CI)
+
+Ученик выполняет команды у себя и вставляет вывод; правила — регулярки (флаги `im`, ANSI-цвета и `\r` вырезаются).
+Пройдена, когда пройдены все шаги с `check`. Живой образец — `serverLab` в `content/29-nodejs/05-http-server.ex.ts`.
+
+```ts
+import { lab } from '../../src/data/types';
+
+export const nameLab = lab({
+  id: 'docker-first-image-lab',
+  title: 'Первый образ',
+  level: 'J',
+  goal: 'что получится в конце (поддерживает `код`)',
+  requires: ['Docker 24+'],
+  steps: [                         // ≥ 2 шагов, хотя бы один с check
+    {
+      title: 'Создай Dockerfile',
+      text: 'Зачем этот шаг и что в файле важно.',
+      file: { path: 'Dockerfile', code: `FROM node:22-alpine` },
+    },
+    {
+      title: 'Собери',
+      text: 'Что делает команда.',
+      commands: `
+# комментарий не копируется
+docker build -t demo .
+`,
+      expected: 'для шага без проверки — как выглядит успех',
+      check: {
+        type: 'output',
+        prompt: 'Вставь вывод `docker images demo`:',
+        rules: [{ re: '^demo\\s+latest', fail: 'Что сказать, если строки нет.' }],
+        reject: [{ re: 'ERROR', fail: 'Сборка упала — смотри первую ошибку.' }],
+        sample: `НАСТОЯЩИЙ вывод команды`, // автотест: sample проходит rules и не задевает reject
+      },
+      hints: ['Типичная ошибка на этом шаге и как её исправить.'],
+    },
+    {
+      title: 'Пойми результат',
+      text: '…',
+      check: { type: 'question', question: '…?', options: [{ text: '…', correct: true, explain: '…' }, { text: '…', explain: '…' }] },
+    },                             // question — ровно один правильный ответ
+  ],
+  cleanup: `docker rmi demo`,
+});
+```
+
+В MDX: `<Lab data={ex.nameLab} />`. Правила лабы: `sample` — реальный вывод (если выполнить негде — типичный
+вывод из документации, без выдумки); правила проверяют суть (статус, имя, ключевую строку), а не дату, хеш и пути;
+`reject` — для частых ошибок, его `fail` показывается первым. Лаба дополняет задачи-модели на JS, а не заменяет их.
+
 React-задача: в коде `export default function Comp()`, тесты обращаются к `Comp` по имени; глобалы `render, screen,
 fireEvent, waitFor, act, renderHook, userEvent`. Счётчик рендеров — `let renders = 0; // не удаляй` в заготовке,
 тест обнуляет его и проверяет. Бэктики и `${}` внутри строк экранировать.

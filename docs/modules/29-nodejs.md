@@ -43,6 +43,6 @@ CommonJS и ESM: синхронный `require` и кэш, циклически�
 - 02 ✅ (3 задачи + 2 квиза: parseEnv, resolvePath, createRequire)
 - 03 ✅ (3 задачи + 2 квиза: createNodeEmitter, createWritable, pipeBackpressure)
 - 04 ✅ (4 задачи + 2 квиза: splitRanges, hotFunctions, 🔧 createWorkerPool, createPrimary)
-- 05 ✅ (4 задачи + 2 квиза: matchRoute, 🔧 createApp — мини-Express, validate)
+- 05 ✅ (4 задачи + 2 квиза: matchRoute, 🔧 createApp — мини-Express, validate; Opus добавил 🧪 лабу serverLab — свой сервер на node:http и `curl -i`, первый образец формата)
 
 Модуль готов, закоммичен.

@@ -74,7 +74,7 @@ export const PARTS: Part[] = [
     id: 'V',
     title: 'Бэкенд для фронтендера',
     modules: [
-      m('29', 'node', 'Node.js', 'Event loop libuv, streams, серверы'),
+      m('29', 'nodejs', 'Node.js', 'Event loop libuv, streams, серверы'),
       m('30', 'api', 'API', 'REST, GraphQL, tRPC, WebSocket, SSE'),
       m('31', 'databases', 'Базы данных', 'SQL, Postgres, индексы, Redis'),
       m('32', 'security', 'Аутентификация и безопасность', 'OAuth/PKCE, XSS, CSP, CSRF'),

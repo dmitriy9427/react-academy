@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Callout, Cheatsheet, LevelBadge } from './Callout';
 import { EventLoopViz } from './EventLoopViz';
 import { Exercise } from './Exercise';
+import { Lab } from './Lab';
 import { Playground } from './Playground';
 import { Predict } from './Predict';
 import { Quiz } from './Quiz';
@@ -147,6 +148,7 @@ export const mdxComponents: MDXComponents = {
   TestDoubles,
   TestShapes,
   Exercise,
+  Lab,
   Playground,
   Predict,
   Quiz,

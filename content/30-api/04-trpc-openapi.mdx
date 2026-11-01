@@ -1,0 +1,197 @@
+---
+title: tRPC и OpenAPI — контракт и сквозная типизация
+summary: "Как сделать так, чтобы фронтенд и бэкенд не расходились: контракт OpenAPI и кодогенерация типов, tRPC и вывод типов клиента из роутера, процедуры, валидация входа и middleware."
+level: S
+minutes: 60
+---
+
+import * as ex from './04-trpc-openapi.ex'
+
+## О чём урок и зачем
+
+Бэкенд переименовал поле `userName` в `name` и выкатил релиз. Фронтенд узнал об этом от пользователей: на экране профиля
+пусто, в консоли `undefined`. Типы на фронте были — написанные руками полгода назад `interface User { userName: string }`,
+и TypeScript честно доверял им. Проблема не в TypeScript, а в том, что **между сервером и клиентом нет проверяемого
+контракта**: каждая сторона описывает API по-своему.
+
+Есть два подхода к этому. **Контракт отдельно от кода** — OpenAPI-документ (или GraphQL-схема), из которого
+генерируются типы и клиенты для любых языков; расхождение ловит CI. **Типы прямо из кода сервера** — tRPC: клиент
+импортирует тип роутера, и любое изменение процедуры немедленно ломает компиляцию фронтенда. Выбор между ними — частый
+архитектурный вопрос и тема собеседований.
+
+Опираемся на [30/01](/learn/30-api/01-rest-design) (REST и коды ответов), [30/03](/learn/30-api/03-graphql)
+(схема как контракт) и на продвинутые типы — [02/03 Mapped types](/learn/02-ts/03-mapped) и
+[02/04 Условные типы](/learn/02-ts/04-conditional).
+
+**В этом уроке:**
+- что такое контракт API и почему ручные типы врут;
+- OpenAPI: документ, схемы, кодогенерация типов и клиентов;
+- tRPC: процедуры, валидация входа, middleware, вывод типов клиента;
+- как выбрать: OpenAPI, GraphQL или tRPC.
+
+Сам напишешь: генератор типов из JSON Schema, HTTP-адаптер для процедур, **билдер процедур с middleware** и тип
+клиента из типа роутера.
+
+**Нужно знать:** REST ([30/01](/learn/30-api/01-rest-design)), `infer` и mapped types
+([02/04](/learn/02-ts/04-conditional)).
+
+## Контракт API
+
+**Почему.** Типы TypeScript существуют только при компиляции. `const user: User = await res.json()` — это не проверка,
+а обещание компилятору. Если сервер прислал другое, ошибка всплывёт в рантайме далеко от места причины.
+
+**Как устроено.** Надёжная схема из трёх частей:
+
+<Flow
+  title="Источник правды → типы → проверка"
+  steps={[
+    { label: 'Источник правды', sub: 'OpenAPI / схема / роутер', tone: 'cpu', note: 'Одно место, где API описан формально. Либо документ, из которого делают код (design-first), либо код, из которого делают документ (code-first).' },
+    { label: 'Генерация типов', sub: 'клиент и сервер', tone: 'js', note: 'Типы не пишутся руками, а выводятся из источника: кодогенерацией (OpenAPI, GraphQL) или выводом типов TypeScript (tRPC).' },
+    { label: 'Рантайм-валидация', sub: 'zod, ajv', tone: 'net', note: 'На границе (вход сервера, иногда ответ на клиенте) данные проверяются по той же схеме — типы становятся правдой.' },
+    { label: 'CI', sub: 'ломается сборка', tone: 'fail', note: 'Несовместимое изменение API ломает компиляцию или проверку контракта до релиза, а не у пользователя.' },
+  ]}
+/>
+
+## OpenAPI и кодогенерация
+
+**Как устроено.** OpenAPI (бывший Swagger) — YAML/JSON-документ: пути, методы, параметры, тела запросов и ответов.
+Модели данных описываются на JSON Schema в `components/schemas` и переиспользуются через `$ref`:
+
+```yaml
+paths:
+  /articles/{id}:
+    get:
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Article' }
+components:
+  schemas:
+    Article:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        status: { type: string, enum: [draft, published] }
+```
+
+Из одного документа получают: интерактивную документацию (Swagger UI, Redoc), типы (`openapi-typescript`), готовые
+клиенты и хуки React Query (`orval`, `openapi-generator`), моки (`msw` по схеме), проверку совместимости версий
+(`oasdiff` в CI).
+
+<Exercise data={ex.schemaToTs}>
+Напишите ядро генератора: превращение JSON Schema в строку с типом TypeScript.
+</Exercise>
+
+**Частые ошибки.** Документ пишется руками отдельно от кода и устаревает — нужна генерация из кода сервера или
+проверка ответов по документу в тестах. Путаница `required` и `nullable`. Сгенерированные файлы правят руками —
+следующая генерация всё сотрёт.
+
+## tRPC: процедуры вместо эндпойнтов
+
+**Почему.** Если и сервер, и клиент на TypeScript и живут в одном репозитории, промежуточный документ — лишнее звено.
+Компилятор может сам вывести типы клиента из кода сервера.
+
+**Как устроено.** Сервер описывает **роутер** — дерево процедур. Процедура — функция с валидатором входа:
+
+```ts
+const t = initTRPC.context<{ userId?: number }>().create();
+const protectedProcedure = t.procedure.use(isAuthed);
+
+export const appRouter = t.router({
+  user: t.router({
+    byId: t.procedure.input(z.object({ id: z.number() })).query(({ input }) => db.user.find(input.id)),
+    update: protectedProcedure.input(UserPatch).mutation(({ input, ctx }) => db.user.update(ctx.user.id, input)),
+  }),
+});
+export type AppRouter = typeof appRouter;
+```
+
+На проводе это обычный HTTP: query — `GET /trpc/user.byId?input={"id":1}`, mutation — `POST`. Адаптер (для Next.js,
+Express, fetch) находит процедуру по пути и превращает ошибки в коды ответа.
+
+<Exercise data={ex.handleRpc}>
+Напишите HTTP-адаптер: поиск процедуры по пути, проверка метода, валидация и коды ошибок.
+</Exercise>
+
+**Middleware** оборачивают процедуру: проверяют авторизацию, расширяют `ctx` (кладут пользователя), логируют время.
+Они выполняются «луковицей», как в Koa, и из общих заготовок (`publicProcedure`, `protectedProcedure`,
+`adminProcedure`) собираются все процедуры приложения.
+
+<CodeSteps
+  title="Вызов protectedProcedure.input(schema).mutation(fn)"
+  code={`logger: до
+isAuthed: ctx.userId есть → next({ ctx: { ...ctx, user } })
+input: z.parse(raw)
+fn({ input, ctx })
+logger: после (время выполнения)`}
+  outTitle="ctx"
+  steps={[
+    { lines: [1], out: ['{ userId: 7 }'], phase: 'middleware 1', note: 'Код до `await next()` выполняется сверху вниз.' },
+    { lines: [2], out: ['{ userId: 7, user: { id: 7, role } }'], phase: 'middleware 2', note: 'Middleware передаёт дальше расширенный ctx. Без userId он бросил бы ошибку UNAUTHORIZED, и вход даже не разбирался бы.' },
+    { lines: [3], out: ['input разобран'], phase: 'валидация', note: 'Вход проверяется после авторизации.' },
+    { lines: [4, 5], out: ['результат'], phase: 'процедура', tone: 'ok', note: 'Результат возвращается обратно через middleware — logger видит полное время.' },
+  ]}
+/>
+
+<Exercise data={ex.procedureBuilder}>
+Соберите неизменяемый билдер процедур с цепочкой middleware и `createCaller`.
+</Exercise>
+
+## Сквозная типизация
+
+**Как устроено.** Клиент делает `import type { AppRouter } from '../server'` — импорт только типа, в бандл код сервера
+не попадает. Клиентский `createTRPCProxyClient<AppRouter>()` в рантайме — это `Proxy`, который превращает
+`client.user.byId.query(input)` в HTTP-запрос, а типы для него выводятся из `AppRouter` mapped- и условными типами.
+Переименовали процедуру или поле результата — фронтенд перестал компилироваться в том же PR.
+
+<Exercise data={ex.clientTypes}>
+Постройте тип клиента и тип результатов из типа роутера.
+</Exercise>
+
+## Как выбрать
+
+<Quiz data={ex.chooseQuiz} />
+
+| | OpenAPI (REST) | GraphQL | tRPC |
+|---|---|---|---|
+| Контракт | документ, любые языки | схема, любые языки | тип TypeScript |
+| Типы на клиенте | кодогенерация | кодогенерация (`graphql-codegen`) | вывод типов, без генерации |
+| HTTP-кэш | да | почти нет | query через `GET` — да |
+| Публичный API | стандарт | хорошо | не подходит |
+| Порог входа | низкий | высокий | низкий, но только TS-стек |
+
+<Callout type="mistake">
+`import { appRouter } from '../server/router'` без `type` в клиентском коде. Сборщик честно потащит в браузер код
+сервера: подключение к базе, ключи из конфигов, серверные зависимости. Импорт роутера на клиенте — только
+`import type`, и это стоит закрепить правилом линтера (`consistent-type-imports`).
+</Callout>
+
+<Callout type="interview">
+«Как гарантировать, что фронтенд и бэкенд не разойдутся?» — единый источник правды и генерация типов из него:
+OpenAPI + кодогенерация (публичный или многоязычный API), GraphQL-схема + `graphql-codegen`, или tRPC с выводом типов
+в TS-монорепозитории. Плюс рантайм-валидация на границе (zod) и проверка совместимости контракта в CI.
+</Callout>
+
+<Callout type="deep">
+tRPC — не единственный вариант «типов из кода». **ts-rest** и **Zodios** описывают REST-контракт на zod и дают
+типизированный клиент без отказа от REST-адресов; **Hono RPC** выводит типы клиента из маршрутов Hono. Также многие
+фреймворки (NestJS, Fastify с `@fastify/swagger`, `zod-openapi`) генерируют OpenAPI из кода сервера — так документ не
+устаревает, и внешние клиенты тоже довольны.
+</Callout>
+
+<Cheatsheet>
+- Ручные типы ответов — обещание, а не проверка; нужен один источник правды
+- OpenAPI: пути + JSON Schema в `components/schemas`, `$ref`; генерация типов, клиентов, моков, документации
+- `required` ≠ `nullable`: `name?: T` против `name: T | null`
+- tRPC: роутер процедур (`query` — GET, `mutation` — POST), вход валидируется (zod), ошибки — коды
+- Middleware — «луковица», расширяют `ctx`; билдер процедур неизменяемый
+- Клиент: `import type { AppRouter }` → типы выводятся, кода сервера в бандле нет
+- `[I] extends [void]` — проверка без распределения по union
+- Публичный/многоязычный API — OpenAPI или GraphQL; TS-монорепо — tRPC
+- Рантайм-валидация на границе + проверка контракта в CI
+</Cheatsheet>

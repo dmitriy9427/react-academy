@@ -978,6 +978,10 @@ button {
   background: var(--info-soft);
   color: var(--info);
 }
+.tag-lab {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
 .tag-play,
 .tag-viz {
   background: var(--ok-soft);
@@ -1276,6 +1280,166 @@ button {
 }
 .quiz .notice {
   margin-top: 8px;
+}
+
+/* Лаба */
+.lab-intro {
+  padding: 4px 16px 0;
+}
+.lab-intro p {
+  margin: 8px 0;
+}
+.lab-requires {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.lab-chip {
+  font-size: 0.82rem;
+  padding: 1px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+}
+.lab-steps {
+  list-style: none;
+  margin: 0;
+  padding: 4px 16px 8px;
+}
+.lab-step {
+  border-left: 2px solid var(--border);
+  margin-left: 13px;
+  padding: 0 0 12px 20px;
+  position: relative;
+}
+.lab-step.is-passed {
+  border-left-color: color-mix(in srgb, var(--ok) 50%, var(--border));
+}
+.lab-step-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: -35px;
+  padding-top: 12px;
+}
+.lab-step-num {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-strong);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.lab-step.is-passed .lab-step-num {
+  background: var(--ok-soft);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.lab-step-title {
+  font-weight: 600;
+}
+.lab-step-body > p {
+  margin: 6px 0 10px;
+}
+.lab-pre {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--bg-code);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  overflow-x: auto;
+  white-space: pre;
+}
+.lab-file,
+.lab-cmd {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  margin: 8px 0;
+}
+.lab-file-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 4px 4px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-sunken);
+  font-size: 0.85rem;
+}
+.lab-cmd {
+  position: relative;
+}
+.lab-cmd .lab-pre {
+  padding-right: 110px;
+}
+.lab-cmd .lab-copy {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+.lab-cmd-line::before {
+  content: '$ ';
+  color: var(--text-3);
+  user-select: none;
+}
+.lab-cmd-comment {
+  color: var(--text-3);
+}
+.lab-copy {
+  padding: 2px 10px;
+  font-size: 0.8rem;
+}
+.lab-expected,
+.lab-hints,
+.lab-cleanup {
+  margin: 8px 0;
+  font-size: 0.92rem;
+}
+.lab-expected summary,
+.lab-hints summary,
+.lab-cleanup summary {
+  cursor: pointer;
+  color: var(--text-2);
+}
+.lab-expected .lab-pre {
+  margin-top: 6px;
+  border-radius: var(--radius-sm);
+}
+.lab-cleanup {
+  padding: 0 16px;
+}
+.lab-check {
+  margin: 10px 0;
+  padding: 10px 0 0;
+  border-top: 1px dashed var(--border);
+}
+.lab-check-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+  color: var(--text-2);
+}
+.lab .lab-input {
+  width: 100%;
+  margin: 0;
+}
+.lab .lab-check .toolbar {
+  padding: 8px 0;
+}
+.lab .lab-check .notice {
+  margin: 0 0 8px;
+}
+.lab .lab-check .quiz-options {
+  padding: 4px 0;
+}
+.lab-problems {
+  margin: 0;
+  padding-left: 18px;
 }
 
 /* Event loop */

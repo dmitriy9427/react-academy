@@ -1,4 +1,4 @@
-import { exercise, quiz } from '../../src/data/types';
+import { exercise, lab, quiz } from '../../src/data/types';
 
 export const errorHandlerQuiz = quiz({
   id: 'node-error-handler-quiz',
@@ -459,4 +459,153 @@ it('лишние поля игнорируются; data может быть н�
     'Используй `continue` после записи ошибки, чтобы не проверять поле дальше.',
     'Числа: `typeof value === "number" && !Number.isNaN(value)`.',
   ],
+});
+
+export const serverLab = lab({
+  id: 'node-http-lab',
+  title: 'Свой HTTP-сервер на node:http и проверка через curl',
+  level: 'J',
+  goal: 'сервер без фреймворка: `GET /health`, `POST /users` с валидацией и ответы с правильными кодами — 200, 201, 422, 400, 404.',
+  requires: ['Node.js 20+', 'curl (есть в macOS, Linux и Windows 10+)'],
+  steps: [
+    {
+      title: 'Создай сервер',
+      text: 'В пустой папке создай файл `server.mjs`. Расширение `.mjs` включает ES-модули без `package.json`. Тело запроса — читаемый поток, поэтому `readBody` собирает его через `for await`.',
+      file: {
+        path: 'server.mjs',
+        code: `
+import { createServer } from 'node:http';
+
+const json = (res, status, body) => {
+  res.writeHead(status, { 'content-type': 'application/json' });
+  res.end(JSON.stringify(body));
+};
+
+const readBody = async (req) => {
+  let raw = '';
+  for await (const chunk of req) raw += chunk;
+  return raw ? JSON.parse(raw) : {};
+};
+
+const server = createServer(async (req, res) => {
+  console.log(req.method, req.url);
+  try {
+    if (req.method === 'GET' && req.url === '/health') return json(res, 200, { ok: true });
+    if (req.method === 'POST' && req.url === '/users') {
+      const body = await readBody(req);
+      if (typeof body.name !== 'string' || body.name.trim() === '') {
+        return json(res, 422, { error: { code: 'invalid', fields: { name: 'обязательное поле' } } });
+      }
+      return json(res, 201, { id: 1, name: body.name });
+    }
+    json(res, 404, { error: { code: 'not_found' } });
+  } catch {
+    json(res, 400, { error: { code: 'bad_json' } });
+  }
+});
+
+server.listen(3000, () => console.log('Слушаю http://localhost:3000'));
+`,
+      },
+    },
+    {
+      title: 'Запусти',
+      text: 'Сервер занимает терминал: пока он работает, команды выполняй во **втором** окне терминала.',
+      commands: `
+node server.mjs
+`,
+      expected: 'Слушаю http://localhost:3000',
+      hints: [
+        '`EADDRINUSE` — порт 3000 занят другим процессом: останови его или поменяй порт в `listen` и в командах ниже.',
+        '`SyntaxError: Cannot use import statement` — файл назван `.js`, а не `.mjs`.',
+      ],
+    },
+    {
+      title: 'Запрос к /health',
+      text: 'Флаг `-i` показывает статус и заголовки ответа — то, что не видно во вкладке браузера.',
+      commands: `
+curl -i http://localhost:3000/health
+`,
+      check: {
+        type: 'output',
+        prompt: 'Вставь весь вывод `curl -i`:',
+        rules: [
+          { re: '^HTTP/[\\d.]+ 200', fail: 'Нет строки статуса `HTTP/1.1 200` — точно ли запущен `curl` с флагом `-i`?' },
+          { re: '^content-type: application/json', fail: 'Нет заголовка `content-type: application/json`.' },
+          { re: '\\{"ok":true\\}', fail: 'В теле нет `{"ok":true}`.' },
+        ],
+        reject: [{ re: 'Connection refused|Failed to connect', fail: 'Сервер не отвечает — он запущен в другом терминале?' }],
+        sample: `
+HTTP/1.1 200 OK
+content-type: application/json
+Date: Sun, 01 Nov 2026 09:00:13 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"ok":true}
+`,
+      },
+    },
+    {
+      title: 'Невалидное тело',
+      text: 'Отправь пользователя с пустым именем. Сервер должен ответить `422` и сказать, какое поле не прошло проверку.',
+      commands: `
+curl -i -X POST -H 'content-type: application/json' -d '{"name":""}' http://localhost:3000/users
+`,
+      check: {
+        type: 'output',
+        prompt: 'Вставь вывод:',
+        rules: [
+          { re: '^HTTP/[\\d.]+ 422', fail: 'Ожидался статус `422`.' },
+          { re: '"fields":\\{"name"', fail: 'В теле ответа нет `fields.name` — клиент не узнает, что исправить.' },
+        ],
+        sample: `
+HTTP/1.1 422 Unprocessable Entity
+content-type: application/json
+Date: Sun, 01 Nov 2026 09:00:13 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"error":{"code":"invalid","fields":{"name":"обязательное поле"}}}
+`,
+      },
+      hints: [
+        'В PowerShell одинарные кавычки внутри JSON ломаются: запусти команду в Git Bash или WSL, либо замени `-d` на `--data-raw "{\\"name\\":\\"\\"}"`.',
+        'Получил `400` — сервер не разобрал JSON: проверь кавычки в `-d`.',
+      ],
+    },
+    {
+      title: 'Проверь остальные ветки',
+      text: 'Попробуй корректное имя, сломанный JSON и несуществующий путь. В терминале сервера появляется строка на каждый запрос — это и есть простейший лог.',
+      commands: `
+curl -i -X POST -H 'content-type: application/json' -d '{"name":"Ада"}' http://localhost:3000/users
+curl -i -X POST -d '{oops' http://localhost:3000/users
+curl -i http://localhost:3000/nope
+`,
+      expected: `
+HTTP/1.1 201 Created … {"id":1,"name":"Ада"}
+HTTP/1.1 400 Bad Request … {"error":{"code":"bad_json"}}
+HTTP/1.1 404 Not Found … {"error":{"code":"not_found"}}
+`,
+      check: {
+        type: 'question',
+        question: 'Убери `return` перед `json(res, 200, …)` в ветке `/health` и перезапусти сервер. Что вернёт `curl -i /health`?',
+        options: [
+          {
+            text: '`200`, а сервер упадёт с `ERR_HTTP_HEADERS_SENT`',
+            correct: true,
+            explain: 'Код идёт дальше и доходит до `json(res, 404, …)`: заголовки уже отправлены, `writeHead` бросает исключение. `catch` вызывает `json` ещё раз — и это исключение уже никто не ловит, асинхронный обработчик отклоняется, процесс падает. Ровно та ошибка «ответили дважды» из раздела про middleware.',
+          },
+          { text: '`404` — сработает последняя строка', explain: 'Первый ответ уже ушёл клиенту, второй отправить нельзя.' },
+          { text: 'Запрос повиснет до тайм-аута', explain: 'Висит, когда ответа нет вовсе; здесь ответов два.' },
+        ],
+      },
+    },
+  ],
+  cleanup: `
+# в терминале сервера: Ctrl+C
+rm server.mjs
+`,
 });

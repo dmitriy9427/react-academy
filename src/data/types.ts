@@ -101,11 +101,63 @@ export interface EventLoopDef {
   steps: EventLoopStep[];
 }
 
-export type ContentDef = ExerciseDef | PredictDef | QuizDef | PlaygroundDef | EventLoopDef;
-export type TaskDef = ExerciseDef | PredictDef | QuizDef;
+/** Правило проверки вывода: регулярка (флаги `im`) и что сказать, если правило не выполнено. */
+export interface LabRule {
+  re: string;
+  fail: string;
+}
+
+/** Проверка шага лабы: вставленный вывод команды или вопрос по результату. */
+export type LabCheck =
+  | {
+      type: 'output';
+      /** Что вставить, например «Вывод `docker images`». */
+      prompt: string;
+      /** Всё должно найтись в выводе. */
+      rules: LabRule[];
+      /** Ничего не должно найтись (ошибки, предупреждения). */
+      reject?: LabRule[];
+      /** Настоящий вывод, на котором правила проверены автотестом контента; показывается после успеха. */
+      sample: string;
+    }
+  | { type: 'question'; question: string; options: QuizOption[] };
+
+/** Шаг лабы: что сделать, какие команды выполнить, как проверить. */
+export interface LabStep {
+  title: string;
+  /** Пояснение; поддерживает `код` и **жирный**. */
+  text: string;
+  /** Файл, который нужно создать до команд. */
+  file?: { path: string; code: string };
+  /** Команды терминала, по одной на строку; строки с `#` — комментарии. */
+  commands?: string;
+  /** Как выглядит успешный результат, если шаг без проверки вывода. */
+  expected?: string;
+  check?: LabCheck;
+  /** Что делать, если не получилось. */
+  hints?: string[];
+}
+
+/** 🧪 Лаба — пошаговая практика в своём терминале (CLI, Docker, Git, CI), то, что не запускается в браузере. */
+export interface LabDef {
+  type: 'lab';
+  id: string;
+  title: string;
+  level?: Level;
+  /** Что получится в конце. */
+  goal: string;
+  /** Что должно быть установлено: «Node.js 20+», «Docker». */
+  requires?: string[];
+  steps: LabStep[];
+  /** Команды уборки после лабы. */
+  cleanup?: string;
+}
+
+export type ContentDef = ExerciseDef | PredictDef | QuizDef | PlaygroundDef | EventLoopDef | LabDef;
+export type TaskDef = ExerciseDef | PredictDef | QuizDef | LabDef;
 
 export const isTask = (def: ContentDef): def is TaskDef =>
-  def.type === 'exercise' || def.type === 'predict' || def.type === 'quiz';
+  def.type === 'exercise' || def.type === 'predict' || def.type === 'quiz' || def.type === 'lab';
 
 /** Хелперы для объявления задач с проверкой типов. */
 export const exercise = (def: Omit<ExerciseDef, 'type'>): ExerciseDef => ({ type: 'exercise', ...def });
@@ -113,6 +165,7 @@ export const predict = (def: Omit<PredictDef, 'type'>): PredictDef => ({ type: '
 export const quiz = (def: Omit<QuizDef, 'type'>): QuizDef => ({ type: 'quiz', ...def });
 export const playground = (def: Omit<PlaygroundDef, 'type'>): PlaygroundDef => ({ type: 'playground', ...def });
 export const eventLoop = (def: Omit<EventLoopDef, 'type'>): EventLoopDef => ({ type: 'eventloop', ...def });
+export const lab = (def: Omit<LabDef, 'type'>): LabDef => ({ type: 'lab', ...def });
 
 export const LEVEL_LABEL: Record<Level, string> = {
   J: 'Junior',

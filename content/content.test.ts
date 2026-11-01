@@ -1,11 +1,13 @@
 // Проверка контента: каждое эталонное решение проходит тесты, заготовка — нет,
-// а ожидаемый вывод в задачах «предскажи вывод» совпадает с реальным.
+// ожидаемый вывод в задачах «предскажи вывод» совпадает с реальным, а правила лаб принимают эталонный вывод.
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { runCode, runTests } from '../src/engine/harness';
+import { checkLabOutput } from '../src/engine/lab';
 import { transpile } from '../src/engine/transpile';
 import { typecheck } from '../src/engine/typecheck';
+import { ALL_MODULES } from '../src/data/curriculum';
 import type { ContentDef, ExerciseDef, LessonFrontmatter } from '../src/data/types';
 
 const loadLib = async (name: string) => readFileSync(new URL(`../node_modules/typescript-api/lib/${name}`, import.meta.url), 'utf8');
@@ -18,7 +20,7 @@ function check(def: ExerciseDef, code: string) {
 }
 
 /** Модули, где у каждой задачи обязателен разбор. Список растёт по мере того, как разборы пишутся для старых модулей. */
-const WALKTHROUGH_REQUIRED = /^\.\/(09|1[0-6])-/;
+const WALKTHROUGH_REQUIRED = /^\.\/(09|1[0-6]|29|44|45)-/;
 
 const files = import.meta.glob<Record<string, ContentDef>>('./*/*.ex.ts', { eager: true });
 const lessons = import.meta.glob<string>('./*/*.mdx', { query: '?raw', import: 'default', eager: true });
@@ -66,6 +68,28 @@ for (const [path, defs] of Object.entries(files)) {
         });
       }
 
+      if (def.type === 'lab') {
+        it(`${name}: лаба — шаги заполнены, есть проверка`, () => {
+          expect(def.steps.length).toBeGreaterThanOrEqual(2);
+          for (const step of def.steps) expect(step.title && step.text).toBeTruthy();
+          expect(def.steps.some((s) => s.check)).toBe(true);
+        });
+        def.steps.forEach((step, i) => {
+          const check = step.check;
+          if (check?.type === 'output') {
+            it(`${name}: шаг ${i + 1} — эталонный вывод проходит правила`, () => {
+              expect(check.rules.length).toBeGreaterThan(0);
+              expect(checkLabOutput(check, check.sample)).toEqual([]);
+            });
+          }
+          if (check?.type === 'question') {
+            it(`${name}: шаг ${i + 1} — один правильный ответ`, () => {
+              expect(check.options.filter((o) => o.correct)).toHaveLength(1);
+            });
+          }
+        });
+      }
+
       if (def.type === 'playground' && def.env !== 'react') {
         it(`${name}: песочница выполняется без ошибок`, async () => {
           const res = await runCode(def.lang === 'ts' ? transpile(def.code, { modules: false }) : def.code);
@@ -77,6 +101,12 @@ for (const [path, defs] of Object.entries(files)) {
 }
 
 describe('уроки', () => {
+  it('каждая папка контента — модуль из curriculum (иначе уроки не видны в приложении)', () => {
+    const slugs = new Set(ALL_MODULES.map((m) => m.slug));
+    const folders = [...new Set(Object.keys(lessons).map((p) => p.split('/')[1]))];
+    expect(folders.filter((f) => !slugs.has(f))).toEqual([]);
+  });
+
   for (const [path, source] of Object.entries(lessons)) {
     it(`${path}: frontmatter заполнен`, () => {
       const fm = frontmatters[path];
