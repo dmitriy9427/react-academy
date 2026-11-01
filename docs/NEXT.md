@@ -4,17 +4,19 @@
 
 ## Задача
 
-Модуль **47 Frontend System Design**. Плана модуля ещё нет: создать `docs/modules/47-frontend-system-design.md` по образцу
-[modules/46-frontend-architecture.md](modules/46-frontend-architecture.md) (план каждого урока), программа —
-`grep -n "^## 47\." docs/CURRICULUM.md` и несколько строк после. Папка уроков — `content/47-system-design/`. Начать с урока 01.
+Модуль **47 Frontend System Design**, урок **06-store-board-dashboard** (последний; план — [modules/47-frontend-system-design.md](modules/47-frontend-system-design.md)).
+Папка — `content/47-system-design/`. Уроки 01–05 готовы. После урока: коммит модуля (npm test, typecheck, `npx vite build`) и
+строка «модуль 47 готов: проверить и добавить в WALKTHROUGH_REQUIRED» в OPUS-TASKS.md.
 
 ## Прочитать
 
-1. [TEMPLATE.md](TEMPLATE.md); 2. раздел 47 в CURRICULUM.md; 3. образец стиля — `content/46-architecture/05-adr-fitness.ex.ts` и `.mdx`.
+1. План модуля 47; 2. образец стиля — `content/47-system-design/05-media-uploads.ex.ts` и `.mdx` (таймеры и промисы подставные:
+`fakeTimers`, отложенный `fetch`, `flush = () => new Promise(r => setTimeout(r, 0))`); 3. [TEMPLATE.md](TEMPLATE.md) — при необходимости.
 
 ## Состояние
 
-Модуль 46 закоммичен (без CLAUDE.md — правки пользователя). Рабочее дерево: только CLAUDE.md изменён.
+Рабочее дерево: новые файлы `content/47-system-design/01–05`, `docs/modules/47-…`, правки docs; CLAUDE.md изменён пользователем.
+Ссылки `/learn/…` в MDX проверять: `ls content/<модуль>/` (имена уроков не всегда совпадают с ожидаемыми).
 
 ## Проверка
 

@@ -62,7 +62,7 @@
 
 ### Части IX–X — Архитектура и карьера (много теории, квизы, задачи-модели)
 - [x] **46 Архитектура фронтенда:** готов (уроки 01–05), закоммичен.
-- [ ] **47 Frontend System Design**
+- [x] **47 Frontend System Design:** готов (уроки 01–06), закоммичен.
 - [ ] **48 Браузерные API и платформа**
 - [ ] **49 За пределами веба**
 - [ ] **50–53 Карьера:** матрица уровней, навыки сеньора, собеседования, как учиться дальше.
@@ -82,6 +82,9 @@
 
 ## Сделано
 
+- 2026-11-01 · 47/06 store-board-dashboard ✅ — модуль 47 готов и закоммичен. cartTotal (J), positionFor (M), 🔧 createNotifier + 🔧 hitTest (S) + 2 квиза. npm test (1985), typecheck, vite build, MDX зелёные. Строка про WALKTHROUGH_REQUIRED добавлена в OPUS-TASKS. Визуализации не использовались.
+- 2026-11-01 · 47/03 chat-realtime ✅, 47/04 collab-editing ✅, 47/05 media-uploads ✅ (три урока за сессию). activeTypers (J), mergeMessages (M), 🔧 createChat (S); applyOp (J), 🔧 transform + 🔧 LWW-карта (S); preloadIndexes (J), pickLevel (M), 🔧 createUploader (S) + 6 квизов. Тесты модуля (82), typecheck, MDX зелёные. Визуализации не использовались. Модуль 47 не закоммичен: остался 06.
+- 2026-11-01 · 47/01 framework-feed ✅, 47/02 autocomplete ✅ (два урока за сессию; план модуля 47 создан). visibleRange (J), 🔧 createFeed (S), debounce (M), 🔧 createSearch (S) + 4 квиза. Тесты модуля (28), typecheck, MDX зелёные. Визуализации не использовались. Модуль 47 не закоммичен: осталось 03–05.
 - 2026-11-01 · 46/05 adr-fitness ✅ — модуль 46 готов и закоммичен. Задачи: checkBudget (J), parseAdr/validateAdr (M), 🔧 findCycles (Тарьян) + checkBans (S) + 2 квиза. Тесты модуля (86), typecheck, MDX, vite build зелёные. Строка про WALKTHROUGH_REQUIRED добавлена в OPUS-TASKS. Визуализации не использовались.
 - 2026-11-01 · 46/02 api-layer ✅, 46/03 errors-states ✅, 46/04 micro-frontends-bff ✅ (три урока за сессию). Тесты модуля (68), typecheck, MDX зелёные. Визуализации не использовались. Модуль 46 не закоммичен: остался 05.
 - 2026-11-01 · 46/01 project-structure ✅ (план модуля 46 создан; parsePath J, checkImport M, 🔧 lintImports S + 2 квиза). Тесты (18), typecheck, MDX зелёные. Модуль 46 не закоммичен: осталось 02–05.
