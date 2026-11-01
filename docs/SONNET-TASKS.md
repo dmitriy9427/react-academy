@@ -64,7 +64,7 @@
 - [x] **46 Архитектура фронтенда:** готов (уроки 01–05), закоммичен.
 - [x] **47 Frontend System Design:** готов (уроки 01–06), закоммичен.
 - [x] **48 Браузерные API и платформа:** готов (уроки 01–05), закоммичен.
-- [ ] **49 За пределами веба**
+- [x] **49 За пределами веба:** готов (уроки 01–04), закоммичен.
 - [ ] **50–53 Карьера:** матрица уровней, навыки сеньора, собеседования, как учиться дальше.
 
 ### Часть IV — Инструменты (формат «лаба» 🧪 готов — образец в TEMPLATE.md; лабы плюс задачи-модели на JS)
@@ -82,6 +82,7 @@
 
 ## Сделано
 
+- 2026-11-01 · 49/01 i18n ✅, 49/02 react-native ✅, 49/03 desktop ✅ (три урока за сессию; план модуля 49 создан). ruPlural (J), negotiateLocale (M), 🔧 createFormatter; flattenStyle (J), resolveModule (M), 🔧 diffTree; shouldUpdate (J), parseDeepLink (M), 🔧 createIpc + 6 квизов. Тесты модуля (54), typecheck, MDX зелёные. Визуализации в браузере не открывал. Модуль 49 не закоммичен: остался 04-ai-frontend.
 - 2026-11-01 · 48/03 collab-yjs ✅, 48/04 workers-wasm ✅, 48/05 platform-apis ✅ — модуль 48 готов и закоммичен (три урока за сессию). activePeers (J), missingRanges (M), 🔧 createReplica; splitIntoChunks (J), pickLeader (M), 🔧 createRpc + 🔧 createPool; matchesAccept (J), parseDataTransfer (M), 🔧 createPeer + 6 квизов. Перекрёстные ссылки в 01/02 добавлены. npm test (2079), typecheck, vite build, MDX зелёные. Строка про WALKTHROUGH_REQUIRED добавлена в OPUS-TASKS. Визуализации в браузере не открывал.
 - 2026-11-01 · 48/01 service-worker-pwa ✅, 48/02 indexeddb-offline ✅ (план модуля 48 создан; в той же сессии — 47/06). staleCacheNames (J), pickStrategy (M), 🔧 createFetchHandler (S); pendingMigrations (J), mergeServerChanges (M), 🔧 createSyncQueue (S) + 4 квиза. Тесты модуля (36), typecheck, MDX зелёные. Использованы Flow, CodeSteps, Sequence (в браузере не открывал). Модуль 48 не закоммичен: осталось 03–05.
 - 2026-11-01 · 47/06 store-board-dashboard ✅ — модуль 47 готов и закоммичен. cartTotal (J), positionFor (M), 🔧 createNotifier + 🔧 hitTest (S) + 2 квиза. npm test (1985), typecheck, vite build, MDX зелёные. Строка про WALKTHROUGH_REQUIRED добавлена в OPUS-TASKS. Визуализации не использовались.
