@@ -10,6 +10,7 @@
 
 - Модуль 44 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–04, все задачи с `walkthrough`).
 - Модуль 45 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–04, все exercise с `walkthrough`).
+- Модуль 29 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–05, все exercise с `walkthrough`).
 
 ## Очередь
 
