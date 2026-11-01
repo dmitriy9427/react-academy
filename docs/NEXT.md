@@ -4,24 +4,27 @@
 
 ## Задача
 
-Модуль **47 Frontend System Design**, урок **06-store-board-dashboard** (последний; план — [modules/47-frontend-system-design.md](modules/47-frontend-system-design.md)).
-Папка — `content/47-system-design/`. Уроки 01–05 готовы. После урока: коммит модуля (npm test, typecheck, `npx vite build`) и
-строка «модуль 47 готов: проверить и добавить в WALKTHROUGH_REQUIRED» в OPUS-TASKS.md.
+Модуль **49 За пределами веба**. Плана модуля ещё нет — создать `docs/modules/49-beyond-web.md` по образцу
+[modules/48-platform.md](modules/48-platform.md) (таблица/разделы по каждому уроку), затем писать уроки в `content/49-beyond-web/`.
+Программа: `grep -n "^## 49\." docs/CURRICULUM.md` (строка 641, читать ~5 строк): интернационализация (ICU, плюрализация,
+RTL, `Intl`), React Native/Expo, десктоп (Electron vs Tauri), AI во фронтенде (стриминг ответов LLM, генеративный UI).
+Предлагаемые уроки: 01-i18n, 02-react-native, 03-desktop, 04-ai-frontend.
+Задачи — модели на JS: разбор ICU-плюрализации (`plural`/`select`), форматирование, разбор SSE/NDJSON-потока токенов, мини-IPC и т.п.
 
 ## Прочитать
 
-1. План модуля 47; 2. образец стиля — `content/47-system-design/05-media-uploads.ex.ts` и `.mdx` (таймеры и промисы подставные:
-`fakeTimers`, отложенный `fetch`, `flush = () => new Promise(r => setTimeout(r, 0))`); 3. [TEMPLATE.md](TEMPLATE.md) — при необходимости.
+1. [TEMPLATE.md](TEMPLATE.md) при необходимости; 2. образец стиля — `content/48-platform/04-workers-wasm.ex.ts` и `.mdx`
+(подставные порты/хранилища, `Sequence`, `CodeSteps`, `Flow`).
 
 ## Состояние
 
-Рабочее дерево: новые файлы `content/47-system-design/01–05`, `docs/modules/47-…`, правки docs; CLAUDE.md изменён пользователем.
-Ссылки `/learn/…` в MDX проверять: `ls content/<модуль>/` (имена уроков не всегда совпадают с ожидаемыми).
+Модуль 48 закоммичен. CLAUDE.md изменён пользователем (не трогать). Ссылки `/learn/…` в MDX проверять по реальным именам папок:
+`ls content/` (например `29-nodejs`, `47-system-design`); на несуществующие уроки (22–28) не ссылаться.
 
 ## Проверка
 
 ```bash
-npx vitest run content -t "47-system-design" --reporter=dot 2>&1 | tail -5
+npx vitest run content -t "49-beyond-web" --reporter=dot 2>&1 | tail -5
 npm run typecheck 2>&1 | tail -5
 ```
 

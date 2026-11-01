@@ -63,7 +63,7 @@
 ### Части IX–X — Архитектура и карьера (много теории, квизы, задачи-модели)
 - [x] **46 Архитектура фронтенда:** готов (уроки 01–05), закоммичен.
 - [x] **47 Frontend System Design:** готов (уроки 01–06), закоммичен.
-- [ ] **48 Браузерные API и платформа**
+- [x] **48 Браузерные API и платформа:** готов (уроки 01–05), закоммичен.
 - [ ] **49 За пределами веба**
 - [ ] **50–53 Карьера:** матрица уровней, навыки сеньора, собеседования, как учиться дальше.
 
@@ -82,6 +82,8 @@
 
 ## Сделано
 
+- 2026-11-01 · 48/03 collab-yjs ✅, 48/04 workers-wasm ✅, 48/05 platform-apis ✅ — модуль 48 готов и закоммичен (три урока за сессию). activePeers (J), missingRanges (M), 🔧 createReplica; splitIntoChunks (J), pickLeader (M), 🔧 createRpc + 🔧 createPool; matchesAccept (J), parseDataTransfer (M), 🔧 createPeer + 6 квизов. Перекрёстные ссылки в 01/02 добавлены. npm test (2079), typecheck, vite build, MDX зелёные. Строка про WALKTHROUGH_REQUIRED добавлена в OPUS-TASKS. Визуализации в браузере не открывал.
+- 2026-11-01 · 48/01 service-worker-pwa ✅, 48/02 indexeddb-offline ✅ (план модуля 48 создан; в той же сессии — 47/06). staleCacheNames (J), pickStrategy (M), 🔧 createFetchHandler (S); pendingMigrations (J), mergeServerChanges (M), 🔧 createSyncQueue (S) + 4 квиза. Тесты модуля (36), typecheck, MDX зелёные. Использованы Flow, CodeSteps, Sequence (в браузере не открывал). Модуль 48 не закоммичен: осталось 03–05.
 - 2026-11-01 · 47/06 store-board-dashboard ✅ — модуль 47 готов и закоммичен. cartTotal (J), positionFor (M), 🔧 createNotifier + 🔧 hitTest (S) + 2 квиза. npm test (1985), typecheck, vite build, MDX зелёные. Строка про WALKTHROUGH_REQUIRED добавлена в OPUS-TASKS. Визуализации не использовались.
 - 2026-11-01 · 47/03 chat-realtime ✅, 47/04 collab-editing ✅, 47/05 media-uploads ✅ (три урока за сессию). activeTypers (J), mergeMessages (M), 🔧 createChat (S); applyOp (J), 🔧 transform + 🔧 LWW-карта (S); preloadIndexes (J), pickLevel (M), 🔧 createUploader (S) + 6 квизов. Тесты модуля (82), typecheck, MDX зелёные. Визуализации не использовались. Модуль 47 не закоммичен: остался 06.
 - 2026-11-01 · 47/01 framework-feed ✅, 47/02 autocomplete ✅ (два урока за сессию; план модуля 47 создан). visibleRange (J), 🔧 createFeed (S), debounce (M), 🔧 createSearch (S) + 4 квиза. Тесты модуля (28), typecheck, MDX зелёные. Визуализации не использовались. Модуль 47 не закоммичен: осталось 03–05.
