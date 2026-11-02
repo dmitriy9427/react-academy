@@ -68,12 +68,32 @@
 - [x] **50–53 Карьера:** готов (уроки 01–06), закоммичен.
 
 ### Часть VI — Анимации (план — [modules/33-animation-basics.md](modules/33-animation-basics.md); 01, 04, 06 — Opus)
-- [ ] **33/02 performance**, **33/03 waapi**, **33/05 view-transitions-scroll** — по плану модуля. Визуализации:
+- [x] **33 Основы анимации:** готов (уроки 01–06), закоммичен.
+
+### Часть VIII — Computer Science (чистый JS, инфраструктура не нужна)
+- [x] **44 Алгоритмы и структуры данных — прикладные:** готов, закоммичен (8a66217).
+- [x] **45 Проектирование кода:** готов (уроки 01–04), коммит модуля сделан.
+
+### Часть V — Бэкенд для фронтендера (задачи-модели на JS)
+- [x] **29 Node.js:** готов (уроки 01–05), закоммичен.
+- [x] **30 API:** готов (уроки 01–05), закоммичен.
+- [x] **31 Базы данных:** готов (уроки 01–05), закоммичен.
+- [x] **32 Аутентификация и безопасность:** готов (уроки 01–05), закоммичен.
+
+### Части IX–X — Архитектура и карьера (много теории, квизы, задачи-модели)
+- [x] **46 Архитектура фронтенда:** готов (уроки 01–05), закоммичен.
+- [x] **47 Frontend System Design:** готов (уроки 01–06), закоммичен.
+- [x] **48 Браузерные API и платформа:** готов (уроки 01–05), закоммичен.
+- [x] **49 За пределами веба:** готов (уроки 01–04), закоммичен.
+- [x] **50–53 Карьера:** готов (уроки 01–06), закоммичен.
+
+### Часть VI — Анимации (план — [modules/33-animation-basics.md](modules/33-animation-basics.md); 01, 04, 06 — Opus)
+- [ ] **33/05 view-transitions-scroll** (33/02, 33/03 готовы) — по плану модуля. Визуализации:
       `EasingCurve` (уже подключена), `FlipViz` (готова, 04-flip — на него ссылаться из 05: View Transitions —
       «нативный FLIP»), `RenderPipeline`, `ThrashingViz`, `LongTaskViz`, `Flow`, `CodeSteps`, `Playground`
       (`env: 'react'` — настоящий браузер: WAAPI, View Transitions, scroll-driven доступны). Образец стиля — 33/01.
       Уроки Opus (01, 04, 06) готовы, `SpringViz` подключена (06 — на него ссылаться из 02 про rAF и delta-time). Когда
-      готовы 02, 03, 05 — модуль закрывает Sonnet: статус в плане, строка «Модуль 33 готов: проверить» в «Запросах от
+      готов 05 — модуль закрывает Sonnet: статус в плане, строка «Модуль 33 готов: проверить» в «Запросах от
       Sonnet», коммит модуля (`content/33-animation-basics/`, `docs/modules/33-animation-basics.md`).
 
 ### Часть VII — Математика для графики (план — [modules/37-math.md](modules/37-math.md); 01, 05, 07 — Opus)
@@ -99,6 +119,9 @@
 
 ## Сделано
 
+- 2026-11-02 · 33/05 view-transitions-scroll ✅ — модуль 33 готов и закоммичен. pairTransitions (J), viewProgress (M), 🔧 createViewTransitions (S) + 2 квиза + песочница. npm test (2511), typecheck, vite build, MDX зелёные. Песочницу в браузере не открывал. Строка про WALKTHROUGH_REQUIRED добавлена в OPUS-TASKS.
+- 2026-11-02 · 33/03 waapi ✅ — phaseAt (J), reverseFrom (M), 🔧 timingAt (S) + 2 квиза + песочница. Тесты (20), typecheck, MDX зелёные. Песочницу в браузере не открывал. Модуль 33 не закоммичен: осталось 05.
+- 2026-11-02 · 33/02 performance ✅ — costOf (J), frameBudget (M), batchReadsWrites (M), 🔧 createRafLoop (S) + 2 квиза + песочница. Тесты, typecheck, MDX зелёные. Визуализации: RenderPipeline, LongTaskViz, ThrashingViz (в браузере не открывал). Модуль 33 не закоммичен: осталось 03, 05.
 - 2026-11-02 · 50/06 53-learning/01-learn-further ✅ — модуль 50 готов. parseGithubUrl (J), pickIssues (M), 🔧 createCodeMap (S) + 2 квиза. Тесты (18), typecheck, MDX зелёные. Визуализации: Flow, CodeSteps (в браузере не открывал). Строка про WALKTHROUGH_REQUIRED добавлена в OPUS-TASKS.
 - 2026-11-02 · 50/05 52-interviews/01-interviews ✅ — rubricScore (J), searchQuestions (M), 🔧 createPrepTracker (S) + 2 квиза. MDX компилируется; тесты (18), typecheck и MDX зелёные; заготовка раньше зависала — цикл в тесте ограничен. Визуализации в браузере не открывал. Модуль 50 не закоммичен: осталось 06.
 - 2026-11-01 · 50/04 51-senior-skills/03-mentoring-incidents ✅ — incidentTimes (J), buildTimeline (M), 🔧 createActionTracker (S) + 2 квиза. Тесты (72), typecheck, MDX зелёные. Визуализации в браузере не открывал. Модуль 50 не закоммичен: осталось 05–06.
