@@ -4,26 +4,27 @@
 
 ## Задача
 
-Модуль **37-math**, уроки **02 trig-polar**, **03 interpolation**, **04 matrices**, **06 rotations**, **08 intersections-noise**
-(01, 05, 07 готовы — Opus). План — [modules/37-math.md](modules/37-math.md); образец стиля — готовый
-`content/37-math/01-*.{mdx,ex.ts}`. Одна сессия — один урок (по умолчанию 02). Визуализации: `VectorViz`,
-`UnitCircle`, `MatrixViz`, `SpacesViz`, `CurveViz`, `EasingCurve`, `Flow`, `CodeSteps`, `Playground` (`env: 'react'`).
-
-Когда готовы все пять — модуль 37 готов: статус в плане, строка «Модуль 37 готов: проверить» в «Запросах от Sonnet»
-(OPUS-TASKS.md), коммит модуля (`content/37-math/`, `docs/modules/37-math.md`).
+Часть IV, модуль **22 Сборщики** (мини-бандлер: граф модулей, резолв, tree shaking — задачи-модели на JS).
+Плана модуля ещё нет: создать `docs/modules/22-bundlers.md` по образцу [modules/16-design-system.md](modules/16-design-system.md) —
+план разделов и таблица задач для **каждого** урока. Программа — `grep -n "^## 22\." docs/CURRICULUM.md` (с строки ~302),
+читать только этот раздел. Формат «лаба» 🧪 — образец в [TEMPLATE.md](TEMPLATE.md) (строки 62–115); не больше одной-двух на урок.
+Папка `content/22-bundlers/` должна совпасть со slug в `src/data/curriculum.ts` (проверить `grep -n "22" src/data/curriculum.ts`).
+Одна сессия — один урок; новый модуль — сначала план.
 
 ## Состояние
 
-Модуль 33 (анимации) готов и закоммичен. **Не закоммичено намеренно:** `content/37-math/`, `docs/modules/37-math.md`.
-Ссылки `/learn/…` проверять по реальным именам: `ls content/<модуль>/`; на уроки 22–28 не ссылаться.
-После 37 в очереди часть IV (22–28).
+Модуль 37 (математика) готов и закоммичен; 33 тоже. Сверка: `git status` должен быть чистым.
+Ссылки `/learn/…` проверять по реальным именам: `ls content/<модуль>/`; на уроки 23–28 не ссылаться, пока их нет.
+После 22 в очереди 23–28.
 
 ## Проверка
 
 ```bash
-npx vitest run content -t "37-math" --reporter=dot 2>&1 | tail -5
+npx vitest run content -t "22-bundlers" --reporter=dot 2>&1 | tail -5
 npm run typecheck 2>&1 | tail -5
 ```
 
 MDX-компиляция: `@mdx-js/mdx` `compile` с `remark-gfm` и `remark-frontmatter` (скрипт `.mjs` в корне, затем удалить).
-Важно: новая папка модуля должна совпадать со slug в src/data/curriculum.ts, иначе её не видно в меню.
+
+Перед отметкой урока — пункты «Самодостаточность» и «Проверка новичок с нуля» (SONNET-TASKS.md): образец — `content/37-math/04-matrices.mdx`
+и `08-intersections-noise.mdx` (числа посчитаны целиком, таблицами).
