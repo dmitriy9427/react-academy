@@ -4,28 +4,30 @@
 
 ## Задача
 
-Модуль **49 За пределами веба**. Плана модуля ещё нет — создать `docs/modules/49-beyond-web.md` по образцу
-[modules/48-platform.md](modules/48-platform.md) (таблица/разделы по каждому уроку), затем писать уроки в `content/49-beyond-web/`.
-Программа: `grep -n "^## 49\." docs/CURRICULUM.md` (строка 641, читать ~5 строк): интернационализация (ICU, плюрализация,
-RTL, `Intl`), React Native/Expo, десктоп (Electron vs Tauri), AI во фронтенде (стриминг ответов LLM, генеративный UI).
-Предлагаемые уроки: 01-i18n, 02-react-native, 03-desktop, 04-ai-frontend.
-Задачи — модели на JS: разбор ICU-плюрализации (`plural`/`select`), форматирование, разбор SSE/NDJSON-потока токенов, мини-IPC и т.п.
+Модуль **33-animation-basics**, урок **02-performance** (затем 03-waapi и 05-view-transitions-scroll — по одному за
+сессию, если пользователь не просит больше). План — [modules/33-animation-basics.md](modules/33-animation-basics.md)
+(раздел «02-performance», строки ~23–32; про визуализации — строки ~60–75). Образец стиля — готовый
+`content/33-animation-basics/01-transitions-easing.{mdx,ex.ts}`; для 02 про rAF и delta-time ссылаться на
+`06-springs-a11y`. Визуализации: `RenderPipeline`, `ThrashingViz`, `LongTaskViz`, `FlipViz`, `EasingCurve`, `Flow`,
+`CodeSteps`, `Playground` (`env: 'react'`).
 
-## Прочитать
-
-1. [TEMPLATE.md](TEMPLATE.md) при необходимости; 2. образец стиля — `content/48-platform/04-workers-wasm.ex.ts` и `.mdx`
-(подставные порты/хранилища, `Sequence`, `CodeSteps`, `Flow`).
+Когда готовы 02, 03, 05 — модуль 33 закрывает Sonnet: статус в плане, строка «Модуль 33 готов: проверить» в «Запросах
+от Sonnet» (OPUS-TASKS.md), коммит модуля.
 
 ## Состояние
 
-Модуль 48 закоммичен. CLAUDE.md изменён пользователем (не трогать). Ссылки `/learn/…` в MDX проверять по реальным именам папок:
-`ls content/` (например `29-nodejs`, `47-system-design`); на несуществующие уроки (22–28) не ссылаться.
+Модуль 50 (карьера) готов и закоммичен вместе с инфраструктурой Opus (графика, анимации, математика). **Не
+закоммичено намеренно:** `content/33-animation-basics/`, `docs/modules/33-animation-basics.md`, `content/37-math/`,
+`docs/modules/37-math.md` — модули 33 и 37 не готовы. Ссылки `/learn/…` проверять по реальным именам:
+`ls content/<модуль>/`; на уроки 22–28 не ссылаться.
+Следующие в очереди после 33: модуль 37 (математика), затем часть IV (22–28).
 
 ## Проверка
 
 ```bash
-npx vitest run content -t "49-beyond-web" --reporter=dot 2>&1 | tail -5
+npx vitest run content -t "33-animation" --reporter=dot 2>&1 | tail -5
 npm run typecheck 2>&1 | tail -5
 ```
 
 MDX-компиляция: `@mdx-js/mdx` `compile` с `remark-gfm` и `remark-frontmatter` (скрипт `.mjs` в корне, затем удалить).
+Важно: новая папка модуля должна совпадать со slug в src/data/curriculum.ts, иначе её не видно в меню.

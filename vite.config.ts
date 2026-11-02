@@ -85,7 +85,16 @@ export default defineConfig({
   worker: { format: 'es' },
   // Предоптимизация в dev: иначе первая задача на типы или React перезагружает страницу
   optimizeDeps: {
-    include: ['sucrase', 'typescript-api', '@testing-library/react', '@testing-library/user-event', 'react-dom/client'],
+    include: [
+      'sucrase',
+      'typescript-api',
+      '@testing-library/react',
+      '@testing-library/user-event',
+      'react-dom/client',
+      'three',
+      '@react-three/fiber',
+      '@react-three/drei',
+    ],
   },
   build: {
     rollupOptions: {

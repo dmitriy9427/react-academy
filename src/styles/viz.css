@@ -201,6 +201,10 @@
 .seq-fail.seq-line {
   stroke-dasharray: 6 4;
 }
+/* петля самовызова — path; без этого fill из .seq-req/.seq-res заливает её */
+path.seq-line {
+  fill: none;
+}
 .seq-msg {
   animation: pop 0.3s ease;
 }

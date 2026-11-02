@@ -1,0 +1,416 @@
+/* ================= Математика для графики: VectorViz, UnitCircle, MatrixViz ================= */
+.mp-tone-a {
+  --tone: var(--accent);
+}
+.mp-tone-b {
+  --tone: var(--violet);
+}
+.mp-tone-c {
+  --tone: var(--ok);
+}
+.mp-tone-d {
+  --tone: var(--fail);
+}
+dt.mp-tone-a,
+dt.mp-tone-b,
+dt.mp-tone-c,
+dt.mp-tone-d,
+td.mp-tone-a,
+td.mp-tone-b,
+td.mp-tone-c {
+  color: var(--tone);
+}
+
+.mp-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.mp-tabs .btn,
+.mp-presets .btn {
+  padding: 3px 10px;
+  font-size: 0.8rem;
+}
+.mp-tabs .btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.mp-body {
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.mp-svg {
+  width: 100%;
+  touch-action: none;
+  user-select: none;
+  background: var(--bg-sunken);
+  border-radius: var(--radius-sm);
+}
+.mp-grid {
+  stroke: var(--border);
+  stroke-width: 0.6;
+}
+.mp-axis {
+  stroke: var(--border-strong);
+  stroke-width: 1.2;
+}
+.mp-tgrid {
+  stroke: var(--accent);
+  stroke-opacity: 0.25;
+  stroke-width: 0.8;
+}
+.mp-tick,
+.mp-hlabel,
+.mp-label {
+  fill: var(--text-3);
+  font: 11px var(--font-mono);
+}
+.mp-hlabel {
+  fill: var(--text-2);
+  font-weight: 600;
+}
+.mp-label {
+  fill: var(--tone, var(--text-2));
+  font-weight: 600;
+}
+.mp-vec {
+  stroke: var(--tone);
+  stroke-width: 2.5;
+}
+.mp-dashed {
+  stroke-dasharray: 5 4;
+  stroke-width: 1.5;
+  opacity: 0.7;
+}
+.mp-head {
+  fill: var(--tone);
+}
+.mp-handle {
+  fill: var(--bg-elev);
+  stroke: var(--tone, var(--accent));
+  stroke-width: 3;
+  cursor: grab;
+}
+.mp-handle:active {
+  cursor: grabbing;
+}
+.mp-handle:focus-visible {
+  outline: none;
+  stroke: var(--accent-2);
+  stroke-width: 5;
+}
+.mp-guide {
+  stroke: var(--text-3);
+  stroke-dasharray: 3 3;
+}
+.mp-arc {
+  fill: none;
+  stroke: var(--warn);
+  stroke-width: 2;
+}
+.mp-unit {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-dasharray: 2 3;
+}
+.mp-proj {
+  stroke: var(--tone);
+  stroke-dasharray: 3 3;
+}
+.mp-shadow {
+  stroke: var(--tone);
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+.mp-area {
+  stroke: none;
+}
+.mp-area-pos {
+  fill: var(--ok);
+  fill-opacity: 0.18;
+}
+.mp-area-neg {
+  fill: var(--fail);
+  fill-opacity: 0.18;
+}
+.mp-shape {
+  fill: var(--accent);
+  fill-opacity: 0.35;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.mp-shape.mp-area-neg {
+  fill: var(--fail);
+  stroke: var(--fail);
+  fill-opacity: 0.3;
+}
+.mp-ghost {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-dasharray: 4 3;
+}
+.mp-ghost-step {
+  stroke: var(--violet);
+}
+.mp-wave {
+  width: 100%;
+  background: var(--bg-sunken);
+  border-radius: var(--radius-sm);
+}
+.mp-curve {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 2;
+}
+.mp-dot {
+  fill: var(--tone);
+}
+
+.mp-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.mp-side > .btn-primary {
+  align-self: flex-start;
+}
+.mp-readout {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 0.85rem;
+}
+.mp-readout > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.mp-readout dt {
+  color: var(--text-2);
+}
+.mp-readout dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  text-align: right;
+}
+.mp-row {
+  display: grid;
+  grid-template-columns: 60px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.mp-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mp-light {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.mp-light-swatch {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--warn);
+  box-shadow: inset -6px -6px 12px rgb(0 0 0 / 0.25);
+}
+
+.mx-matrix {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+}
+.mx-name {
+  font-weight: 600;
+}
+.mx-matrix table {
+  border-collapse: collapse;
+  border-left: 2px solid var(--text-2);
+  border-right: 2px solid var(--text-2);
+}
+.mx-matrix td {
+  min-width: 46px;
+  padding: 2px 8px;
+  text-align: right;
+  font-size: 0.85rem;
+}
+.mx-dim {
+  color: var(--text-3);
+}
+.mx-steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.85rem;
+}
+.mx-steps li {
+  display: grid;
+  grid-template-columns: 110px 1fr 70px auto;
+  align-items: center;
+  gap: 6px;
+}
+.mx-steps li.mx-off {
+  opacity: 0.5;
+}
+.mx-steps label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.mx-val {
+  font-family: var(--font-mono);
+  text-align: right;
+}
+.mx-move .btn {
+  padding: 0 7px;
+}
+.mx-formula {
+  display: block;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-code);
+  font: 13px var(--font-mono);
+}
+
+@media (max-width: 640px) {
+  .mp-body {
+    grid-template-columns: 1fr;
+  }
+  .mp-svg {
+    max-width: 320px;
+    margin: 0 auto;
+  }
+  .mx-steps li {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ================= SpacesViz: пространства камеры ================= */
+.sp-chain {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.sp-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.sp-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.sp-panel {
+  max-width: 240px;
+}
+.sp-frustum {
+  fill: var(--violet);
+  fill-opacity: 0.08;
+  stroke: var(--violet);
+  stroke-width: 1.2;
+}
+.sp-depthline {
+  stroke: var(--violet);
+  stroke-opacity: 0.45;
+  stroke-width: 1;
+}
+.sp-ray-guide {
+  stroke: var(--text-3);
+  stroke-opacity: 0.5;
+  stroke-dasharray: 2 3;
+}
+.sp-pick {
+  fill: none;
+  stroke: var(--fail);
+  stroke-width: 1.6;
+}
+.sp-p {
+  fill: var(--warn);
+  stroke: var(--bg-elev);
+  stroke-width: 1;
+}
+.sp-cam {
+  fill: var(--ok);
+}
+.sp-screen {
+  max-width: none;
+}
+.sp-screenbar {
+  fill: var(--bg-elev);
+  stroke: var(--border-strong);
+}
+.sp-slider {
+  display: grid;
+  grid-template-columns: 110px 1fr 56px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.sp-readout dd {
+  white-space: nowrap;
+}
+.sp-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+
+@media (max-width: 640px) {
+  .sp-chain {
+    grid-template-columns: 1fr;
+  }
+  .sp-slider {
+    grid-template-columns: 90px 1fr 50px;
+  }
+  .sp-readout > div {
+    flex-wrap: wrap;
+  }
+}
+
+/* ================= CurveViz (37/07) ================= */
+.cv-thick {
+  stroke-width: 3;
+}
+.cv-hull {
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+  opacity: 0.8;
+}
+.cv-runner {
+  stroke: var(--bg-elev);
+  stroke-width: 2;
+}
+.cv-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.cv-play {
+  align-self: flex-start;
+}
+.cv-readout dd {
+  overflow-wrap: anywhere;
+}

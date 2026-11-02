@@ -11,13 +11,15 @@
 - [x] Модуль 44 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–04, все задачи с `walkthrough`).
 - [x] Модуль 45 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–04, все exercise с `walkthrough`).
 - [x] Модуль 29 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–05, все exercise с `walkthrough`).
-- [ ] Модуль 31 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–05, все exercise с `walkthrough`).
-- [ ] Модуль 46 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–05, все exercise с `walkthrough`).
-- [ ] Модуль 30 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–05, все exercise с `walkthrough`).
-- [ ] Модуль 32 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–05, все exercise с `walkthrough`).
-- [ ] Модуль 49 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–04, все exercise с `walkthrough`).
-- [ ] Модуль 47 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–06, все exercise с `walkthrough`).
-- [ ] Модуль 48 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–05, все exercise с `walkthrough`).
+- [x] Модуль 31 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–05, все exercise с `walkthrough`).
+- [x] Модуль 46 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–05, все exercise с `walkthrough`).
+- [x] Модуль 30 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–05, все exercise с `walkthrough`).
+- [x] Модуль 32 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–05, все exercise с `walkthrough`).
+- [x] Sequence: сообщение с `from === to` (самовызов) рисуется кривой зелёной фигурой вместо петли-стрелки; видно в 49/04 («проверки») и 49/03 (`dialog.showOpenDialog + fs.readFile`), также в 47/48. Нужна нормальная петля у линии актора.
+- [x] Модуль 49 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–04, все exercise с `walkthrough`).
+- [x] Модуль 47 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–06, все exercise с `walkthrough`).
+- [x] Модуль 48 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–05, все exercise с `walkthrough`).
+- [ ] Модуль 50 готов (папки 50-levels, 51-senior-skills, 52-interviews, 53-learning; 6 уроков): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`).
 
 ## Очередь
 
@@ -30,8 +32,19 @@
       После этого снять пометку в SONNET-TASKS.md.
 - [ ] **33–36 Анимации:** GSAP и Motion в рантайме превью (`src/preview/runtime.tsx`), визуализации кривых
       easing, таймлайна, FLIP, Canvas 2D/SVG. Модули писать самому или: инфраструктура + план → уроки Sonnet.
+      Модуль 33: план — [modules/33-animation-basics.md](modules/33-animation-basics.md); 01 ✅, 04 ✅, 06 ✅. Opus по 33
+      закончил; 02, 03, 05 — в очереди Sonnet. Затем 34 GSAP, 35 Motion
+      (библиотеки в рантайм превью), 36 Canvas/SVG.
 - [ ] **37–41 Математика, графика, WebGL, Three.js, R3F:** интерактивные визуализации векторов и матриц, среда с
       canvas/WebGL в iframe, three и @react-three/fiber в превью.
+      Сделано: `three`, `@react-three/fiber`, `@react-three/drei` в превью (ленивая загрузка, `src/engine/react-env.ts`);
+      визуализации `VectorViz`, `UnitCircle`, `MatrixViz`; план модуля 37 — [modules/37-math.md](modules/37-math.md);
+      37/01 ✅, 37/05 ✅ (`SpacesViz`), 37/07 ✅ (`CurveViz`). Opus по 37 закончил; 37/02, 03, 04, 06, 08 — в очереди Sonnet. Затем планы 38–41: 38 — растеризатор на
+      пиксельном буфере (задачи `js`, показ — canvas в `Playground`); 39 — WebGL: задачи на чистых функциях (буферы,
+      матрицы, разбор лога компиляции), живой WebGL — в `Playground` (в happy-dom WebGL нет: если нужны проверяемые
+      WebGL-задачи — среда с заглушкой `WebGL2RenderingContext` или проверка в браузере); 40 — Three.js: React-задачи
+      на математике, `BufferGeometry`, `Object3D`, `Raycaster` (работают без WebGL); 41 — R3F: сцены в `Playground`,
+      задачи — reconciler-модели на JS и логика `useFrame` с подставным временем.
 - [ ] **42 Шейдерная песочница** (своя, WebGL2 + GLSL: редактор, uniforms, ошибки компиляции с номерами строк) и
       курс шейдеров.
 - [ ] **43 Разработка игр** (игровой цикл, ввод, коллизии, ECS — на canvas-среде из 37–41).
@@ -39,6 +52,63 @@
 ## Сделано
 
 (дата, задача, где результат)
+
+- 2026-11-01 — 37/07 curves: модель `src/components/viz/math/curves.ts` (+ `curves.test.ts`: де Кастельжо = Бернштейн,
+  касательная, разбиение, Catmull-Rom Барри — Голдмана с alpha и выброс при α = 0, B-сплайн, таблица длин дуги),
+  визуализация `CurveViz.tsx` (CSS `cv-*` в `viz-math.css`, регистрация в `mdx-components.tsx`) — режимы «де Кастельжо
+  и разбиение», «сплайн через точки», «равномерное движение»; в браузере: B(0.35) совпадает с ручным расчётом, быстрые
+  стрелки без устаревшего state, NaN нет, на 375 px без переполнения. Урок `content/37-math/07-curves.{mdx,ex.ts}`:
+  deCasteljau M, splitBezier + flatten M, catmullRom M, 🔧 createPath S, 2 квиза, песочница pathRunner. `npm test` 2375,
+  typecheck, vite build — зелёные. Не закоммичено (модуль 37 не готов).
+
+- 2026-11-01 — 37/05 spaces-projection: модель `src/components/viz/math/spaces.ts` (+ `spaces.test.ts`: базис камеры,
+  world ↔ view, перспектива/орто, NDC z, шаг глубины, луч из пикселя), визуализация `SpacesViz.tsx` (CSS в
+  `viz-math.css`, регистрация в `mdx-components.tsx`) — режимы «цепочка пространств» и «глубина и точность»; в браузере:
+  числа по цепочке совпадают с ручным расчётом, за камерой — «w ≤ 0» и полигон в NDC скрыт, target на камере — подсказка
+  без NaN, на 375 px без переполнения; исправлен устаревший state при быстрых нажатиях стрелок. Урок
+  `content/37-math/05-spaces-projection.{mdx,ex.ts}`: lookAt M, perspective M, projectToScreen M, 🔧 screenToRay S,
+  2 квиза, песочница «каркас куба без WebGL». `npm test` 2343, typecheck, vite build — зелёные. Не закоммичено
+  (модуль 37 не готов).
+
+- 2026-11-01 — 33/06 springs-a11y: модель `src/components/viz/anim/spring.ts` (+ `spring.test.ts`: точное решение, явный и
+  полунеявный Эйлер, время покоя, `linear()`), визуализация `SpringViz.tsx` (CSS в `viz-anim.css`, регистрация в
+  `mdx-components.tsx`) — режимы «Параметры» и «Прерывание»; в браузере: явный Эйлер на 1/15 разносится, полунеявный нет,
+  WAAPI принимает сгенерированный `linear()`, без NaN при c = 0, на 375 px без переполнения. Урок
+  `content/33-animation-basics/06-springs-a11y.{mdx,ex.ts}`: motionPreference J, springStepEx M, settleTimeEx M,
+  springToLinearEx M, 🔧 createSpring S, 3 квиза, песочница useSpring + reduced motion. `npm test` 2313, typecheck, vite
+  build — зелёные. Не закоммичено (модуль 33 не готов).
+
+- 2026-11-01 — 33/04 flip: визуализация `FlipViz` (`src/components/viz/anim/FlipViz.tsx`, CSS в `src/styles/viz-anim.css`,
+  регистрация в `mdx-components.tsx`): список по шагам F/L/I/P с числами, авто-режим с прерыванием, добавление/удаление,
+  режим «Масштаб» с контр-масштабом; в браузере: Invert совпадает с First до пикселя, повторный клик посреди полёта — без
+  рывка, первый кадр карточки = старый размер, аватар с контр-масштабом 44×44, на 375 px без переполнения. Урок
+  `content/33-animation-basics/04-flip.{mdx,ex.ts}`: invertDelta J, flipPlan M, counterScale M, 🔧 createFlip S, 2 квиза,
+  песочница useFlip. `npm test` 2277, typecheck, vite build — зелёные. Не закоммичено (модуль 33 не готов).
+
+- 2026-11-01 — 37–41, инфраструктура и 37/01 vectors: `three@0.187`, `@react-three/fiber@9.8`, `@react-three/drei@10.7` в
+  зависимостях; в `src/engine/react-env.ts` — `LAZY_MODULES` и `loadLazyModules` (грузятся, только если код их
+  импортирует; в сборке — отдельные чанки, основной бандл и preview не выросли), тесты в `react-env.test.ts`; в браузере
+  R3F `<Canvas>` создаёт WebGL2-контекст в превью. Визуализации `src/components/viz/math/` (`Plane`, `VectorViz`,
+  `UnitCircle`, `MatrixViz`, `math2d.ts` + тест), CSS `src/styles/viz-math.css`; в браузере проверены режимы, клавиатура,
+  пресеты, отсутствие NaN. План `docs/modules/37-math.md` (8 уроков), урок `content/37-math/01-vectors.{mdx,ex.ts}`
+  (vec3 J, inFieldOfView M, reflect M, pointInTriangle M, 🔧 shadeTriangle S, 2 квиза, песочница со сферой по Ламберту).
+  37 добавлен в `WALKTHROUGH_REQUIRED`. `npm test` 2253, typecheck, vite build — зелёные. Не закоммичено (модуль не готов).
+
+- 2026-11-01 — 33/01 transitions-easing: план модуля 33 (`docs/modules/33-animation-basics.md`), урок
+  `content/33-animation-basics/01-transitions-easing.{mdx,ex.ts}` (tweenValue, steps, cubicBezier, keyframeAt,
+  🔧 createTweener, 2 квиза, песочница transition/keyframes/@starting-style). Новая визуализация `EasingCurve`
+  (`src/components/viz/anim/`, `src/styles/viz-anim.css`): ручки мышью и стрелками, пресеты, шкала времени, сравнение
+  с настоящим CSS-переходом; `bezier.ts` + тест; в браузере CSSTransition на 50% = 1.0874 = наш расчёт. 33 добавлен в
+  `WALKTHROUGH_REQUIRED`. `npm test` 2220, typecheck, vite build — зелёные. Не закоммичено (модуль не готов).
+
+- 2026-11-01 — проверка модулей 30, 31, 32, 46, 47, 48, 49: у всех 35 уроков введение по шаблону («О чём урок и зачем»,
+  «В этом уроке», «Нужно знать»), 1000–2600 слов, битых ссылок `/learn/…` нет; у всех 111 exercise есть разбор
+  (≥3 шагов), заготовки без решения, тесты поведенческие (выборочно читал 31/02, 30/04 types, 48/01–02). Возвращать
+  Sonnet нечего. `WALKTHROUGH_REQUIRED` → `/^\.\/(09|1[0-6]|29|3[0-2]|4[4-9])-/`.
+- 2026-11-01 — Sequence, самовызов: `fill` из `.seq-req/.seq-res` перекрывал `fill="none"` у петли (`path.seq-line
+  { fill: none }` в `src/styles/viz.css`); петля со скруглениями, самовызов по умолчанию `req`, у крайнего правого
+  актора подпись слева (`src/components/viz/Sequence.tsx`). Чинит 9 диаграмм курса (01/11, 01/12, 04/05, 19/05,
+  21/01, 21/04, 49/03, 49/04). `npm test` 2187, typecheck — зелёные.
 
 - 2026-11-01 — проверка модулей 29, 44, 45: выборочно проверены задачи (заготовки без решения, поведенческие тесты, разборы
   есть у всех exercise); `WALKTHROUGH_REQUIRED` в `content/content.test.ts` расширен на `29|44|45`, `vitest run content` — 1487 тестов зелёные.

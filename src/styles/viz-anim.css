@@ -1,0 +1,465 @@
+/* ================= Анимации: EasingCurve ================= */
+.ec-body {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.ec-svg {
+  touch-action: none;
+  user-select: none;
+}
+.ec-box {
+  fill: var(--bg-sunken);
+  stroke: var(--border-strong);
+}
+.ec-linear {
+  stroke: var(--text-3);
+  stroke-dasharray: 4 4;
+}
+.ec-axis,
+.ec-tick,
+.ec-hlabel {
+  fill: var(--text-3);
+  font: 11px var(--font-mono);
+}
+.ec-hlabel {
+  fill: var(--text-2);
+  font-weight: 600;
+}
+.ec-now {
+  stroke: var(--border-strong);
+}
+.ec-curve {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.ec-arm {
+  stroke: var(--text-3);
+  stroke-width: 1.5;
+}
+.ec-handle {
+  fill: var(--bg-elev);
+  stroke: var(--violet);
+  stroke-width: 3;
+  cursor: grab;
+}
+.ec-handle:active {
+  cursor: grabbing;
+}
+.ec-handle:focus-visible {
+  outline: none;
+  stroke: var(--accent-2);
+  stroke-width: 5;
+}
+.ec-dot {
+  fill: var(--accent);
+}
+.ec-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.ec-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ec-presets .btn {
+  padding: 3px 9px;
+  font: 12px var(--font-mono);
+}
+.ec-presets .btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.ec-code {
+  display: block;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-code);
+  font: 12px var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.ec-row {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.ec-row strong {
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+.ec-row strong.ec-over {
+  color: var(--warn);
+}
+.ec-side > .btn-primary {
+  align-self: flex-start;
+}
+.ec-lanes {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+}
+.ec-lane {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  align-items: center;
+  gap: 8px;
+  font: 12px var(--font-mono);
+  color: var(--text-2);
+}
+.ec-track {
+  position: relative;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--bg-sunken);
+  /* цель — правая граница внутренней зоны; за ней место для «перелёта» */
+  background-image: linear-gradient(var(--border-strong), var(--border-strong)), linear-gradient(var(--border-strong), var(--border-strong));
+  background-size: 1px 100%;
+  background-position: 10% 0, 90% 0;
+  background-repeat: no-repeat;
+  overflow: hidden;
+}
+.ec-run {
+  position: absolute;
+  top: 4px;
+  left: 10%;
+  width: 80%;
+  height: 16px;
+}
+.ec-ball {
+  position: absolute;
+  left: -8px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+.ec-ball.ec-linear {
+  background: var(--text-3);
+}
+.ec-ball.ec-eased {
+  background: var(--accent);
+}
+.ec-ball.ec-css {
+  background: var(--ok);
+}
+
+@media (max-width: 640px) {
+  .ec-body {
+    grid-template-columns: 1fr;
+  }
+  .ec-svg {
+    max-width: 300px;
+    margin: 0 auto;
+  }
+}
+
+/* ================= Анимации: FlipViz ================= */
+.fv-top,
+.fv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 12px;
+}
+.fv-tabs {
+  display: flex;
+  gap: 6px;
+}
+.fv-tabs .btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.fv-actions {
+  gap: 6px;
+}
+.fv-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.fv-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 56px);
+  gap: 10px;
+  /* 5 колонок: элементы идут в две строки и летят не только по горизонтали */
+  max-width: 344px;
+  min-height: 132px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+}
+.fv-item {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  color: #fff;
+  font: 600 16px var(--font-mono);
+  background: var(--c);
+}
+.fv-c0 { --c: var(--accent); }
+.fv-c1 { --c: var(--ok); }
+.fv-c2 { --c: var(--violet); }
+.fv-c3 { --c: var(--warn); }
+.fv-c4 { --c: var(--info); }
+.fv-c5 { --c: var(--fail); }
+.fv-item.fv-sample {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+.fv-leaving {
+  position: absolute;
+  pointer-events: none;
+}
+.fv-ghost {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--text-3);
+  border-radius: 10px;
+  color: var(--text-3);
+  font: 12px var(--font-mono);
+  pointer-events: none;
+}
+.fv-arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.viz .fv-arrows {
+  height: 100%;
+}
+.fv-arrow {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.fv-head {
+  fill: var(--text);
+}
+.fv-steps {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: start;
+  margin-top: 12px;
+}
+.fv-phases {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--text-3);
+}
+.fv-phases li {
+  padding: 3px 10px;
+  border-radius: 99px;
+}
+.fv-phases li.active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.fv-phases b {
+  font-family: var(--font-mono);
+}
+.fv-code {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-code);
+  font: 12px/1.5 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.fv-cardstage {
+  min-height: 250px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+}
+.fv-card {
+  width: 220px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--bg-elev);
+  box-shadow: var(--shadow);
+  transform-origin: 0 0;
+}
+.fv-card.open {
+  width: 100%;
+  height: 226px;
+}
+.fv-card-inner {
+  display: flex;
+  gap: 12px;
+  padding: 10px 12px;
+  transform-origin: 0 0;
+  font-size: 0.9rem;
+}
+.fv-card-inner p {
+  margin: 4px 0 0;
+  color: var(--text-2);
+}
+.fv-avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--violet), var(--accent));
+}
+@media (max-width: 640px) {
+  .fv-steps {
+    grid-template-columns: 1fr;
+  }
+  .fv-phases {
+    grid-auto-flow: column;
+  }
+}
+
+/* ================= Анимации: SpringViz ================= */
+.sv-body {
+  display: grid;
+  grid-template-columns: minmax(240px, 340px) 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.sv-box {
+  fill: var(--bg-sunken);
+  stroke: var(--border-strong);
+}
+.sv-target {
+  stroke: var(--ok);
+  stroke-dasharray: 4 4;
+}
+.sv-zero {
+  stroke: var(--border-strong);
+}
+.sv-settle,
+.sv-now {
+  stroke: var(--text-3);
+  stroke-dasharray: 2 3;
+}
+.sv-now {
+  stroke: var(--accent-2);
+  stroke-dasharray: none;
+}
+.sv-tick {
+  fill: var(--text-3);
+  font: 10px var(--font-mono);
+}
+.sv-exact {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.sv-sim,
+.sv-tween {
+  fill: none;
+  stroke: var(--violet);
+  stroke-width: 1.5;
+}
+.sv-tween {
+  stroke: var(--text-3);
+  stroke-width: 2.5;
+}
+.sv-simdot {
+  fill: var(--violet);
+}
+.sv-sim.sv-blown {
+  stroke: var(--fail);
+}
+.sv-simdot.sv-blown {
+  fill: var(--fail);
+}
+.sv-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.sv-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sv-presets .btn {
+  padding: 3px 9px;
+  font-size: 12px;
+}
+.sv-presets .btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.sv-row {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.sv-row b,
+.sv-stats b,
+.spring-viz .viz-note b {
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+.sv-row input {
+  min-width: 0;
+}
+.sv-stats {
+  display: grid;
+  gap: 2px;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.sv-row2,
+.sv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.sv-actions {
+  margin: 12px 0 4px;
+}
+.sv-actions .ec-code {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.sv-hint {
+  font-size: 0.85rem;
+  color: var(--text-3);
+}
+.sv-hist {
+  max-width: 420px;
+  margin-top: 12px;
+}
+@media (max-width: 640px) {
+  .sv-body {
+    grid-template-columns: 1fr;
+  }
+  .sv-row {
+    grid-template-columns: 110px 1fr;
+  }
+}

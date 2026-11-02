@@ -15,7 +15,7 @@
    `content/content.test.ts`, `vite.config.ts`. Не писать новые визуализации.
 4. Нужна новая визуализация, новая среда выполнения (Node, WebGL, терминал) или правка движка → **не делать**:
    записать запрос в раздел «Запросы от Sonnet» в [OPUS-TASKS.md](OPUS-TASKS.md) (урок, что показать, зачем) и
-   обойтись тем, что есть: `Flow`, `CodeSteps`, `Sequence`, `MemoryGraph`, `Playground` (в том числе `env: 'react'`),
+   обойтись тем, что есть: `Flow`, `CodeSteps`, `Sequence`, `MemoryGraph`, `Playground` (в том числе `env: 'react'`, где доступны `three`, `@react-three/fiber`, `@react-three/drei`),
    таблицы и схемы в markdown.
 5. Задачи — только те, что выполняются в среде `js`, `react` или `types`. Для тем без браузерного исполнения
    (Node, БД, Git, Docker) — задачи-модели: «напиши мини-версию на JS» (мини-роутер Express, мини-SQL по массивам,
@@ -65,7 +65,24 @@
 - [x] **47 Frontend System Design:** готов (уроки 01–06), закоммичен.
 - [x] **48 Браузерные API и платформа:** готов (уроки 01–05), закоммичен.
 - [x] **49 За пределами веба:** готов (уроки 01–04), закоммичен.
-- [ ] **50–53 Карьера:** матрица уровней, навыки сеньора, собеседования, как учиться дальше.
+- [x] **50–53 Карьера:** готов (уроки 01–06), закоммичен.
+
+### Часть VI — Анимации (план — [modules/33-animation-basics.md](modules/33-animation-basics.md); 01, 04, 06 — Opus)
+- [ ] **33/02 performance**, **33/03 waapi**, **33/05 view-transitions-scroll** — по плану модуля. Визуализации:
+      `EasingCurve` (уже подключена), `FlipViz` (готова, 04-flip — на него ссылаться из 05: View Transitions —
+      «нативный FLIP»), `RenderPipeline`, `ThrashingViz`, `LongTaskViz`, `Flow`, `CodeSteps`, `Playground`
+      (`env: 'react'` — настоящий браузер: WAAPI, View Transitions, scroll-driven доступны). Образец стиля — 33/01.
+      Уроки Opus (01, 04, 06) готовы, `SpringViz` подключена (06 — на него ссылаться из 02 про rAF и delta-time). Когда
+      готовы 02, 03, 05 — модуль закрывает Sonnet: статус в плане, строка «Модуль 33 готов: проверить» в «Запросах от
+      Sonnet», коммит модуля (`content/33-animation-basics/`, `docs/modules/33-animation-basics.md`).
+
+### Часть VII — Математика для графики (план — [modules/37-math.md](modules/37-math.md); 01, 05, 07 — Opus)
+- [ ] **37/02 trig-polar**, **37/03 interpolation**, **37/04 matrices**, **37/06 rotations**, **37/08 intersections-noise** —
+      по плану модуля, образец стиля — 37/01. Визуализации: `VectorViz`, `UnitCircle`, `MatrixViz`, `SpacesViz`, `CurveViz`, `EasingCurve`, `Flow`,
+      `CodeSteps`; `Playground` с `env: 'react'` — настоящий браузер (Canvas 2D, WebGL), в нём можно импортировать
+      `three`, `@react-three/fiber`, `@react-three/drei`. Задачи — `js` (векторы и матрицы как массивы); React-задачи с
+      `three` проверяются в happy-dom без WebGL — только математика и объекты сцены, не рендер. 05 и 07 уже готовы (Opus):
+      после этих пяти уроков модуль готов — строка «модуль 37 готов…» в «Запросах от Sonnet» и коммит модуля.
 
 ### Часть IV — Инструменты (формат «лаба» 🧪 готов — образец в TEMPLATE.md; лабы плюс задачи-модели на JS)
 - [ ] **22 Сборщики** (мини-бандлер: граф модулей, резолв, tree shaking — это JS, можно и до лабы)
@@ -81,6 +98,12 @@
 - Разборы (`walkthrough`) для задач модулей 00–08 и 17–21, больше J-задач в 01, 04, 06.
 
 ## Сделано
+
+- 2026-11-02 · 50/06 53-learning/01-learn-further ✅ — модуль 50 готов. parseGithubUrl (J), pickIssues (M), 🔧 createCodeMap (S) + 2 квиза. Тесты (18), typecheck, MDX зелёные. Визуализации: Flow, CodeSteps (в браузере не открывал). Строка про WALKTHROUGH_REQUIRED добавлена в OPUS-TASKS.
+- 2026-11-02 · 50/05 52-interviews/01-interviews ✅ — rubricScore (J), searchQuestions (M), 🔧 createPrepTracker (S) + 2 квиза. MDX компилируется; тесты (18), typecheck и MDX зелёные; заготовка раньше зависала — цикл в тесте ограничен. Визуализации в браузере не открывал. Модуль 50 не закоммичен: осталось 06.
+- 2026-11-01 · 50/04 51-senior-skills/03-mentoring-incidents ✅ — incidentTimes (J), buildTimeline (M), 🔧 createActionTracker (S) + 2 квиза. Тесты (72), typecheck, MDX зелёные. Визуализации в браузере не открывал. Модуль 50 не закоммичен: осталось 05–06.
+- 2026-11-01 · 50/03 51-senior-skills/02-debt-review ✅ — debtScore (J), classifyComment (M), 🔧 createDebtLedger (S) + 2 квиза. Тесты (36), typecheck, MDX зелёные. Визуализации в браузере не открывал. Модуль 50 не закоммичен: осталось 04–06.
+- 2026-11-01 · 49/04 ai-frontend ✅ — модуль 49 готов и закоммичен (1b5aeaa); 50/01 levels-matrix ✅, 50/02 decisions-estimates ✅ (три урока за сессию; план модуля 50-career создан). parseSseEvents (J), parsePartialJson (M), 🔧 runAgent; assessLevel (J), gapPlan (M), 🔧 createSelfAssessment; pertEstimate (J), rollup (M), 🔧 decide + 6 квизов. npm test, typecheck, vite build, MDX зелёные. В OPUS-TASKS: WALKTHROUGH_REQUIRED для 49 и баг Sequence с самовызовом (from===to). Модуль 50 не закоммичен: осталось 03–06.
 
 - 2026-11-01 · 49/01 i18n ✅, 49/02 react-native ✅, 49/03 desktop ✅ (три урока за сессию; план модуля 49 создан). ruPlural (J), negotiateLocale (M), 🔧 createFormatter; flattenStyle (J), resolveModule (M), 🔧 diffTree; shouldUpdate (J), parseDeepLink (M), 🔧 createIpc + 6 квизов. Тесты модуля (54), typecheck, MDX зелёные. Визуализации в браузере не открывал. Модуль 49 не закоммичен: остался 04-ai-frontend.
 - 2026-11-01 · 48/03 collab-yjs ✅, 48/04 workers-wasm ✅, 48/05 platform-apis ✅ — модуль 48 готов и закоммичен (три урока за сессию). activePeers (J), missingRanges (M), 🔧 createReplica; splitIntoChunks (J), pickLeader (M), 🔧 createRpc + 🔧 createPool; matchesAccept (J), parseDataTransfer (M), 🔧 createPeer + 6 квизов. Перекрёстные ссылки в 01/02 добавлены. npm test (2079), typecheck, vite build, MDX зелёные. Строка про WALKTHROUGH_REQUIRED добавлена в OPUS-TASKS. Визуализации в браузере не открывал.

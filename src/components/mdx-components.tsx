@@ -74,6 +74,14 @@ import { ShrinkViz } from './viz/testing/ShrinkViz';
 import { TddCycle } from './viz/testing/TddCycle';
 import { TestDoubles } from './viz/testing/TestDoubles';
 import { TestShapes } from './viz/testing/TestShapes';
+import { EasingCurve } from './viz/anim/EasingCurve';
+import { FlipViz } from './viz/anim/FlipViz';
+import { SpringViz } from './viz/anim/SpringViz';
+import { VectorViz } from './viz/math/VectorViz';
+import { UnitCircle } from './viz/math/UnitCircle';
+import { MatrixViz } from './viz/math/MatrixViz';
+import { SpacesViz } from './viz/math/SpacesViz';
+import { CurveViz } from './viz/math/CurveViz';
 
 export const mdxComponents: MDXComponents = {
   Callout,
@@ -147,6 +155,14 @@ export const mdxComponents: MDXComponents = {
   TddCycle,
   TestDoubles,
   TestShapes,
+  EasingCurve,
+  FlipViz,
+  SpringViz,
+  VectorViz,
+  UnitCircle,
+  MatrixViz,
+  SpacesViz,
+  CurveViz,
   Exercise,
   Lab,
   Playground,

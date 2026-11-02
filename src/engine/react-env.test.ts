@@ -52,4 +52,24 @@ describe('runReactTests', () => {
     expect(result.error).toBeUndefined();
     expect(typeof exports.default).toBe('function');
   });
+
+  it('three подгружается лениво: математика работает без WebGL', async () => {
+    const res = await runReactTests(
+      `import * as THREE from 'three';
+       export const len = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).length();`,
+      `it('длина', () => { expect(len(2, 3, 6)).toBe(7); });`,
+    );
+    expect(res.tests?.map((t) => [t.passed, t.error])).toEqual([[true, undefined]]);
+  });
+
+  it('@react-three/fiber и drei импортируются', async () => {
+    const { exports, result } = await evaluateModule(
+      `import { Canvas, useFrame } from '@react-three/fiber';
+       import { OrbitControls } from '@react-three/drei';
+       export const kinds = [typeof Canvas, typeof useFrame, typeof OrbitControls];
+       export default function App() { return null; }`,
+    );
+    expect(result.error).toBeUndefined();
+    expect(exports.kinds).toEqual(['function', 'function', 'object']);
+  });
 });

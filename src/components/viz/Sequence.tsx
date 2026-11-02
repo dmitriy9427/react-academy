@@ -45,7 +45,7 @@ export function Sequence({ title, actors, messages }: { title?: string; actors: 
           {messages.map((m, i) => {
             if (i >= shown) return null;
             const y = TOP + ROW * i + 20;
-            const kind = m.kind ?? (m.to > m.from ? 'req' : 'res');
+            const kind = m.kind ?? (m.to >= m.from ? 'req' : 'res');
             const x1 = x(m.from);
             const x2 = x(m.to);
             const dir = Math.sign(x2 - x1);
@@ -53,13 +53,18 @@ export function Sequence({ title, actors, messages }: { title?: string; actors: 
               // сообщение самому себе — петля справа от линии жизни
               return (
                 <g key={i} className={`seq-msg ${i === shown - 1 ? 'latest' : ''}`}>
-                  <text x={x1 + 10} y={y - 12} className="seq-label">
+                  {/* у крайнего правого актора подпись слева, иначе её обрежет viewBox */}
+                  <text
+                    x={m.from === actors.length - 1 ? x1 - 8 : x1 + 10}
+                    y={y - 14}
+                    textAnchor={m.from === actors.length - 1 ? 'end' : 'start'}
+                    className="seq-label"
+                  >
                     {m.label}
                   </text>
                   <path
-                    d={`M${x1 + 4} ${y - 6} h36 v16 h-30`}
+                    d={`M${x1 + 4} ${y - 8} h30 q6 0 6 6 v8 q0 6 -6 6 h-24`}
                     className={`seq-line seq-${kind}`}
-                    fill="none"
                     markerEnd={`url(#arrow-${kind})`}
                   />
                 </g>
