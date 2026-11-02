@@ -23,6 +23,7 @@
 - [ ] Модуль 33 готов (33-animation-basics, 6 уроков; 01, 04, 06 — Opus): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`).
 - [ ] Модуль 37 готов (37-math, 8 уроков; 01, 05, 07 — Opus): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`). Визуализации/песочницы модуля в браузере Sonnet не открывал — стоит пройтись (особенно baryDemo и noiseDemo в 37/08).
 - [ ] Модуль 22 готов (22-bundlers, 6 уроков): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`). Лабы проверены на реальных esbuild 0.28, webpack 5.112, Vite 8.3.5.
+- [ ] Модуль 23 готов (23-packages, 4 урока): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`).
 
 ## Очередь
 

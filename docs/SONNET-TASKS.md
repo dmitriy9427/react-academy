@@ -113,7 +113,7 @@
 
 ### Часть IV — Инструменты (формат «лаба» 🧪 готов — образец в TEMPLATE.md; лабы плюс задачи-модели на JS)
 - [x] **22 Сборщики:** готов (уроки 01–06), закоммичен.
-- [ ] **23 Пакеты и монорепозитории**
+- [x] **23 Пакеты и монорепозитории:** готов (уроки 01–04), закоммичен.
 - [ ] **24 Качество кода**
 - [ ] **25 Git глубоко** (объектная модель Git на JS: blob/tree/commit, хеши, ветки как указатели)
 - [ ] **26 Docker для фронтенд-разработчика**
@@ -131,6 +131,10 @@
 
 ## Сделано
 
+- 2026-11-02 · 23/04 publishing ✅ — модуль 23 готов и закоммичен. parseChangeset (J), planRelease (M, сверена с настоящим `changeset status` на 74 случайных графах), 🔧 createRegistry (S, мини-реестр: теги, запрет перезаписи, unpublish, токены, install) + 3 квиза + 🧪 лаба (12 шагов, прогнана на Verdaccio 6.11 и changesets 3.0.3). Тесты (148), npm test, typecheck, vite build, MDX зелёные. Использован Flow (в браузере не открывал). Строка про WALKTHROUGH_REQUIRED добавлена в OPUS-TASKS.
+- 2026-11-02 · 23/03 monorepo ✅ — resolveWorkspaceSpec (J), topoOrder (M), affected (M), 🔧 createTaskRunner (S, мини-Turborepo) + 3 квиза + 🧪 лаба (13 шагов, прогнана на pnpm 10.34 и Turborepo 2.11). topoOrder и affected сверены с настоящим pnpm. Тесты (115), typecheck, MDX зелёные. Использованы Flow, CodeSteps (в браузере не открывал). Модуль 23 не закоммичен: осталось 04.
+- 2026-11-02 · 23/02 library-build ✅ — moduleFormat (J), loadedCopies (M), buildExportsMap (M), checkPackage (M), 🔧 packFiles (S, сверена с реальным npm pack на 12 случаях) + 3 квиза + 🧪 лаба (9 шагов, проверена на tsup 9/publint/attw). Тесты (77), typecheck, MDX зелёные. Использованы Flow, CodeSteps (в браузере не открывал). Модуль 23 не закоммичен: осталось 03–04.
+- 2026-11-02 · 23/01 package-managers ✅ — план модуля 23 создан (4 урока). compareVersions (J), satisfies (M, сверен с настоящим semver), lockDiff (M), 🔧 install (S, мини-npm), checkPeers (M) + 3 квиза + 🧪 лаба (9 шагов, проверена на npm 11 и pnpm 10). Тесты (38), typecheck, MDX зелёные. Использован Flow (в браузере не открывал). Модуль 23 не закоммичен: осталось 02–04.
 - 2026-11-02 · 22/06 vite-plugin ✅ — модуль 22 готов и закоммичен. orderPlugins (J), virtualModules (M), markdownPlugin (M), runHandleHotUpdate (M), 🔧 createPluginContainer (S) + 2 квиза + 🧪 лаба (проверена на реальном Vite 8.3.5). Тесты (155), npm test, typecheck, vite build, MDX зелёные. Использован Flow (в браузере не открывал). Строка про WALKTHROUGH_REQUIRED добавлена в OPUS-TASKS.
 - 2026-11-02 · 22/05 transpilers ✅ — featuresToTranspile (J), tokenize (M), 🔧 transformArrow (S) + 2 квиза + 🧪 лаба (проверена на реальном esbuild/tsc). Тесты (123), typecheck, MDX зелёные. Использован Flow (в браузере не открывал). Модуль 22 не закоммичен: осталось 06.
 - 2026-11-02 · 22/04 webpack ✅ — loadersFor (J), runLoaders (M), 🔧 createHooks (S), resolveShared (S) + 2 квиза + 🧪 лаба (проверена на реальном webpack). Тесты (99), typecheck, MDX зелёные. Использован Flow (в браузере не открывал). Модуль 22 не закоммичен: осталось 05–06.
