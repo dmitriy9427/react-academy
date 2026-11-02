@@ -112,7 +112,7 @@
 - [x] **37 Математика для графики:** готов (уроки 01–08), закоммичен.
 
 ### Часть IV — Инструменты (формат «лаба» 🧪 готов — образец в TEMPLATE.md; лабы плюс задачи-модели на JS)
-- [ ] **22 Сборщики** (мини-бандлер: граф модулей, резолв, tree shaking — это JS, можно и до лабы)
+- [x] **22 Сборщики:** готов (уроки 01–06), закоммичен.
 - [ ] **23 Пакеты и монорепозитории**
 - [ ] **24 Качество кода**
 - [ ] **25 Git глубоко** (объектная модель Git на JS: blob/tree/commit, хеши, ветки как указатели)
@@ -131,6 +131,12 @@
 
 ## Сделано
 
+- 2026-11-02 · 22/06 vite-plugin ✅ — модуль 22 готов и закоммичен. orderPlugins (J), virtualModules (M), markdownPlugin (M), runHandleHotUpdate (M), 🔧 createPluginContainer (S) + 2 квиза + 🧪 лаба (проверена на реальном Vite 8.3.5). Тесты (155), npm test, typecheck, vite build, MDX зелёные. Использован Flow (в браузере не открывал). Строка про WALKTHROUGH_REQUIRED добавлена в OPUS-TASKS.
+- 2026-11-02 · 22/05 transpilers ✅ — featuresToTranspile (J), tokenize (M), 🔧 transformArrow (S) + 2 квиза + 🧪 лаба (проверена на реальном esbuild/tsc). Тесты (123), typecheck, MDX зелёные. Использован Flow (в браузере не открывал). Модуль 22 не закоммичен: осталось 06.
+- 2026-11-02 · 22/04 webpack ✅ — loadersFor (J), runLoaders (M), 🔧 createHooks (S), resolveShared (S) + 2 квиза + 🧪 лаба (проверена на реальном webpack). Тесты (99), typecheck, MDX зелёные. Использован Flow (в браузере не открывал). Модуль 22 не закоммичен: осталось 05–06.
+- 2026-11-02 · 22/03 vite ✅ — rewriteImports (M), hmrBoundary (M), 🔧 createModuleGraph (S) + 2 квиза + 🧪 лаба. Тесты (72), typecheck, MDX зелёные. Использован Flow (в браузере не открывал). Модуль 22 не закоммичен: осталось 04–06.
+- 2026-11-02 · 22/02 how-bundler-works ✅ — resolveModule (M), buildGraph (M), 🔧 bundle (S), treeShake (S), splitChunks (S) + 2 квиза. Тесты (48), typecheck, MDX зелёные. Использованы CodeSteps (в браузере не открывал). Модуль 22 не закоммичен: осталось 03–06.
+- 2026-11-02 · 22/01 why-bundling ✅ — план модуля 22 создан (6 уроков). parseImports (J), hashedName + buildManifest (M), esmToCjs (M), 🔧 createRuntime (S) + 2 квиза. Тесты (22), typecheck, MDX зелёные. Использованы Flow, CodeSteps (в браузере не открывал). Модуль 22 не закоммичен: осталось 02–06.
 - 2026-11-02 · 37/08 intersections-noise ✅ — модуль 37 готов и закоммичен. rayPlane (J), raySphere (M), barycentric (M), 🔧 rayTriangle (S), valueNoise2D + fbm (M) + 3 квиза + 2 песочницы (барицентрический цвет, карта шума). Тесты (220), typecheck, MDX зелёные. В браузере не открывал. Строка про WALKTHROUGH_REQUIRED добавлена в OPUS-TASKS.
 - 2026-11-02 · 37/06 rotations ✅ — fromAxisAngle (M), quatMultiply (M), rotateVector (M), 🔧 slerp (S), fromEuler против THREE (M, react) + 2 квиза + песочница gimbal/slerp. Тесты модуля (188), typecheck, MDX зелёные. Песочницу в браузере не открывал. Модуль 37 не закоммичен: осталось 08.
 - 2026-11-02 · 37/04 matrices ✅ — mat3Multiply (J), transformPoint/transformDirection (M), composeTRS (M), invertAffine2D (M), 🔧 createSceneGraph (S) + 2 квиза + песочница с DOMMatrix. Тесты модуля (160), typecheck, MDX зелёные. Визуализации и песочницу в браузере не открывал. Модуль 37 не закоммичен: осталось 06, 08.
