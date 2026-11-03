@@ -24,6 +24,7 @@
 - [ ] Модуль 37 готов (37-math, 8 уроков; 01, 05, 07 — Opus): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`). Визуализации/песочницы модуля в браузере Sonnet не открывал — стоит пройтись (особенно baryDemo и noiseDemo в 37/08).
 - [ ] Модуль 22 готов (22-bundlers, 6 уроков): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`). Лабы проверены на реальных esbuild 0.28, webpack 5.112, Vite 8.3.5.
 - [ ] Модуль 23 готов (23-packages, 4 урока): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`).
+- [ ] Модуль 24 готов (24-quality, 4 урока): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`). Лабы прогнаны на реальных ESLint 10.14, Prettier 3.9, jscodeshift 17.4, git 2.50.
 
 ## Очередь
 

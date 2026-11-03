@@ -114,7 +114,7 @@
 ### Часть IV — Инструменты (формат «лаба» 🧪 готов — образец в TEMPLATE.md; лабы плюс задачи-модели на JS)
 - [x] **22 Сборщики:** готов (уроки 01–06), закоммичен.
 - [x] **23 Пакеты и монорепозитории:** готов (уроки 01–04), закоммичен.
-- [ ] **24 Качество кода**
+- [x] **24 Качество кода:** готов (уроки 01–04), закоммичен. План — [modules/24-quality.md](modules/24-quality.md).
 - [ ] **25 Git глубоко** (объектная модель Git на JS: blob/tree/commit, хеши, ветки как указатели)
 - [ ] **26 Docker для фронтенд-разработчика**
 - [ ] **27 CI/CD и деплой**
@@ -131,6 +131,10 @@
 
 ## Сделано
 
+- 2026-11-03 · 24/04 code-review ✅ — модуль 24 готов и закоммичен. fileKind (J), reviewChecklist (M), splitPr (M), ownersFor (M, сверена с пакетом ignore 7.0.14 на 54 000 парах), 🔧 createReviewQueue (S) + 3 квиза + 🧪 лаба (12 шагов, прогнана целиком на git 2.50.1 и Node 24; `.git-blame-ignore-revs` проверен, пометка в 24/03 заменена). Тесты (177), npm test, typecheck, vite build, MDX зелёные. Использованы Flow, CodeSteps (в браузере не открывал). Строка про WALKTHROUGH_REQUIRED добавлена в OPUS-TASKS.
+- 2026-11-03 · 24/03 codemods ✅ — listImports (J), 🔧 createCodemodRunner (S, мини-jscodeshift: коллекции, журнал правок, проходы до неизменности), renameImport (M), replaceCalls (M) + 3 квиза + 🧪 лаба (11 шагов, прогнана целиком на jscodeshift 17.4.0, recast 0.23.21, Prettier 3.9.10). renameImport и replaceCalls сверены с настоящими трансформациями jscodeshift на 800 случайных программах (деревья совпали). Тесты (135), typecheck, MDX зелёные. Использованы Flow, CodeSteps (в браузере не открывал). Модуль 24 не закоммичен: осталось 04.
+- 2026-11-03 · 24/02 ast-eslint-rule ✅ — walk (J), findCalls (M), 🔧 createLinter (S, мини-ESLint), noConsole (M), applyFixes (M), preferDot (M) + 3 квиза + 🧪 лаба (16 шагов, прогнана целиком на ESLint 10.14 и espree 11.2). Модели сверены с настоящим ESLint на 1474 случайных программах (все совпало). Тесты (98), typecheck, MDX зелёные. Использованы Flow, CodeSteps (в браузере не открывал). Модуль 24 не закоммичен: осталось 03–04.
+- 2026-11-02 · 24/01 linters-formatters-hooks ✅ — план модуля 24 создан (4 урока). normalizeRule (J), resolveConfig (M, сверена с настоящим ESLint 10 на 12 600 парах), 🔧 formatJson (S, мини-Prettier, сверен с Prettier 3.9 на 3 000 значений), lintStagedPlan (M, сверена с picomatch), parseCommit (J), lintCommit (M, сверена с commitlint 21 на 3 000 сообщений) + 3 квиза + 🧪 лаба (15 шагов, прогнана целиком: Prettier, ESLint 10, husky, lint-staged, commitlint, Biome). Тесты (49), typecheck, MDX зелёные. Использованы Flow, CodeSteps (в браузере не открывал). Модуль 24 не закоммичен: осталось 02–04.
 - 2026-11-02 · 23/04 publishing ✅ — модуль 23 готов и закоммичен. parseChangeset (J), planRelease (M, сверена с настоящим `changeset status` на 74 случайных графах), 🔧 createRegistry (S, мини-реестр: теги, запрет перезаписи, unpublish, токены, install) + 3 квиза + 🧪 лаба (12 шагов, прогнана на Verdaccio 6.11 и changesets 3.0.3). Тесты (148), npm test, typecheck, vite build, MDX зелёные. Использован Flow (в браузере не открывал). Строка про WALKTHROUGH_REQUIRED добавлена в OPUS-TASKS.
 - 2026-11-02 · 23/03 monorepo ✅ — resolveWorkspaceSpec (J), topoOrder (M), affected (M), 🔧 createTaskRunner (S, мини-Turborepo) + 3 квиза + 🧪 лаба (13 шагов, прогнана на pnpm 10.34 и Turborepo 2.11). topoOrder и affected сверены с настоящим pnpm. Тесты (115), typecheck, MDX зелёные. Использованы Flow, CodeSteps (в браузере не открывал). Модуль 23 не закоммичен: осталось 04.
 - 2026-11-02 · 23/02 library-build ✅ — moduleFormat (J), loadedCopies (M), buildExportsMap (M), checkPackage (M), 🔧 packFiles (S, сверена с реальным npm pack на 12 случаях) + 3 квиза + 🧪 лаба (9 шагов, проверена на tsup 9/publint/attw). Тесты (77), typecheck, MDX зелёные. Использованы Flow, CodeSteps (в браузере не открывал). Модуль 23 не закоммичен: осталось 03–04.
