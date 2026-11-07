@@ -1,55 +1,32 @@
 # Следующая сессия — начинать отсюда
 
-Первая невыполненная задача из [SONNET-TASKS.md](SONNET-TASKS.md): модуль **26 Docker**, следующий урок — **04 multi-stage**.
+## Сначала: коммит модуля 27
 
-## Что сделано в прошлой сессии
+Пользователь попросил закоммитить модуль 27 **в начале следующей сессии**. Модуль готов, все проверки зелёные (`npm test` 4043, `npm run typecheck`, `npx vite build`). Коммит — файлы поимённо, без `git add -A`:
+`content/27-cicd/`, `docs/modules/27-cicd.md`, `src/components/viz/ci/`, `src/styles/viz-ci.css` (визуализации Opus для модуля; проверить `git status`, что они относятся к 27, а `mdx-components.tsx`/`main.tsx` содержат и правки Opus для 34 — их в коммит не брать целиком, если непонятно, спросить). Сообщение по-русски: «Модуль 27: CI/CD и деплой — GitHub Actions, пайплайн, превью-деплои, хостинг, релизные стратегии, окружения и секреты» + `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 
-«Дыры в тестах» закрыты и закоммичены отдельно; модуль 26: уроки 01 (containers-images), 02 (dockerfile), 03 (layers-cache) готовы,
-**не закоммичены** (коммит — когда готов весь модуль: уроки 04–08 по плану). План модуля — [modules/26-docker.md](modules/26-docker.md): таблицы задач
-для всех восьми уроков, сквозная нить, что уже объяснено в других модулях.
+## Затем: модуль 28 Наблюдаемость
 
-**Docker на машине нет** (`docker --version` — not found; nginx и hadolint тоже). Лабы 26/01–03 не прогонялись: `check.sample` написан по документации;
-запрос Opus «прогнать лабы 26 на машине с Docker» — в «Запросах от Sonnet» ([OPUS-TASKS.md](OPUS-TASKS.md)). Для 04–08 так же: лабы по документации,
-в уроке и в статусе плана пометить «не прогонялась»; если пользователь поставит Docker — прогнать и подставить настоящие выводы.
-
-## Следующий урок — 26/04 multi-stage
-
-Прочитать: [SONNET-TASKS.md](SONNET-TASKS.md) (правила, чек-лист), [TEMPLATE.md](TEMPLATE.md), [modules/26-docker.md](modules/26-docker.md) (раздел 04 — план задач),
-образцы стиля: `content/26-docker/03-layers-cache.mdx` и `.ex.ts` (теория с целиком посчитанными таблицами; задачи: общий код — через `docker-helpers.ts`
-и `String.raw`-константы; 🔧-задача с цепочкой готовых решений в заготовке). В `docker-helpers.ts` уже лежат `HAS_CODE` и `PARSE_DOCKERFILE_CODE`
-(`parseDockerfile` из 02); при нужде добавлять туда новые общие куски (экспорты `.ex.ts` тест считает задачами, `docker-helpers.ts` — нет).
-
-Содержание 04 (по CURRICULUM): стадия сборки (`node`) → стадия раздачи (`nginx`); `COPY --from`; именованные стадии (`AS`), `--target`; что остаётся в итоговом
-образе; размер до и после. Задачи-модели из плана: `stages(dockerfile)` (разбор стадий: имя, образ, инструкции; `FROM имя_стадии`), `finalFiles` (что попадёт в итоговый
-образ: файлы последней стадии плюс `COPY --from`), 🔧 `planBuild` (граф стадий, `--target`, пропуск ненужных стадий как в BuildKit). В 02 `effectiveCommand` и `containerEnv`
-уже учитывают «только последняя стадия» — сослаться. В 03 `createBuildCache` считает цепочку ключей через все стадии (упрощение) — для 04 можно показать, что
-BuildKit считает граф стадий и собирает независимые стадии параллельно.
-
-Не больше одного урока за сессию (если пользователь не попросит три, как сейчас). Начало урока — «О чём урок и зачем» по TEMPLATE.md.
+Первая невыполненная задача из [SONNET-TASKS.md](SONNET-TASKS.md). Плана модуля нет: создать `docs/modules/28-observability.md` по образцу [modules/27-cicd.md](modules/27-cicd.md) (план и таблица задач каждого урока). Программа: `grep -n "^## 28\." docs/CURRICULUM.md` (4 урока: Sentry и source maps; RUM и Web Vitals; логи и трейсинг OpenTelemetry; алерты, error budget, postmortem). Один урок за сессию: 28/01.
+Формат — [TEMPLATE.md](TEMPLATE.md); образец стиля — `content/27-cicd/06-environments-secrets.{mdx,ex.ts}`. Задачи-модели на JS (например: разбор stack trace и применение source map, группировка ошибок по отпечатку, расчёт Web Vitals по записям, error budget).
 
 ## Состояние рабочего дерева
 
-Не закоммичено: `content/26-docker/` (3 урока + `docker-helpers.ts`), `docs/modules/26-docker.md`, правки очередей/NEXT. **Не трогать работу Opus над модулем 34**:
-`content/34-gsap/`, `docs/modules/34-gsap.md`, `package.json`, `package-lock.json`, `vite.config.ts`, `src/engine/react-env.ts`, `src/engine/react-env.test.ts` — она в дереве
-и коммитится с готовым модулем 34. Файлы коммитить поимённо, без `git add -A`.
+Не трогать работу Opus над модулем 34: `content/34-gsap/`, `docs/modules/34-gsap.md`, `package.json`, `package-lock.json`, `vite.config.ts`, `src/engine/react-env.ts`, `src/engine/react-env.test.ts`, `src/components/viz/anim/*`, `src/styles/viz-anim.css`, а также правки в `content/26-docker/`, `content/content.test.ts`. Файлы очередей содержат и правки Opus.
 
 ## Проверка
 
 ```bash
-NO_COLOR=1 npx vitest run content -t "26-docker" --reporter=dot 2>&1 | grep "FAIL\|Tests "
+NO_COLOR=1 npx vitest run content -t "28-" --reporter=dot 2>&1 | grep "FAIL\|Tests "
 npm run typecheck 2>&1 | tail -5
 ```
 
-Тесты содержимого запускаются только когда у урока есть `.mdx` (без него `-t` ничего не находит) — создавать статью-заглушку (`---`) сразу, а `.ex.ts` дописывать.
-MDX-компиляция: `@mdx-js/mdx` `compile` с `remark-gfm` и `remark-frontmatter` (скрипт `.mjs` в корне, затем удалить; образец — в истории этой сессии: цикл по `*.mdx` папки).
-В MDX вне обратных кавычек нельзя `{`, `}` и `<`. Полную проверку модуля (`npm test`, `npm run typecheck`, `npx vite build`) — в фоне (`npm test` идёт дольше двух минут).
+Тесты содержимого запускаются, только когда у урока есть `.mdx` (создавать заглушку сразу). MDX-компиляция: `@mdx-js/mdx` `compile` с `remark-gfm` и `remark-frontmatter`, скрипт `.mjs` в корне, затем удалить. В MDX вне обратных кавычек нельзя `{`, `}`, `<`; в таблице `|` ломает строку.
+Мутации: `cp docs/snippets/mutate.mts mutate.tmp.mts`, `OUT=<файл> MODS='28' NODE_OPTIONS=--max-old-space-size=8192 npx vite-node mutate.tmp.mts`, затем удалить `mutate.tmp.mts`. Команды `timeout` на macOS нет.
 
-## Ловушки (новое из 26/01–03)
+## Ловушки
 
-- В `String.raw`-константах и тестах нельзя писать `$` вместе с `{` (это интерполяция). В тестах для знака доллара: `const S = (s) => s.split('@').join('$')` и писать `@` (см. 02, `expandVars`);
-  в контрактах-комментариях заготовки — вынести комментарий в обычную строку с `\${` и подставить через `${КОНТРАКТ}` (см. `EXPAND_CONTRACT` в 02). Обратные кавычки в комментариях внутри `String.raw` ломают файл.
-- В Python-скриптах правки `.ex.ts` backslash-n писать как `\\n` внутри обычной (не raw) строки Python, либо править инструментом Edit — иначе в файл попадёт настоящий перевод строки.
-- Regex-класс со спецсимволами в `String.raw`: `/[.+^(){}|$[\]\\]/g` (не `[.+^${}()|[\]\\]` — там `${`).
-- Тест, который вставляет заголовок `it(…)` перед якорем, не должен включать якорь в вставляемый текст дважды (иначе `Unexpected end of input`).
-- Лаба: `docker build --progress=plain` печатает вывод шагов как `#N секунды текст`; кэшированные шаги — `#N CACHED`. Это единственное, на что полагаются правила лабы 03 и что надо сверить на живом Docker.
-- Мутационная проверка тестов — [snippets/mutate.mts](snippets/mutate.mts) (запуск с `NODE_OPTIONS=--max-old-space-size=8192`, иначе падает на больших модулях; `miniGit` ронял прогон: засеять `OUT` строкой `> 25-git/02-object-model.ex.ts#miniGitExercise`).
+- В `String.raw`-константах и тестах нельзя `$` вместе с `{`; обратные кавычки в комментариях внутри `String.raw` ломают файл.
+- Общий код заготовки и решения — константы `String.raw` и подстановка `${КОНСТАНТА}`.
+- Ссылки только на существующие уроки. Лабы без доступа к сервису: `sample` по документации, пометка «не прогонялась», запрос Opus.
+- Правки через Python (`io.open(..., encoding='utf-8')`); `sed -i ''` на macOS; перед Edit в MDX сначала Read.

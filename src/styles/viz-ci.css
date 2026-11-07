@@ -1,0 +1,313 @@
+/* ================= CI: граф jobs, список запусков, PR, canary ================= */
+.ci-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+.ci-summary {
+  font: 600 13px var(--font-mono);
+  color: var(--text-2);
+}
+.ci-result-success {
+  color: var(--ok);
+}
+.ci-result-failure {
+  color: var(--fail);
+}
+.ci-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Цвет статуса — через одну переменную: её берут и граф, и списки */
+.ci-queued {
+  --ci-color: var(--text-3);
+  --ci-soft: var(--bg-sunken);
+}
+.ci-running {
+  --ci-color: var(--warn);
+  --ci-soft: var(--warn-soft);
+}
+.ci-success {
+  --ci-color: var(--ok);
+  --ci-soft: var(--ok-soft);
+  color: var(--ok);
+}
+.ci-failed {
+  --ci-color: var(--fail);
+  --ci-soft: var(--fail-soft);
+}
+.ci-skipped {
+  --ci-color: var(--text-3);
+  --ci-soft: var(--bg-sunken);
+}
+
+/* Граф */
+.ci-edge {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2;
+}
+.ci-edge-off {
+  stroke-dasharray: 4 4;
+  opacity: 0.6;
+}
+.ci-card {
+  fill: var(--ci-soft);
+  stroke: var(--ci-color);
+  stroke-width: 1.5;
+}
+.ci-progress {
+  fill: var(--ci-color);
+}
+.ci-icon {
+  fill: var(--ci-color);
+  font: 700 15px var(--font-mono);
+}
+.ci-name {
+  fill: var(--text);
+  font: 600 13px var(--font-mono);
+}
+.ci-time {
+  fill: var(--text-2);
+  font: 10.5px var(--font-mono);
+}
+.ci-skipped .ci-name {
+  fill: var(--text-3);
+}
+
+/* Список запусков */
+.ci-run-list,
+.ci-mini-jobs,
+.ci-pr-feed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ci-run-list {
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+.ci-run-list > li + li {
+  border-top: 1px solid var(--border);
+}
+.ci-run {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ci-run:hover,
+.ci-run-open .ci-run {
+  background: var(--bg-sunken);
+}
+.ci-badge {
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  background: var(--ci-soft);
+  border-radius: 50%;
+  color: var(--ci-color);
+  font: 700 13px var(--font-mono);
+}
+.ci-run-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+.ci-run-main small,
+.ci-run-side {
+  color: var(--text-2);
+  font-size: 12px;
+}
+.ci-run-main small {
+  overflow-wrap: anywhere;
+}
+.ci-run-side {
+  text-align: right;
+}
+.ci-run-detail {
+  padding: 8px 12px 12px 48px;
+  background: var(--bg-sunken);
+  font-size: 14px;
+}
+.ci-run-detail p {
+  margin: 8px 0 0;
+}
+.ci-mini-jobs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font: 13px var(--font-mono);
+}
+.ci-mini-jobs li {
+  color: var(--ci-color);
+}
+.ci-mini-jobs small {
+  color: var(--text-2);
+}
+
+/* Pull request */
+.ci-pr-page {
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  font-size: 14px;
+}
+.ci-pr-head {
+  padding: 10px 12px;
+  background: var(--bg-sunken);
+}
+.ci-pr-head small {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-2);
+}
+.ci-pill {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.ci-pill-open {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.ci-pill-closed {
+  background: var(--fail-soft);
+  color: var(--fail);
+}
+.ci-pr-feed {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.ci-comment {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.ci-comment small {
+  color: var(--text-2);
+}
+.ci-comment p {
+  margin: 4px 0 0;
+}
+.ci-url {
+  color: var(--accent);
+  font: 13px var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.ci-checks {
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+  color: var(--text-2);
+}
+.ci-checks .ci-success {
+  font-weight: 700;
+}
+
+/* Canary */
+.ci-traffic-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.ci-status-done b {
+  color: var(--ok);
+}
+.ci-status-rolledBack b {
+  color: var(--fail);
+}
+.ci-traffic {
+  position: relative;
+  overflow: hidden;
+  height: 22px;
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  border-radius: 6px;
+}
+.ci-traffic-new {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.4s ease;
+}
+.ci-traffic i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--text-3);
+}
+.ci-traffic-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 6px 0 12px;
+  color: var(--text-2);
+  font-size: 12px;
+}
+.ci-traffic-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.ci-dot-new {
+  background: var(--accent);
+}
+.ci-dot-old {
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.ci-canary-table {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.ci-canary-table th,
+.ci-canary-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.ci-row-pass td:last-child {
+  color: var(--ok);
+}
+.ci-row-fail td {
+  background: var(--fail-soft);
+}
+.ci-row-fail td:last-child {
+  color: var(--fail);
+  font-weight: 600;
+}
+.ci-row-wait td:last-child {
+  color: var(--warn);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ci-traffic-new {
+    transition: none;
+  }
+}
+@media (max-width: 560px) {
+  .ci-run-detail {
+    padding-left: 12px;
+  }
+}

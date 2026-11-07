@@ -16,6 +16,7 @@ import { PrototypeChain } from './viz/PrototypeChain';
 import { RenderPipeline } from './viz/RenderPipeline';
 import { ScopeChain } from './viz/ScopeChain';
 import { Sequence } from './viz/Sequence';
+import { CiCanary, CiGraph, CiPrPreview, CiRuns } from './viz/ci/CiViews';
 import { ThrashingViz } from './viz/ThrashingViz';
 import { UrlAnatomy } from './viz/UrlAnatomy';
 import { FiberTree } from './viz/FiberTree';
@@ -97,6 +98,10 @@ export const mdxComponents: MDXComponents = {
   RenderPipeline,
   ScopeChain,
   Sequence,
+  CiRuns,
+  CiGraph,
+  CiPrPreview,
+  CiCanary,
   ThrashingViz,
   UrlAnatomy,
   FiberTree,
