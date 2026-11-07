@@ -344,6 +344,15 @@ it('просроченные: только незавершённые, по ср
   expect(tr.overdue()).toEqual(['c', 'a']);
 });
 
+it('при равном сроке порядок добавления сохраняется, сколько бы действий ни было', () => {
+  t = 100;
+  const tr = createActionTracker(now);
+  for (const id of ['z', 'a', 'm', 'k', 'b', 'y']) tr.add({ id, title: id, owner: 'Я', due: 50, kind: 'prevent' });
+  tr.add({ id: 'early', title: 'e', owner: 'Я', due: 10, kind: 'detect' });
+  tr.add({ id: 'late', title: 'l', owner: 'Я', due: 90, kind: 'mitigate' });
+  expect(tr.overdue()).toEqual(['early', 'z', 'a', 'm', 'k', 'b', 'y', 'late']);
+});
+
 it('срок, равный текущему времени, ещё не просрочен', () => {
   const tr = fill();
   t = 110;
@@ -388,6 +397,28 @@ it('предупреждения о пробелах и просрочке — �
   tr.done('m');
   expect(tr.review().warnings).toEqual(['no-prevent', 'no-detect']);
   expect(tr.review().byKind).toEqual({ prevent: 0, detect: 0, mitigate: 1 });
+});
+
+it('start переводит действие в работу: оно не «выполнено», остаётся открытым и просроченным, повторный start не ошибка', () => {
+  const tr = fill();
+  tr.start('b');
+  tr.start('b');
+  expect(tr.review()).toMatchObject({ total: 3, done: 0, open: 3, doneRate: 0 });
+  t = 115;
+  expect(tr.overdue()).toEqual(['b', 'c']);
+  expect(tr.review().warnings).toEqual(['overdue']);
+  tr.done('b');   // из «в работе» можно сразу в «выполнено»
+  expect(tr.review()).toMatchObject({ done: 1, open: 2, doneRate: 0.33 });
+  expect(tr.overdue()).toEqual(['c']);
+  expect(() => tr.start('b')).toThrow('already done');
+  expect(tr.review().done).toBe(1);
+});
+
+it('done из open (без start) тоже работает, а повторный done ничего не ломает', () => {
+  const tr = fill();
+  tr.done('c');
+  tr.done('c');
+  expect(tr.review()).toMatchObject({ total: 3, done: 1, open: 2 });
 });
 
 it('владелец обрезается по краям', () => {

@@ -671,6 +671,72 @@ it('цикл запрещён', () => {
   expect(() => g.setParent('a', 'a')).toThrow();
 });
 
+it('после пересчёта узел снова «чистый»: повторные запросы ничего не считают, а следующая правка снова делает его грязным', () => {
+  const g = tree();
+  g.world('b');
+  const base = g.recomputed();
+  for (let i = 0; i < 5; i++) g.world('b');
+  expect(g.recomputed()).toBe(base);
+  g.setLocal('b', { y: 7 });
+  near(pos(g.world('b')), [11, 7]);
+  expect(g.recomputed()).toBe(base + 1);   // только b: предки остались чистыми
+  g.world('b');
+  expect(g.recomputed()).toBe(base + 1);
+  g.setLocal('b', { y: 8 });
+  near(pos(g.world('b')), [11, 8]);
+  expect(g.recomputed()).toBe(base + 2);
+});
+
+it('setParent делает грязным всё переехавшее поддерево (узел и потомков), но не нового родителя и не соседей', () => {
+  const g = tree();
+  ['root', 'a', 'b', 'c'].forEach((id) => g.world(id));
+  expect(g.recomputed()).toBe(4);
+  g.setParent('a', 'c');            // a и её ребёнок b переезжают под c
+  g.world('root');
+  g.world('c');
+  expect(g.recomputed()).toBe(4);   // root и c не пересчитывались
+  near(pos(g.world('b')), [8, 2]);  // c (7, 0) + a (1, 0) + b (0, 2)
+  expect(g.recomputed()).toBe(6);   // только a и b
+  g.setParent('b', null);
+  g.world('a');
+  expect(g.recomputed()).toBe(6);   // a не затронута
+  near(pos(g.world('b')), [0, 2]);
+  expect(g.recomputed()).toBe(7);
+});
+
+it('глубокая цепочка: правка корня доходит до самого глубокого узла, правка середины — не выше середины', () => {
+  const g = createSceneGraph();
+  g.add('n0', null, { x: 1 });
+  for (let i = 1; i <= 5; i++) g.add('n' + i, 'n' + (i - 1), { x: 1 });
+  near(pos(g.world('n5')), [6, 0]);
+  expect(g.recomputed()).toBe(6);
+  g.setLocal('n2', { x: 10 });
+  near(pos(g.world('n5')), [15, 0]);   // 1 + 1 + 10 + 1 + 1 + 1
+  expect(g.recomputed()).toBe(10);     // n2, n3, n4, n5; n0 и n1 остались чистыми
+  g.setLocal('n0', { x: 100 });
+  near(pos(g.world('n5')), [114, 0]);
+  expect(g.recomputed()).toBe(16);
+});
+
+it('setLocal по ещё не вычисленному (грязному) узлу не ломает потомков, посчитанных позже', () => {
+  const g = tree();
+  g.setLocal('a', { x: 4 });
+  g.setLocal('root', { x: 20 });
+  near(pos(g.world('b')), [24, 2]);
+  g.setLocal('a', { x: 0 });
+  near(pos(g.world('b')), [20, 2]);
+  near(pos(g.world('c')), [17, 0]);
+});
+
+it('add нового ребёнка к уже посчитанному родителю не пересчитывает родителя', () => {
+  const g = tree();
+  g.world('a');
+  const base = g.recomputed();
+  g.add('d', 'a', { x: 2, y: 2 });
+  near(pos(g.world('d')), [13, 2]);
+  expect(g.recomputed()).toBe(base + 1);
+});
+
 it('ошибки: повтор id, неизвестный родитель, неизвестный узел', () => {
   const g = tree();
   expect(() => g.add('a', null, {})).toThrow();

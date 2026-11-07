@@ -258,6 +258,48 @@ it('строки: кавычки входят в value, внутри можно 
   expect(vals('"x => y" + \\'z\\'')).toEqual(['"x => y"', '+', "'z'"]);
 });
 
+it('операторы со знаком равенства: <=, >=, +=, -= и -- берутся целиком, а соседний = остаётся отдельно', () => {
+  expect(vals('a <= b')).toEqual(['a', '<=', 'b']);
+  expect(vals('a<=b')).toEqual(['a', '<=', 'b']);
+  expect(vals('a >= b')).toEqual(['a', '>=', 'b']);
+  expect(vals('x += 1; y -= 2; z--')).toEqual(['x', '+=', '1', ';', 'y', '-=', '2', ';', 'z', '--']);
+  expect(vals('a < = b')).toEqual(['a', '<', '=', 'b']);
+  expect(vals('a == b != c')).toEqual(['a', '==', 'b', '!=', 'c']);
+  expect(vals('a <== b')).toEqual(['a', '<=', '=', 'b']);
+});
+
+it('число и точка: точка забирается в число, только если за ней цифра', () => {
+  expect(tokenize('1.foo')).toEqual([
+    { type: 'number', value: '1' },
+    { type: 'punct', value: '.' },
+    { type: 'ident', value: 'foo' },
+  ]);
+  expect(vals('1.5.toFixed')).toEqual(['1.5', '.', 'toFixed']);
+  expect(vals('1.')).toEqual(['1', '.']);
+  expect(vals('007')).toEqual(['007']);
+  expect(vals('3.14.15')).toEqual(['3.14', '.', '15']);
+});
+
+it('комментарий /*/ ещё не закрыт: закрывает его только следующий */', () => {
+  expect(vals('a /*/ b */ c')).toEqual(['a', 'c']);
+  expect(vals('a /**/ b')).toEqual(['a', 'b']);
+  expect(vals('a /* x */ b /* y */ c')).toEqual(['a', 'b', 'c']);
+  expect(vals('a /*/')).toEqual(['a']);
+  expect(vals('a /* без конца b c')).toEqual(['a']);
+});
+
+it('комментарий // и деление: один слэш — оператор, два — комментарий', () => {
+  expect(vals('a / b')).toEqual(['a', '/', 'b']);
+  expect(vals('a / b // c / d\\ne')).toEqual(['a', '/', 'b', 'e']);
+  expect(vals('a * /* x */ b')).toEqual(['a', '*', 'b']);
+});
+
+it('сразу после строки без пробела всё продолжается: ничего не съедается', () => {
+  expect(vals("f('a')+x")).toEqual(['f', '(', "'a'", ')', '+', 'x']);
+  expect(vals('["a","b"]')).toEqual(['[', '"a"', ',', '"b"', ']']);
+  expect(vals("'x'y")).toEqual(["'x'", 'y']);
+});
+
 it('комментарии пропускаются', () => {
   expect(vals('a // решение\\n+ b')).toEqual(['a', '+', 'b']);
   expect(vals('a /* между */ + b')).toEqual(['a', '+', 'b']);

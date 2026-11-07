@@ -303,6 +303,20 @@ it('неустойчивое решение: победа держится на 
   expect(r.robust).toBe(false);
 });
 
+it('устойчивость проверяется ровно на ±50% и по одному весу за раз', () => {
+  // Запас A над B = 1·p + 3·q − 2.25·r. При −50% q: 0.25; при +50% r: 0.625 — победа держится.
+  // Двукратный рост r (−0.5) или вдвое меньшие p и q сразу (−0.25) перевернули бы результат, но по условию таких проверок нет.
+  const r = decide({
+    criteria: [{ id: 'p', weight: 1 }, { id: 'q', weight: 1 }, { id: 'r', weight: 1 }],
+    options: [
+      { name: 'A', scores: { p: 2, q: 4, r: 0 } },
+      { name: 'B', scores: { p: 1, q: 1, r: 2.25 } },
+    ],
+  });
+  expect(r.winner).toBe('A');
+  expect(r.robust).toBe(true);
+});
+
 it('нет критериев или нулевые веса — ошибка', () => {
   expect(() => decide({ criteria: [], options: [] })).toThrow('no criteria');
   expect(() => decide({ criteria: [{ id: 'a', weight: 0 }], options: [] })).toThrow('no criteria');

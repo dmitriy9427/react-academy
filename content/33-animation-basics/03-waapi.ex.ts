@@ -206,6 +206,24 @@ it('анимация, доехавшая назад до нуля, при revers
   expect(r).toEqual({ currentTime: 0, playbackRate: 1, remaining: 1000 });
 });
 
+it('скорость учитывается и при развороте вперёд', () => {
+  const r = reverseFrom({ currentTime: 200, playbackRate: -2, duration: 1000 });
+  expect(r).toEqual({ currentTime: 200, playbackRate: 2, remaining: 400 });
+});
+
+it('авто-перемотка при развороте вперёд: null, меньше нуля, конец', () => {
+  const zero = { currentTime: 0, playbackRate: 1, remaining: 1000 };
+  expect(reverseFrom({ currentTime: null, playbackRate: -1, duration: 1000 })).toEqual(zero);
+  expect(reverseFrom({ currentTime: -5, playbackRate: -1, duration: 1000 })).toEqual(zero);
+  expect(reverseFrom({ currentTime: 1000, playbackRate: -1, duration: 1000 })).toEqual(zero);
+});
+
+it('авто-перемотка при развороте назад: ноль и меньше нуля — в конец', () => {
+  const end = { currentTime: 1000, playbackRate: -1, remaining: 1000 };
+  expect(reverseFrom({ currentTime: 0, playbackRate: 1, duration: 1000 })).toEqual(end);
+  expect(reverseFrom({ currentTime: -5, playbackRate: 1, duration: 1000 })).toEqual(end);
+});
+
 it('вход не мутируется', () => {
   const a = Object.freeze({ currentTime: 100, playbackRate: 1, duration: 500 });
   expect(() => reverseFrom(a)).not.toThrow();

@@ -20,7 +20,7 @@ function check(def: ExerciseDef, code: string) {
 }
 
 /** Модули, где у каждой задачи обязателен разбор. Список растёт по мере того, как разборы пишутся для старых модулей. */
-const WALKTHROUGH_REQUIRED = /^\.\/(09|1[0-6]|29|3[0-37]|4[4-9])-/;
+const WALKTHROUGH_REQUIRED = /^\.\/(09|1[0-6]|2[2-59]|3[0-47]|4[4-9]|5[0-3])-/;
 
 const files = import.meta.glob<Record<string, ContentDef>>('./*/*.ex.ts', { eager: true });
 const lessons = import.meta.glob<string>('./*/*.mdx', { query: '?raw', import: 'default', eager: true });

@@ -280,7 +280,7 @@ function createMatchers(actual: any, mode: 'value' | 'rejects'): Matchers {
     toBeLessThan: (n) => ({ pass: actual < n, expected: `< ${show(n)}`, received: show(actual) }),
     toBeLessThanOrEqual: (n) => ({ pass: actual <= n, expected: `<= ${show(n)}`, received: show(actual) }),
     toBeCloseTo: (n, digits = 2) => ({
-      pass: Math.abs(actual - n) < 10 ** -digits / 2,
+      pass: typeof actual === 'number' && Math.abs(actual - n) < 10 ** -digits / 2,
       expected: `≈ ${n} (точность ${digits} знака)`,
       received: show(actual),
     }),

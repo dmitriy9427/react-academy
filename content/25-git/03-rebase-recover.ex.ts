@@ -757,6 +757,107 @@ it('конфликт в самом первом коммите: HEAD стоит 
   expect(rb.state().left).toBe(3);
 });
 
+// Конфликт в СЕРЕДИНЕ: main поменял footer.js, поэтому останавливаемся на втором коммите, а за ним есть ещё третий.
+const withFooterConflict = () => {
+  const s = scene();
+  const M3 = s.make(s.M2, { 'footer.js': 'other footer\n' }, 'main: own footer');
+  s.repo.refs.main = M3;
+  return { ...s, M3 };
+};
+
+it('конфликт в середине: HEAD стоит на первом перенесённом, в очереди осталось два коммита', () => {
+  const s = withFooterConflict();
+  const rb = createRebase(s.repo, BOB);
+  const result = rb.start({ upstream: 'main' });
+  expect(result).toEqual({ status: 'conflict', commit: s.F2, paths: ['footer.js'] });
+  const head = s.repo.head.commit;
+  expect(s.repo.commits[head].message).toBe('add header');
+  expect(s.repo.commits[head].parents).toEqual([s.M3]);
+  expect(rb.state()).toEqual({ running: true, stopped: s.F2, left: 2 });
+  expect(s.repo.refs.feature).toBe(s.F3);
+});
+
+it('continue в середине: после него переносится и третий коммит, список created полный', () => {
+  const s = withFooterConflict();
+  const rb = createRebase(s.repo, BOB);
+  rb.start({ upstream: 'main' });
+  const result = rb.continue({ 'footer.js': 'both footers\n' });
+  expect(result.status).toBe('done');
+  expect(result.created.length).toBe(3);
+  expect(result.dropped).toEqual([]);
+  const [c1, c2, c3] = result.created.map((id) => s.repo.commits[id]);
+  expect([c1.message, c2.message, c3.message]).toEqual(['add header', 'add footer', 'tweak app']);
+  expect(c1.parents).toEqual([s.M3]);
+  expect(c2.parents).toEqual([result.created[0]]);
+  expect(c3.parents).toEqual([result.created[1]]);
+  expect(c2.files['footer.js']).toBe('both footers\n');
+  expect(c3.files['footer.js']).toBe('both footers\n');
+  expect(c3.files['app.js']).toBe('two\n');
+  expect(s.repo.refs.feature).toBe(result.tip);
+  expect(result.tip).toBe(result.created[2]);
+  expect(rb.state()).toEqual({ running: false });
+});
+
+it('skip в середине: второй коммит выброшен, третий всё равно переносится на первый', () => {
+  const s = withFooterConflict();
+  const rb = createRebase(s.repo, BOB);
+  rb.start({ upstream: 'main' });
+  const result = rb.skip();
+  expect(result.status).toBe('done');
+  expect(result.dropped).toEqual([s.F2]);
+  expect(result.created.length).toBe(2);
+  const [c1, c3] = result.created.map((id) => s.repo.commits[id]);
+  expect([c1.message, c3.message]).toEqual(['add header', 'tweak app']);
+  expect(c3.parents).toEqual([result.created[0]]);
+  expect(c3.files['app.js']).toBe('two\n');
+  expect(s.repo.refs.feature).toBe(result.tip);
+  expect(result.tip).toBe(result.created[1]);
+});
+
+it('два конфликта подряд: после первого continue rebase снова останавливается, остальное считается заново', () => {
+  const s = scene();
+  const M3 = s.make(s.M2, { 'header.js': 'other header\n', 'footer.js': 'other footer\n' }, 'main: both');
+  s.repo.refs.main = M3;
+  const rb = createRebase(s.repo, BOB);
+  expect(rb.start({ upstream: 'main' }).commit).toBe(s.F1);
+  expect(rb.state()).toEqual({ running: true, stopped: s.F1, left: 3 });
+  expect(rb.continue({ 'header.js': 'merged header\n' })).toEqual({ status: 'conflict', commit: s.F2, paths: ['footer.js'] });
+  expect(rb.state()).toEqual({ running: true, stopped: s.F2, left: 2 });
+  const result = rb.skip();
+  expect(result.dropped).toEqual([s.F2]);
+  expect(result.created.length).toBe(2);
+  expect(s.repo.commits[result.tip].files['header.js']).toBe('merged header\n');
+});
+
+it('коммит уже стоит на нужном месте: копия не создаётся, а tip переезжает на него (так git «пропускает» уже перенесённое)', () => {
+  const s = scene();
+  // F1 уже влит в main под другим хешем (cherry-pick); переносим на сам F1 — F2 и F3 стоят на нём как раз там, где надо.
+  const picked = cherryPick(s.repo, s.F1, s.M2, BOB);
+  s.repo.refs.main = picked.id;
+  const count = Object.keys(s.repo.commits).length;
+  const result = createRebase(s.repo, BOB).start({ upstream: 'main', onto: s.F1 });
+  expect(result).toEqual({ status: 'done', tip: s.F3, created: [], dropped: [s.F1] });
+  expect(s.repo.refs.feature).toBe(s.F3);
+  expect(Object.keys(s.repo.commits).length).toBe(count);
+});
+
+it('правка, повторяющая старую правку ИЗ ОБЩЕЙ истории, не считается уже перенесённой', () => {
+  // I → A (app.js = two) → B (app.js = one): откат. Дальше main идёт своей дорогой, а feature снова делает app.js = two — как A, но это новая правка.
+  const s = scene();
+  const A = s.make(s.I, { 'app.js': 'two\n' }, 'A: two');
+  const B = s.make(A, { 'app.js': 'one\n' }, 'B: back to one');
+  const mainTip = s.make(B, { 'util.js': 'u\n' }, 'main work');
+  const F = s.make(B, { 'app.js': 'two\n' }, 'F: two again');
+  s.repo.refs = { main: mainTip, feature: F };
+  const result = createRebase(s.repo, BOB).start({ upstream: 'main' });
+  expect(result.status).toBe('done');
+  expect(result.dropped).toEqual([]);
+  expect(result.created.length).toBe(1);
+  expect(s.repo.commits[result.tip].files['app.js']).toBe('two\n');
+  expect(s.repo.commits[result.tip].files['util.js']).toBe('u\n');
+  expect(s.repo.commits[result.tip].parents).toEqual([mainTip]);
+});
+
 it('ошибки: второй start, continue/skip/abort без rebase, отсоединённый HEAD', () => {
   const s = withM3();
   const rb = createRebase(s.repo, BOB);

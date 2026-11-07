@@ -402,6 +402,25 @@ it('почти совпадающие кватернионы: нет NaN', () =>
   near(r, a);
 });
 
+it('произвольные кватернионы: угол от a растёт пропорционально t', () => {
+  const unit = (v) => { const l = Math.hypot(...v); return v.map((c) => c / l); };
+  const dot4 = (p, q) => p.reduce((s, c, i) => s + c * q[i], 0);
+  const a = unit([0.2, -0.4, 0.5, 0.7]);
+  const b = unit([-0.3, 0.6, 0.1, 0.7]);
+  const theta = Math.acos(dot4(a, b));
+  const r = slerp(a, b, 0.3);
+  expect(Math.acos(dot4(a, r))).toBeCloseTo(0.3 * theta, 6);
+  expect(Math.acos(dot4(r, b))).toBeCloseTo(0.7 * theta, 6);
+});
+
+it('близкие кватернионы: веса 1 − t и t, в том числе при −b', () => {
+  const b = qz(33);
+  const expected = qz(30.75);
+  for (const other of [b, b.map((c) => -c)]) {
+    slerp(qz(30), other, 0.25).forEach((c, i) => expect(c).toBeCloseTo(expected[i], 4));
+  }
+});
+
 it('одинаковые кватернионы: нет NaN', () => {
   near(slerp(qz(40), qz(40), 0.7), qz(40));
 });

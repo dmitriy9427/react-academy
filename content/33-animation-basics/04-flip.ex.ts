@@ -519,6 +519,22 @@ it('прерывание: новая анимация начинается с в
   expect(at('a')).toEqual([0, 0]);
 });
 
+it('прерывание по вертикали: видимое место считается и по top', () => {
+  const { fl, at, go } = setup({ a: { left: 0, top: 0 } });
+  go({ a: { left: 0, top: 100 } });
+  fl.tick(500); // на экране a в 100 + (-50) = 50
+  go({ a: { left: 0, top: 0 } });
+  expect(at('a')).toEqual([0, 50]);
+});
+
+it('новый flip заменяет старые анимации: исчезнувший элемент больше не анимируется', () => {
+  const { fl, at, go } = setup({ a: { left: 0, top: 0 }, b: { left: 60, top: 0 } });
+  go({ a: { left: 100, top: 0 }, b: { left: 60, top: 0 } });
+  go({ b: { left: 60, top: 0 } });
+  expect(at('a')).toEqual([0, 0]);
+  expect(fl.isAnimating()).toBe(false);
+});
+
 it('прерывание без смены места: элемент доезжает из текущей точки', () => {
   const { fl, at, go } = setup({ a: { left: 0, top: 0 }, b: { left: 60, top: 0 } });
   go({ a: { left: 100, top: 0 }, b: { left: 60, top: 0 } });

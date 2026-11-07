@@ -308,6 +308,43 @@ it('«ИЛИ» через ||', () => {
   expect(satisfies('3.0.0', '^1.0.0 || ^2.0.0')).toBe(false);
 });
 
+it('граница сравнений: на равной версии >= и <= подходят, > и < — нет', () => {
+  expect(satisfies('1.2.3', '>=1.2.3')).toBe(true);
+  expect(satisfies('1.2.3', '<=1.2.3')).toBe(true);
+  expect(satisfies('1.2.3', '>1.2.3')).toBe(false);
+  expect(satisfies('1.2.3', '<1.2.3')).toBe(false);
+  // на шаг в обе стороны от границы
+  expect(satisfies('1.2.4', '>=1.2.3')).toBe(true);
+  expect(satisfies('1.2.2', '>=1.2.3')).toBe(false);
+  expect(satisfies('1.2.2', '<=1.2.3')).toBe(true);
+  expect(satisfies('1.2.4', '<=1.2.3')).toBe(false);
+  expect(satisfies('1.2.2', '<1.2.3')).toBe(true);
+  expect(satisfies('1.2.4', '>1.2.3')).toBe(true);
+  // числа сравниваются как числа, а не как строки: 10 больше 2
+  expect(satisfies('1.10.0', '>=1.2.3')).toBe(true);
+  expect(satisfies('1.10.0', '<=1.2.3')).toBe(false);
+  expect(satisfies('10.0.0', '<9.9.9')).toBe(false);
+});
+
+it('точное совпадение: любая из трёх частей, = и запись без знака одинаковы', () => {
+  for (const range of ['1.2.3', '=1.2.3']) {
+    expect(satisfies('1.2.3', range)).toBe(true);
+    expect(satisfies('2.2.3', range)).toBe(false);
+    expect(satisfies('1.3.3', range)).toBe(false);
+    expect(satisfies('1.2.2', range)).toBe(false);
+    expect(satisfies('1.2.4', range)).toBe(false);
+  }
+  expect(satisfies('1.2.3', '=1.2.4')).toBe(false);
+  expect(satisfies('0.0.0', '=0.0.0')).toBe(true);
+});
+
+it('«ИЛИ»: хватает любой альтернативы, «И» внутри альтернативы — всех слов', () => {
+  expect(satisfies('1.5.0', '<1.0.0 || >=1.5.0 <2.0.0')).toBe(true);
+  expect(satisfies('1.2.0', '<1.0.0 || >=1.5.0 <2.0.0')).toBe(false);
+  expect(satisfies('2.0.0', '<1.0.0 || >=1.5.0 <2.0.0')).toBe(false);
+  expect(satisfies('0.5.0', '<1.0.0 || >=1.5.0 <2.0.0')).toBe(true);
+});
+
 it('непонятный диапазон — ошибка', () => {
   expect(() => satisfies('1.0.0', 'abc')).toThrow('Invalid range');
   expect(() => satisfies('1.0.0', '1.2.3.4')).toThrow('Invalid range');

@@ -809,6 +809,91 @@ it('catFile: тип, размер и тело любого объекта', () =
   expect(() => g.catFile('f'.repeat(40))).toThrow('unknown object');
 });
 
+it('checkout той ветки, где уже стоим, ничего не делает — даже при несохранённой работе', () => {
+  const g = createMiniGit(options);
+  g.add('a.txt', '1');
+  g.commit('one');
+  g.add('b.txt', '2');
+  expect(() => g.checkout('main')).not.toThrow();
+  expect(g.files()).toEqual({ 'a.txt': '1', 'b.txt': '2' });
+  expect(g.head()).toEqual({ branch: 'main' });
+});
+
+it('checkout принимает только коммиты: id блоба или дерева — «неизвестная ревизия»', () => {
+  const g = createMiniGit(options);
+  g.add('hello.txt', 'hello\n');
+  const commit = g.commit('init');
+  const tree = new TextDecoder().decode(g.catFile(commit).body).match(/tree ([0-9a-f]{40})/)[1];
+  expect(() => g.checkout('ce013625030ba8dba906f756967f9e9ca394464a')).toThrow('unknown revision');
+  expect(() => g.checkout(tree)).toThrow('unknown revision');
+  expect(() => g.checkout(tree.slice(0, 8))).toThrow('unknown revision');
+  expect(g.head()).toEqual({ branch: 'main' });
+});
+
+it('вложенные папки: checkout возвращает файлы по полным путям', () => {
+  const g = createMiniGit(options);
+  g.add('src/lib/util.js', 'u');
+  g.add('src/app.js', 'a');
+  g.add('readme', 'r');
+  g.commit('one');
+  g.branch('base');
+  g.add('src/lib/extra.js', 'e');
+  g.remove('readme');
+  g.commit('two');
+  g.checkout('base');
+  expect(g.files()).toEqual({ readme: 'r', 'src/app.js': 'a', 'src/lib/util.js': 'u' });
+  g.checkout('main');
+  expect(g.files()).toEqual({ 'src/app.js': 'a', 'src/lib/extra.js': 'e', 'src/lib/util.js': 'u' });
+});
+
+it('refs и files отдают ключи по алфавиту, как бы их ни добавляли', () => {
+  const g = createMiniGit(options);
+  g.add('b.txt', '2');
+  g.add('a.txt', '1');
+  g.add('c/x', '3');
+  const id = g.commit('one');
+  g.branch('zeta');
+  g.branch('alpha');
+  expect(Object.keys(g.refs())).toEqual(['alpha', 'main', 'zeta']);
+  expect(Object.keys(g.files())).toEqual(['a.txt', 'b.txt', 'c/x']);
+  expect(g.refs()).toEqual({ alpha: id, main: id, zeta: id });
+});
+
+it('objectCount: блобы, деревья и коммит считаются по одному, повторы не добавляются', () => {
+  const g = createMiniGit(options);
+  expect(g.objectCount()).toBe(0);
+  g.add('hello.txt', 'hello\n');
+  expect(g.objectCount()).toBe(1);
+  g.add('copy.txt', 'hello\n');           // то же содержимое — тот же блоб
+  expect(g.objectCount()).toBe(1);
+  g.commit('one');                         // + корневое дерево + коммит
+  expect(g.objectCount()).toBe(3);
+  g.add('dir/a.txt', '1');                 // + блоб
+  g.commit('two');                         // + корневое дерево, + дерево dir, + коммит
+  expect(g.objectCount()).toBe(7);
+});
+
+it('неудачный commit не расходует время: следующий настоящий коммит получает options.time + 60', () => {
+  const g = createMiniGit(options);
+  g.add('a', '1');
+  g.commit('a');
+  expect(() => g.commit('again')).toThrow('nothing to commit');
+  g.add('a', '2');
+  const b = g.commit('b');
+  expect(new TextDecoder().decode(g.catFile(b).body)).toContain('committer Ann <ann@example.com> 1700000060 +0300');
+});
+
+it('log идёт от текущего коммита к первому и показывает сообщения как есть; после checkout старого коммита — только его предков', () => {
+  const g = createMiniGit(options);
+  g.add('f', '1');
+  const one = g.commit('first line\n\nbody');
+  g.add('f', '2');
+  g.commit('second');
+  expect(g.log().map((e) => e.message)).toEqual(['second', 'first line\n\nbody']);
+  g.checkout(one);
+  expect(g.log()).toEqual([{ id: one, message: 'first line\n\nbody' }]);
+});
+
 it('время коммитов: первый — options.time, каждый следующий на 60 секунд позже', () => {
   const g = createMiniGit(options);
   g.add('a', '1');

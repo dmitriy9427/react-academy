@@ -200,6 +200,23 @@ it('при равенстве очков порядок в списке сохр
   expect(pickIssues(same, {}, now)).toEqual(['p', 'q']);
 });
 
+it('очки: свежесть даёт +2, и этого хватает, чтобы догнать help wanted', () => {
+  const list = [
+    { id: 'old', labels: ['good first issue', 'help wanted'], comments: 0, updatedAt: 900, assignee: null, state: 'open' },
+    { id: 'fresh', labels: ['good first issue'], comments: 0, updatedAt: 970, assignee: null, state: 'open' },
+  ];
+  expect(pickIssues(list, {}, now)).toEqual(['fresh', 'old']);
+});
+
+it('очки: штраф только при comments > 10', () => {
+  const list = [
+    { id: 'quiet', labels: ['good first issue'], comments: 0, updatedAt: 850, assignee: null, state: 'open' },
+    { id: 'ten', labels: ['good first issue'], comments: 10, updatedAt: 900, assignee: null, state: 'open' },
+    { id: 'eleven', labels: ['good first issue'], comments: 11, updatedAt: 950, assignee: null, state: 'open' },
+  ];
+  expect(pickIssues(list, {}, now)).toEqual(['ten', 'quiet', 'eleven']);
+});
+
 it('неверные данные — ошибка, вход не меняется', () => {
   expect(() => pickIssues(null, {}, now)).toThrow('bad issues');
   const copy = JSON.stringify(issues);
@@ -380,6 +397,56 @@ it('readingOrder: вширь от входной точки, без повтор
   expect(map.readingOrder('helper')).toEqual(['helper', 'tokenize']);
   expect(createCodeMap({ a: ['b'], b: ['a', 'c'] }).readingOrder('a')).toEqual(['a', 'b', 'c']);
   expect(() => map.readingOrder('x')).toThrow('unknown');
+});
+
+it('pathTo: при равной длине берётся путь по порядку списков вызовов; короткий путь побеждает длинный, даже если он записан позже', () => {
+  expect(createCodeMap({ a: ['b', 'c'], b: ['d'], c: ['d'] }).pathTo('a', 'd')).toEqual(['a', 'b', 'd']);
+  expect(createCodeMap({ a: ['c', 'b'], b: ['d'], c: ['d'] }).pathTo('a', 'd')).toEqual(['a', 'c', 'd']);
+  // прямой вызов записан последним, но он короче обхода через b и c
+  expect(createCodeMap({ a: ['b', 'd'], b: ['c'], c: ['d'] }).pathTo('a', 'd')).toEqual(['a', 'd']);
+  // обход вглубь пошёл бы по первой ветке до конца и нашёл бы длинный путь
+  expect(createCodeMap({ a: ['b', 'e'], b: ['c'], c: ['d'], d: ['t'], e: ['t'] }).pathTo('a', 't')).toEqual(['a', 'e', 't']);
+});
+
+it('внешние функции (без собственной записи) — тоже полноценные узлы: путь к ним, из них, чтение от них', () => {
+  const map = createCodeMap({ a: ['x'], b: ['x', 'y'] });
+  expect(map.nodes()).toEqual(['a', 'b', 'x', 'y']);
+  expect(map.callers('x')).toEqual(['a', 'b']);
+  expect(map.callers('y')).toEqual(['b']);
+  expect(map.pathTo('x', 'x')).toEqual(['x']);
+  expect(map.pathTo('x', 'y')).toBeNull();
+  expect(map.pathTo('b', 'y')).toEqual(['b', 'y']);
+  expect(map.readingOrder('x')).toEqual(['x']);
+  expect(map.entryPoints()).toEqual(['a', 'b']);
+});
+
+it('порядок узлов: ключи как в объекте, затем внешние в порядке первого появления, без повторов', () => {
+  const map = createCodeMap({ a: ['z', 'y', 'z'], b: ['y', 'x'], c: [] });
+  expect(map.nodes()).toEqual(['a', 'b', 'c', 'z', 'y', 'x']);
+  expect(map.callers('y')).toEqual(['a', 'b']);
+});
+
+it('самовызов: у рекурсивной функции нет «вызывающей» самой себя, но путь и чтение работают', () => {
+  const map = createCodeMap({ f: ['f', 'g'], g: [] });
+  expect(map.callers('f')).toEqual([]);
+  expect(map.callers('g')).toEqual(['f']);
+  expect(map.readingOrder('f')).toEqual(['f', 'g']);
+  expect(map.pathTo('f', 'g')).toEqual(['f', 'g']);
+});
+
+it('readingOrder: узел, достижимый двумя путями разной длины, стоит на месте по самому короткому', () => {
+  // d достижим и через b (глубина 2), и напрямую (глубина 1)
+  expect(createCodeMap({ a: ['b', 'd'], b: ['c', 'd'], c: [], d: ['e'] }).readingOrder('a')).toEqual(['a', 'b', 'd', 'c', 'e']);
+  expect(createCodeMap({ a: [] }).readingOrder('a')).toEqual(['a']);
+});
+
+it('пустой граф и разные виды неверных графов', () => {
+  const empty = createCodeMap({});
+  expect(empty.nodes()).toEqual([]);
+  expect(empty.entryPoints()).toEqual([]);
+  expect(() => empty.callers('a')).toThrow('unknown');
+  for (const bad of [undefined, 'a', 42, [], [['a', 'b']]]) expect(() => createCodeMap(bad)).toThrow('bad graph');
+  for (const value of [null, undefined, { b: 1 }, 5]) expect(() => createCodeMap({ a: value })).toThrow('bad graph');
 });
 
 it('повторы вызовов игнорируются, неверный граф — ошибка', () => {

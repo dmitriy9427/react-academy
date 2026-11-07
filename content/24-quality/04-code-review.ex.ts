@@ -610,6 +610,55 @@ it('порядок файлов на входе не важен; пустой di
   expect(splitPr([], { limit: 100 })).toEqual([]);
 });
 
+it('граница limit у одной единицы и у суммы: ровно limit — не oversized, и следующая единица начинает новую группу', () => {
+  const exact = splitPr([f('a/x.js', 30, 20), f('b/x.js', 1)], { limit: 50 });
+  expect(exact).toEqual([g(['a'], ['a/x.js'], 50), g(['b'], ['b/x.js'], 1)]);
+  const over = splitPr([f('a/x.js', 30, 21), f('b/x.js', 1)], { limit: 50 });
+  expect(over).toEqual([g(['a'], ['a/x.js'], 51, { oversized: true }), g(['b'], ['b/x.js'], 1)]);
+  // сумма по двум единицам: 20 + 30 = ровно limit — одна группа; 20 + 31 — две
+  expect(splitPr([f('a/x.js', 20), f('b/x.js', 30)], { limit: 50 })).toEqual([g(['a', 'b'], ['a/x.js', 'b/x.js'], 50)]);
+  expect(splitPr([f('a/x.js', 20), f('b/x.js', 31)], { limit: 50 }).map((x) => x.lines)).toEqual([20, 31]);
+  // oversized в самом начале и в самом конце, соседи не прилипают ни с какой стороны
+  expect(splitPr([f('a/x.js', 90), f('b/x.js', 5), f('c/x.js', 5), f('d/x.js', 90)], { limit: 50 }).map((x) => [x.units, x.lines, x.oversized])).toEqual([
+    [['a'], 90, true],
+    [['b', 'c'], 10, false],
+    [['d'], 90, true],
+  ]);
+});
+
+it('файл без изменённых строк помещается даже в полностью занятую группу', () => {
+  const files = [f('a/x.js', 30, 20), f('b/x.js', 0, 0)];
+  expect(splitPr(files, { limit: 50 })).toEqual([g(['a', 'b'], ['a/x.js', 'b/x.js'], 50)]);
+  expect(splitPr([f('a/x.js', 30, 20), f('b/x.js', 0, 0), f('c/x.js', 1)], { limit: 50 }).map((x) => x.units)).toEqual([['a', 'b'], ['c']]);
+});
+
+it('порядок: файлы и единицы сортируются обычным сравнением строк (заглавные раньше строчных), а не порядком ввода', () => {
+  const files = [f('b/z.js', 1), f('b/Z.js', 1), f('b/a.js', 1), f('B/x.js', 1)];
+  const result = splitPr(files, { limit: 100 });
+  expect(result).toHaveLength(1);
+  expect(result[0].units).toEqual(['B', 'b']);
+  expect(result[0].files).toEqual(['B/x.js', 'b/Z.js', 'b/a.js', 'b/z.js']);
+});
+
+it('среди готовых единиц первой идёт алфавитно первая, а не первая во входных данных', () => {
+  const files = [f('d/x.js', 10), f('c/x.js', 10), f('b/x.js', 10), f('a/x.js', 10)];
+  const result = splitPr(files, { limit: 10, deps: { d: ['a'] } });
+  expect(result.map((x) => x.units[0])).toEqual(['a', 'b', 'c', 'd']);
+  // зависимость освобождает единицу не раньше, чем выдана зависимость, но и не позже, чем она стала готовой по алфавиту
+  const chain = splitPr(files, { limit: 10, deps: { a: ['d'], b: ['d'] } });
+  expect(chain.map((x) => x.units[0])).toEqual(['c', 'd', 'a', 'b']);
+});
+
+it('механическая группа: единицы без повторов по алфавиту, сгенерированный файл с пометкой mechanical её не создаёт', () => {
+  const files = [f('z/a.js', 5, 5, true), f('a/a.js', 1, 1, true), f('z/b.js', 2, 2, true), f('packages/core/src/x.js', 30)];
+  const result = splitPr(files, { limit: 10 });
+  expect(result[0]).toEqual({ mechanical: true, units: ['a', 'z'], files: ['a/a.js', 'z/a.js', 'z/b.js'], lines: 16, oversized: false });
+  expect(result[1].mechanical).toBe(false);
+  expect(result[1].oversized).toBe(true);
+  const onlyLock = splitPr([f('pnpm-lock.yaml', 10, 10, true), f('a/x.js', 3)], { limit: 10 });
+  expect(onlyLock).toEqual([g(['a'], ['a/x.js'], 3)]);
+});
+
 it('единица раньше своей зависимости не идёт, даже если по алфавиту первая', () => {
   const files = [f('a/x.js', 10), f('b/x.js', 10), f('c/x.js', 10)];
   const result = splitPr(files, { limit: 15, deps: { a: ['c'] } });

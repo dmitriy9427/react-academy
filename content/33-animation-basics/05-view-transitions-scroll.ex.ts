@@ -477,6 +477,98 @@ it('ошибка в update отклоняет все три промиса', asy
   expect(await settle(t.finished)).toBe('Error');
 });
 
+it('пропуск до конца update: новый снимок не делается, finished ждёт update, а не выполняется сразу', async () => {
+  const { log, vt } = setup();
+  const gate = deferred();
+  const t = vt.start(() => gate.promise);
+  t.skipTransition();
+  t.skipTransition();   // повторный пропуск ничего не ломает
+  let done = false;
+  t.finished.then(() => (done = true));
+  await flush();
+  expect(done).toBe(false);
+  gate.resolve();
+  expect(await settle(t.finished)).toBe('ok');
+  expect(log.filter((x) => x === 'capture').length).toBe(1);
+  expect(await settle(t.ready)).toBe('AbortError');
+});
+
+it('пропуск после ready не превращает уже выполненный ready в ошибку', async () => {
+  const { vt } = setup();
+  const t = vt.start(() => {});
+  await t.ready;
+  t.skipTransition();
+  t.skipTransition();
+  expect(await settle(t.ready)).toBe('ok');
+  expect(await settle(t.finished)).toBe('ok');
+});
+
+it('пропуск и потом ошибка update: ready остаётся AbortError, finished и updateCallbackDone — ошибка update', async () => {
+  const { log, vt } = setup();
+  const gate = deferred();
+  const t = vt.start(() => gate.promise.then(() => { throw new Error('boom'); }));
+  t.skipTransition();
+  gate.resolve();
+  expect(await settle(t.ready)).toBe('AbortError');
+  expect(await settle(t.updateCallbackDone)).toBe('Error');
+  expect(await settle(t.finished)).toBe('Error');
+  expect(log).toEqual(['capture']);
+});
+
+it('закончившийся переход больше не «идёт»: следующий start его не пропускает', async () => {
+  const cases = {
+    'обычное завершение': async (t, anim) => { await t.ready; anim.resolve(); await settle(t.finished); },
+    'пропуск во время анимации': async (t) => { await t.ready; t.skipTransition(); await settle(t.finished); },
+    'пропуск до конца update': async (t, anim, gate) => { t.skipTransition(); gate.resolve(); await settle(t.finished); },
+    'ошибка в update': async (t, anim, gate) => { gate.resolve(); await settle(t.finished); },
+  };
+  for (const name of Object.keys(cases)) {
+    const { vt, anim } = setup();
+    const gate = deferred();
+    const failing = name === 'ошибка в update';
+    const first = vt.start(() => (failing ? gate.promise.then(() => { throw new Error('boom'); }) : gate.promise));
+    if (!failing && name !== 'пропуск до конца update') gate.resolve();
+    await cases[name](first, anim, gate);
+    await flush();
+    let skipCalls = 0;
+    const original = first.skipTransition;
+    first.skipTransition = () => { skipCalls++; return original(); };
+    vt.start(() => {});
+    expect(skipCalls, name).toBe(0);
+  }
+});
+
+it('идущий переход пропускается ровно один раз при следующем start', async () => {
+  const { vt, log } = setup();
+  const gate = deferred();
+  const first = vt.start(() => gate.promise);
+  const second = vt.start(() => {});
+  const third = vt.start(() => {});
+  expect(await settle(first.ready)).toBe('AbortError');
+  expect(await settle(second.ready)).toBe('AbortError');
+  gate.resolve();
+  await settle(first.finished);
+  expect(log.filter((x) => x === 'capture').length).toBeGreaterThanOrEqual(3);
+  expect(await settle(third.ready)).toBe('ok');
+});
+
+it('конец старого пропущенного перехода не «забывает» новый: следующий start всё ещё пропускает его', async () => {
+  const { vt } = setup();
+  const gateA = deferred();
+  const gateB = deferred();
+  const a = vt.start(() => gateA.promise);
+  const b = vt.start(() => gateB.promise);   // a пропущен, текущий — b
+  expect(await settle(a.ready)).toBe('AbortError');
+  gateA.resolve();
+  expect(await settle(a.finished)).toBe('ok');   // старый переход полностью завершился
+  await flush();
+  const c = vt.start(() => {});
+  expect(await settle(b.ready)).toBe('AbortError');   // b всё ещё считался идущим, и c его пропустил
+  gateB.resolve();
+  expect(await settle(b.finished)).toBe('ok');
+  expect(await settle(c.ready)).toBe('ok');
+});
+
 it('без поддержки: update вызывается, capture и play — нет', async () => {
   const { log, vt } = setup({ supported: false });
   const t = vt.start(() => { log.push('update'); });

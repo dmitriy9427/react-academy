@@ -412,6 +412,44 @@ it('вырожденный треугольник -> null', () => {
   expect(shadeTriangle([[0, 0, 0], [1, 1, 1], [2, 2, 2]], CAM, [0, 0, -1])).toBeNull();
 });
 
+it('общее положение: ни одной нулевой координаты, ничего не совпадает с осями', () => {
+  // независимый расчёт: b − a = [3, −3, −1], c − a = [−1, 3, −5], их векторное произведение = [18, 16, 6], длина √616
+  const tri = [[1, 2, 3], [4, -1, 2], [0, 5, -2]];
+  const len = Math.sqrt(616);
+  const n = [18 / len, 16 / len, 6 / len];
+  const cam = [3, 3, 3];
+  const r = shadeTriangle(tri, cam, [-2, -3, -1], 0.2);
+  expect(r.normal[0]).toBeCloseTo(n[0], 9);
+  expect(r.normal[1]).toBeCloseTo(n[1], 9);
+  expect(r.normal[2]).toBeCloseTo(n[2], 9);
+  // свет идёт по [−2, −3, −1], значит НА свет смотрит [2, 3, 1] (длина √14)
+  const diffuse = (2 * n[0] + 3 * n[1] + 1 * n[2]) / Math.sqrt(14);
+  expect(r.brightness).toBeCloseTo(0.2 + 0.8 * diffuse, 9);
+  // длина lightDir роли не играет
+  expect(shadeTriangle(tri, cam, [-20, -30, -10], 0.2).brightness).toBeCloseTo(r.brightness, 9);
+  // свет сзади грани (идёт вдоль нормали, от камеры «внутрь» грани): остаётся только ambient
+  expect(shadeTriangle(tri, cam, [18, 16, 6], 0.2).brightness).toBeCloseTo(0.2, 9);
+});
+
+it('изнанка считается от вершины a, а не от начала координат', () => {
+  const tri = [[1, 2, 3], [4, -1, 2], [0, 5, -2]];
+  // эта камера — по ту же сторону от начала координат, что и нормаль, но ЗА плоскостью грани: n·cam = 2.50, а n·a = 2.74
+  expect(shadeTriangle(tri, [1, 2, 2], [-2, -3, -1])).toBeNull();
+  // а эта — перед гранью (n·cam = 5.22 > 2.74)
+  expect(shadeTriangle(tri, [3, 3, 3], [-2, -3, -1])).not.toBeNull();
+  // камера точно в плоскости грани (a + (b − a)) тоже не видит её: dot = 0
+  expect(shadeTriangle(tri, [4, -1, 2], [-2, -3, -1])).toBeNull();
+});
+
+it('камера точно в плоскости грани её не видит (граница dot = 0)', () => {
+  expect(shadeTriangle(TRI, [3, 4, 0], [0, 0, -1])).toBeNull();
+  expect(shadeTriangle(TRI, [3, 4, 0.001], [0, 0, -1])).not.toBeNull();
+});
+
+it('нулевой lightDir не ломает расчёт: остаётся ambient', () => {
+  expect(shadeTriangle(TRI, CAM, [0, 0, 0], 0.3).brightness).toBeCloseTo(0.3, 9);
+});
+
 it('наклонная грань в пространстве', () => {
   const tri = [[0, 0, 0], [0, 0, -2], [0, 3, 0]];
   const r = shadeTriangle(tri, [10, 0, 0], [-1, 0, 0], 0);

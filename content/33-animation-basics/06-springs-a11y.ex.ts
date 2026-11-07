@@ -722,6 +722,28 @@ it('одинаково на 30 и 144 Гц', () => {
   expect(at(1000 / 30)).toBeCloseTo(at(1000 / 144), 2);
 });
 
+it('масса: ускорение = сила / масса, в 4 раза тяжелее — разгон примерно в 4 раза медленнее', () => {
+  const light = createSpring({ mass: 1 });
+  const heavy = createSpring({ mass: 4 });
+  for (const s of [light, heavy]) {
+    s.set(1);
+    s.tick(0);
+    s.tick(8);
+  }
+  expect(heavy.get()).toBeGreaterThan(0);
+  const ratio = light.get() / heavy.get();
+  expect(ratio).toBeGreaterThan(3);
+  expect(ratio).toBeLessThan(5);
+});
+
+it('покой требует обоих условий: одной скорости мало', () => {
+  const s = createSpring({ restSpeed: 1e9 });
+  s.set(1);
+  s.tick(0);
+  s.tick(16);
+  expect(s.isResting()).toBe(false);
+});
+
 it('jump: мгновенно, без onRest', () => {
   const updates = [];
   let rests = 0;

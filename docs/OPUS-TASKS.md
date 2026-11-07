@@ -19,18 +19,20 @@
 - [x] Модуль 49 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–04, все exercise с `walkthrough`).
 - [x] Модуль 47 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–06, все exercise с `walkthrough`).
 - [x] Модуль 48 готов: проверить и добавить в WALKTHROUGH_REQUIRED (уроки 01–05, все exercise с `walkthrough`).
-- [ ] Модуль 50 готов (папки 50-levels, 51-senior-skills, 52-interviews, 53-learning; 6 уроков): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`).
-- [ ] Модуль 33 готов (33-animation-basics, 6 уроков; 01, 04, 06 — Opus): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`).
-- [ ] Модуль 37 готов (37-math, 8 уроков; 01, 05, 07 — Opus): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`). Визуализации/песочницы модуля в браузере Sonnet не открывал — стоит пройтись (особенно baryDemo и noiseDemo в 37/08).
-- [ ] Модуль 22 готов (22-bundlers, 6 уроков): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`). Лабы проверены на реальных esbuild 0.28, webpack 5.112, Vite 8.3.5.
-- [ ] Модуль 23 готов (23-packages, 4 урока): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`).
-- [ ] Модуль 24 готов (24-quality, 4 урока): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`). Лабы прогнаны на реальных ESLint 10.14, Prettier 3.9, jscodeshift 17.4, git 2.50.
-- [ ] Модуль 25 готов (25-git, 4 урока): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`). Лабы прогнаны на git 2.50.1 и Node 24.12; модели сверены с настоящим git (merge-file, merge-base, hash-object, write-tree, commit-tree, rebase, rev-list, reflog, bisect, describe).
+- [x] Модуль 50 готов (папки 50-levels, 51-senior-skills, 52-interviews, 53-learning; 6 уроков): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`).
+- [x] Модуль 33 готов (33-animation-basics, 6 уроков; 01, 04, 06 — Opus): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`).
+- [x] Модуль 37 готов (37-math, 8 уроков; 01, 05, 07 — Opus): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`). Визуализации/песочницы модуля в браузере Sonnet не открывал — стоит пройтись (особенно baryDemo и noiseDemo в 37/08).
+- [x] Модуль 22 готов (22-bundlers, 6 уроков): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`). Лабы проверены на реальных esbuild 0.28, webpack 5.112, Vite 8.3.5.
+- [x] Модуль 23 готов (23-packages, 4 урока): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`).
+- [x] Модуль 24 готов (24-quality, 4 урока): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`). Лабы прогнаны на реальных ESLint 10.14, Prettier 3.9, jscodeshift 17.4, git 2.50.
+- [x] Модуль 25 готов (25-git, 4 урока): проверить и добавить в WALKTHROUGH_REQUIRED (все exercise с `walkthrough`). Лабы прогнаны на git 2.50.1 и Node 24.12; модели сверены с настоящим git (merge-file, merge-base, hash-object, write-tree, commit-tree, rebase, rev-list, reflog, bisect, describe).
+- [ ] Модуль 26 (Docker), уроки 01–03 готовы: **лабы не прогонялись** — на машине автора нет `docker`. Прогнать на машине с Docker 24+ все три лабы (`containersLab`, `dockerfileLab`, `cacheLab`: `content/26-docker/0N-*.ex.ts`), сверить `check.sample` с настоящим выводом (особенно: формат строк `#N время текст` в `docker build --progress=plain`, строка `transferring context`, число строк `CACHED` во второй сборке, вывод `docker history`) и поправить правила, если расходятся. Когда модуль 26 будет готов целиком — проверить и добавить в WALKTHROUGH_REQUIRED.
 
 ## Очередь
 
 - [ ] **Проверка модулей Sonnet** — после каждого готового модуля: выборочно 2–3 задачи (заготовка, тесты не
-      проверяют реализацию, разбор понятен), глубина теории, введение; добавить модуль в `WALKTHROUGH_REQUIRED`
+      проверяют реализацию, разбор понятен), глубина теории, введение, понятность джуну (прочитать хотя бы один урок
+      целиком и выписать необъяснённые термины и аббревиатуры, в статье и в `.ex.ts`); добавить модуль в `WALKTHROUGH_REQUIRED`
       (`content/content.test.ts`). Найденные проблемы — исправить или вернуть Sonnet задачей в SONNET-TASKS.md.
 - [x] **Формат «лаба» 🧪** для части IV (22–28) и частей 29: то, что не запускается в браузере (CLI, Docker, CI,
       Git). Новый тип контента и компонент: пошаговая лабораторная (команды, ожидаемый вывод, самопроверка через
@@ -39,8 +41,9 @@
 - [ ] **33–36 Анимации:** GSAP и Motion в рантайме превью (`src/preview/runtime.tsx`), визуализации кривых
       easing, таймлайна, FLIP, Canvas 2D/SVG. Модули писать самому или: инфраструктура + план → уроки Sonnet.
       Модуль 33: план — [modules/33-animation-basics.md](modules/33-animation-basics.md); 01 ✅, 04 ✅, 06 ✅. Opus по 33
-      закончил; 02, 03, 05 — в очереди Sonnet. Затем 34 GSAP, 35 Motion
-      (библиотеки в рантайм превью), 36 Canvas/SVG.
+      закончил; 02, 03, 05 — в очереди Sonnet. Затем 34 GSAP, 35 Motion, 36 Canvas/SVG.
+      **Модуль 34 (не закоммичено):** `gsap`, `@gsap/react`, `motion` подключены; план — [modules/34-gsap.md](modules/34-gsap.md); 34/01 ✅.
+      **Следующий шаг:** `TimelineViz` и 34/02, затем поставить уроки 03, 04, 06–14 в очередь Sonnet.
 - [ ] **37–41 Математика, графика, WebGL, Three.js, R3F:** интерактивные визуализации векторов и матриц, среда с
       canvas/WebGL в iframe, three и @react-three/fiber в превью.
       Сделано: `three`, `@react-three/fiber`, `@react-three/drei` в превью (ленивая загрузка, `src/engine/react-env.ts`);
@@ -58,6 +61,19 @@
 ## Сделано
 
 (дата, задача, где результат)
+
+- 2026-11-07 — GSAP и Motion в превью, 34/01 tweens-ease: `gsap`, `@gsap/react`, `motion` в `LAZY_MODULES` (`src/engine/react-env.ts`, `withDefaultInterop` — иначе
+  `import gsap from 'gsap'` давал весь модуль), `optimizeDeps`, тесты в `react-env.test.ts`; план `docs/modules/34-gsap.md` (14 уроков) с правилами проверки на настоящем GSAP;
+  урок `content/34-gsap/01-tweens-ease.{mdx,ex.ts}` (6 задач, 2 квиза, песочница). 34 добавлен в `WALKTHROUGH_REQUIRED`. `npm test` 3361, typecheck, vite build — зелёные; песочница проверена в headless Chrome. Не закоммичено (модуль не готов). Замечено, не чинил: в консоли
+  превью есть предупреждение React про `act`, не связанное с кодом песочницы: `IS_REACT_ACT_ENVIRONMENT = true` выставляет `src/engine/react-env.ts`, и оно действует и в iframe-превью.
+
+- 2026-11-07 — проверка модулей 22–25, 33, 37, 50 (38 уроков, 163 exercise): у всех уроков введение по шаблону, битых ссылок нет, у всех
+  exercise разбор ≥3 шагов, заготовки без решения; выборочно читана теория (33/02, 50/01, 25/04). `WALKTHROUGH_REQUIRED` →
+  `/^\.\/(09|1[0-6]|2[2-59]|3[0-37]|4[4-9]|5[0-3])-/`. Новая проверка — мутации решений (`docs/snippets/mutate.mts`): 160 задач из 163
+  (не проверены `eulerThree` — react-среда, `miniGit` и `codeMap` — мутанты роняют прогон). Добавлены тесты в 12 задачах (37/05, 37/06, 37/08, 33/03, 33/04, 33/06, 51/01,
+  51/02, 53/01), остальное возвращено Sonnet задачей «Дыры в тестах». Баг движка: `toBeCloseTo` принимал `null` за 0 (`src/engine/expect.ts`,
+  тест в `engine.test.ts`). В браузере: песочницы 37/01–08 и 33/01–06 без ошибок и переполнения, baryDemo и noiseDemo 37/08 сверены с ручным
+  расчётом; интерактив остальных песочниц не проверялся. `npm test` 3312, typecheck, vite build — зелёные. Не закоммичено.
 
 - 2026-11-01 — 37/07 curves: модель `src/components/viz/math/curves.ts` (+ `curves.test.ts`: де Кастельжо = Бернштейн,
   касательная, разбиение, Catmull-Rom Барри — Голдмана с alpha и выброс при α = 0, B-сплайн, таблица длин дуги),

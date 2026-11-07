@@ -515,6 +515,24 @@ it('good/bad до start, после reset и после ответа — оши�
   expect(done.log()).toEqual([]);
 });
 
+it('после ответа ни good, ни bad ничего не записывают: журнал не растёт, ответ не меняется', () => {
+  const four = { a: [], b: ['a'], c: ['b'], d: ['c'], e: ['d'] };
+  const done = createBisect(four);
+  done.start('e', ['a']);
+  done.good();
+  expect(done.bad()).toEqual({ status: 'done', first: 'd' });
+  const before = done.log();
+  expect(before.length).toBe(2);
+  expect(() => done.bad()).toThrow('already finished');
+  expect(() => done.good()).toThrow('already finished');
+  expect(() => done.bad()).toThrow('already finished');
+  expect(done.log()).toEqual(before);
+  // новый поиск после ответа начинается с чистого листа и снова даёт вердикты как обычно
+  expect(done.start('e', ['b'])).toMatchObject({ status: 'test', commit: 'c' });
+  expect(done.bad()).toEqual({ status: 'done', first: 'c' });
+  expect(done.log()).toEqual(['bad c']);
+});
+
 it('граф не меняется, список goods из аргумента — тоже', () => {
   const copy = JSON.stringify(G);
   const goods = ['c2'];

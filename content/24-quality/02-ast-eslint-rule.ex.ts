@@ -634,6 +634,22 @@ it('сообщения сортируются по строке и колонк�
   ]);
 });
 
+it('порядок сообщений не зависит от порядка обхода: на одной строке — по колонке, между строками — по строке', () => {
+  // :exit сначала выходит из вложенного вызова b(…) (1:3), потом из внешнего a(…) (1:1), потом из console.log(…) (2:1)
+  const rule = make((c) => ({ 'CallExpression:exit': (n) => c.report({ node: n, message: 'call' }) }));
+  const messages = createLinter({ r: rule }).verify(ast_NEST(), SRC_NEST, { rules: { r: 'warn' } });
+  expect(messages.map((m) => m.line + ':' + m.column)).toEqual(['1:1', '1:3', '2:1']);
+  // правило, которое жалуется в обратном порядке (Program:exit обходит узлы само), тоже получает отсортированный результат
+  const reverse = make((c) => ({
+    'Program:exit': (program) => {
+      const calls = [program.body[1].expression, program.body[0].expression.arguments[0], program.body[0].expression];
+      for (const node of calls) c.report({ node, message: 'r' });
+    },
+  }));
+  const sorted = createLinter({ r: reverse }).verify(ast_NEST(), SRC_NEST, { rules: { r: 'warn' } });
+  expect(sorted.map((m) => m.line + ':' + m.column)).toEqual(['1:1', '1:3', '2:1']);
+});
+
 it('sourceCode.getText(node) возвращает текст узла, getText() — весь текст', () => {
   const rule = make((c) => ({
     CallExpression(node) {
@@ -924,6 +940,38 @@ it('две правки на одном диапазоне: применяетс
   const result = applyFixes('abcdef', [a, b]);
   expect(result.output).toBe('abXef');
   expect(result.messages).toEqual([b]);
+});
+
+it('порядок правок определяется началом, а при равном начале — концом, а не порядком в списке', () => {
+  // длинная правка начинается раньше короткой, но заканчивается позже: применяется длинная, короткая внутри неё пропускается
+  const long = msg(1, 1, { range: [0, 10], text: 'A' });
+  const inner = msg(1, 3, { range: [2, 4], text: 'X' });
+  for (const order of [[long, inner], [inner, long]]) {
+    const result = applyFixes('0123456789ab', order);
+    expect(result.output).toBe('Aab');
+    expect(result.messages).toEqual([inner]);
+  }
+  // одинаковое начало: сначала та, что короче
+  const short = msg(1, 1, { range: [2, 4], text: 'X' });
+  const wide = msg(1, 1, { range: [2, 6], text: 'Y' });
+  for (const order of [[short, wide], [wide, short]]) {
+    const result = applyFixes('0123456789', order);
+    expect(result.output).toBe('01X456789');
+    expect(result.messages).toEqual([wide]);
+  }
+});
+
+it('оставшиеся сообщения: на одной строке — по колонке, независимо от того, были они с правкой или без', () => {
+  const plainFar = msg(1, 9);
+  const skipped = msg(1, 4, { range: [3, 8], text: 'B' });
+  const plainNear = msg(1, 2);
+  const lateRight = msg(2, 7);
+  const lateLeft = msg(2, 3);
+  const result = applyFixes('0123456789', [lateRight, plainFar, skipped, msg(1, 1, { range: [0, 5], text: 'A' }), lateLeft, plainNear]);
+  expect(result.messages).toEqual([plainNear, skipped, plainFar, lateLeft, lateRight]);
+  // без правок вообще: тот же список в том же порядке, как пришёл (не сортируется)
+  const given = [msg(3, 1), msg(1, 5), msg(1, 2)];
+  expect(applyFixes('abc', given).messages).toEqual([given[0], given[1], given[2]]);
 });
 
 it('сообщения без правок и пропущенные правки возвращаются, отсортированные по позиции', () => {

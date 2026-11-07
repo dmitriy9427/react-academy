@@ -99,6 +99,15 @@ describe('runTests', () => {
     expect(res.tests?.every((t) => t.passed)).toBe(true);
   });
 
+  it('toBeCloseTo: не-число не считается нулём', async () => {
+    const res = await runTests('', `
+      it('a', () => { expect(0.001).toBeCloseTo(0) });
+      it('b', () => { expect(null).toBeCloseTo(0) });
+      it('c', () => { expect('0').toBeCloseTo(0) });
+    `);
+    expect(res.tests?.map((t) => t.passed)).toEqual([true, false, false]);
+  });
+
   it('resolves / rejects / toThrow', async () => {
     const res = await runTests(
       '',

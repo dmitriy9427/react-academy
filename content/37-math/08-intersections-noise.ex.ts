@@ -99,6 +99,11 @@ it('наклонная плоскость x + y = 2', () => {
   expect(t).toBeCloseTo(1, 9);
 });
 
+it('общее положение: участвуют все координаты', () => {
+  // P = origin + dir = (2, 0, 3.5); (P − planePoint) · normal = −4 + 1 + 3 = 0
+  expect(rayPlane([1, 2, 3], [1, -2, 0.5], [4, -1, 2], [2, 1, 2])).toBeCloseTo(1, 9);
+});
+
 it('параллельный луч — null', () => {
   expect(rayPlane([0, 4, 0], [1, 0, 0], [0, 1, 0], [0, 1, 0])).toBeNull();
 });
@@ -198,6 +203,18 @@ it('касание (дискриминант = 0) считается попад�
 it('сфера со смещённым центром', () => {
   const t = raySphere([10, 0, 0], [-1, 0, 0], [4, 0, 0], 1);
   expect(t).toBeCloseTo(5, 9);
+});
+
+it('начало на поверхности и луч внутрь: наименьшее t >= 0 — это 0', () => {
+  expect(raySphere([0, 0, -2], [0, 0, 1], C, 2)).toBeCloseTo(0, 9);
+});
+
+it('центр смещён по всем осям', () => {
+  expect(raySphere([1, 2, 3], [0, 0, -1], [1, 2, -4], 2)).toBeCloseTo(5, 9);
+});
+
+it('начало внутри и dir не единичный: больший корень тоже делится на a', () => {
+  expect(raySphere([1, 2, -4], [0, 0, 2], [1, 2, -4], 2)).toBeCloseTo(1, 9);
 });
 
 it('точка попадания лежит на поверхности', () => {
@@ -447,6 +464,15 @@ it('наклонный луч: точка origin + t·dir = сумма верш�
   expect(wa + wb + wc).toBeCloseTo(1, 9);
   [0, 1, 2].forEach((i) => expect(wa * A[i] + wb * B[i] + wc * C[i]).toBeCloseTo(hit[i], 9));
   expect(hit[2]).toBeCloseTo(0, 9);
+});
+
+it('треугольник смещён от начала координат по всем осям', () => {
+  const r = rayTriangle([2, 3, 10], [0, 0, -1], [1, 2, 3], [5, 2, 3], [1, 6, 3]);
+  expect(r).not.toBeNull();
+  expect(r.t).toBeCloseTo(7, 9);
+  expect(r.bary[0]).toBeCloseTo(0.5, 9);
+  expect(r.bary[1]).toBeCloseTo(0.25, 9);
+  expect(r.bary[2]).toBeCloseTo(0.25, 9);
 });
 
 it('треугольник не в плоскости z = 0 (повёрнутый)', () => {

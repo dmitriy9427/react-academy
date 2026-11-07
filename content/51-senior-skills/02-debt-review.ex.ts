@@ -361,6 +361,23 @@ it('валидация', () => {
   expect(() => l.plan({ capacityDays: 10, budgetShare: 1.5 })).toThrow('bad budget');
 });
 
+it('plan сортирует: добавленный позже, но с большим score идёт первым', () => {
+  const l = createDebtLedger();
+  l.add({ id: 'lo', title: 'lo', type: 't', delayCost: 1, effort: 1 });
+  l.add({ id: 'hi', title: 'hi', type: 't', delayCost: 5, effort: 1 });
+  expect(l.plan({ capacityDays: 10, budgetShare: 0.1 })).toEqual({ picked: ['hi'], used: 1, left: 0 });
+});
+
+it('валидация: не числа, а budgetShare = 1 допустим', () => {
+  const l = createDebtLedger();
+  expect(() => l.add({ id: 'n', title: 'x', type: 't', delayCost: NaN, effort: 1 })).toThrow('bad item');
+  expect(() => l.add({ id: 'n', title: 'x', type: 't', delayCost: '5', effort: 1 })).toThrow('bad item');
+  expect(() => l.add({ id: 'n', title: 'x', type: 't', delayCost: 1, effort: Infinity })).toThrow('bad item');
+  expect(() => l.add({ id: 'n', title: 'x', type: 't', delayCost: 1, effort: 1, growth: 'x' })).toThrow('bad item');
+  expect(() => l.plan({ capacityDays: NaN, budgetShare: 0.5 })).toThrow('bad budget');
+  expect(l.plan({ capacityDays: 10, budgetShare: 1 }).left).toBe(10);
+});
+
 it('пустой реестр', () => {
   const l = createDebtLedger();
   expect(l.report()).toEqual({ open: 0, totalCost: 0, byType: {} });

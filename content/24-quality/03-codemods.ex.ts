@@ -535,6 +535,24 @@ it('remove последнего оператора без перевода ст�
   expect(runner.run(removeCall('b'), L('a();', 'b();')).output).toBe(L('a();', ''));
 });
 
+// Код без точек с запятой: узел-выражение a() заканчивается прямо перед переводом строки, но он не оператор.
+reg("a()\nb()\n", () => N("Program",[0,8],[1,0,3,0],{body:[N("ExpressionStatement",[0,3],[1,0,1,3],{expression:N("CallExpression",[0,3],[1,0,1,3],{callee:N("Identifier",[0,1],[1,0,1,1],{name:"a"}),arguments:[],optional:false})}),N("ExpressionStatement",[4,7],[2,0,2,3],{expression:N("CallExpression",[4,7],[2,0,2,3],{callee:N("Identifier",[4,5],[2,0,2,1],{name:"b"}),arguments:[],optional:false})})],sourceType:"module"}));
+
+reg("\nb()\n", () => N("Program",[1,5],[2,0,3,0],{body:[N("ExpressionStatement",[1,4],[2,0,2,3],{expression:N("CallExpression",[1,4],[2,0,2,3],{callee:N("Identifier",[1,2],[2,0,2,1],{name:"b"}),arguments:[],optional:false})})],sourceType:"module"}));
+reg("b()\n", () => N("Program",[0,4],[1,0,2,0],{body:[N("ExpressionStatement",[0,3],[1,0,1,3],{expression:N("CallExpression",[0,3],[1,0,1,3],{callee:N("Identifier",[0,1],[1,0,1,1],{name:"b"}),arguments:[],optional:false})})],sourceType:"module"}));
+
+it('remove съедает перевод строки только у оператора; у выражения внутри оператора он остаётся', () => {
+  const src = L('a()', 'b()', '');
+  const removeExpr = (file, api) => {
+    const j = api.jscodeshift;
+    const root = j(file.source);
+    root.find(j.CallExpression, { callee: { name: 'a' } }).remove();
+    return root.toSource();
+  };
+  expect(runner.run(removeExpr, src).output).toBe(L('', 'b()', ''));
+  expect(runner.run(removeCall('a'), src).output).toBe(L('b()', ''));
+});
+
 it('независимые правки применяются за один проход', () => {
   const sources = [];
   const result = runner.run((file, api) => {
@@ -565,6 +583,13 @@ it('transform вернул undefined — файл не тронут', () => {
 
 it('вызов j(узел) раньше j(текст) — ошибка', () => {
   expect(() => runner.run((file, api) => api.jscodeshift({ type: 'Program', range: [0, 1] }), 'f(1);')).toThrow();
+});
+
+it('ровно десять изменяющих проходов — ещё можно, одиннадцатый — уже ошибка', () => {
+  const growTo = (n) => (file) => (file.source.length < n ? file.source + 'x' : undefined);
+  expect(runner.run(growTo(10), '')).toEqual({ output: 'xxxxxxxxxx', passes: 10 });
+  expect(() => runner.run(growTo(11), '')).toThrow(/converge/);
+  expect(runner.run(growTo(0), '')).toEqual({ output: '', passes: 0 });
 });
 
 it('codemod, который не сходится, не зацикливает запуск', () => {

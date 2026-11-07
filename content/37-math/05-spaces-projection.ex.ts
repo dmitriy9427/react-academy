@@ -250,6 +250,13 @@ it('глубина нелинейна: середина диапазона NDC �
   expect(ndc(m, [0, 0, -2000 / 1001])[2]).toBeCloseTo(0);
 });
 
+it('близкие near и far: границы точные, а не «почти»', () => {
+  const m = perspective(60, 1, 1, 3);
+  expect(ndc(m, [0, 0, -1])[2]).toBeCloseTo(-1, 9);
+  expect(ndc(m, [0, 0, -3])[2]).toBeCloseTo(1, 9);
+  expect(ndc(m, [0, 0, -1.5])[2]).toBeCloseTo(0, 9);
+});
+
 it('бесконечная дальняя плоскость', () => {
   const m = perspective(60, 1, 0.5, Infinity);
   expect(m.every(Number.isFinite)).toBe(true);
@@ -362,6 +369,16 @@ it('камера в произвольном месте: viewProj = P · V', () 
   expect(r.y).toBeCloseTo(300);
   const up = projectToScreen([0, 1, 0], vp, 600, 600);
   expect(up.y).toBeLessThan(300);
+});
+
+it('матрица общего вида: участвуют все её элементы', () => {
+  const vp = mulM(persp(60, 1.5, 0.1, 100), viewOf([3, 4, 8], [1, 0, -2]));
+  const p = [2, 1, -1];
+  const c = mulV(vp, [p[0], p[1], p[2], 1]);
+  const r = projectToScreen(p, vp, 600, 400);
+  expect(r.x).toBeCloseTo(((c[0] / c[3] + 1) / 2) * 600, 6);
+  expect(r.y).toBeCloseTo(((1 - c[1] / c[3]) / 2) * 400, 6);
+  expect(r.depth).toBeCloseTo((c[2] / c[3] + 1) / 2, 6);
 });
 
 it('ортографическая проекция тоже работает (w = 1)', () => {
@@ -489,6 +506,37 @@ it('ортографическая камера: лучи параллельны
   close(b.origin, [2.5, 0, -1]);
 });
 
+it('общие значения: смещённый и неквадратный canvas, камера не на осях — начало и направление сходятся с проекцией', () => {
+  const vp = mulM(persp(50, 1.6, 0.1, 200), viewOf([6, 4, 9], [0, 1, 0]));
+  const inv = invert(vp);
+  const rect = { left: 37, top: 91, width: 640, height: 400 };
+  for (const [fx, fy] of [[0.1, 0.8], [0.73, 0.21], [0.5, 0.5], [0.95, 0.05]]) {
+    const ray = screenToRay(rect.left + fx * rect.width, rect.top + fy * rect.height, rect, inv);
+    // 1) начало луча лежит на ближней плоскости ровно под курсором: в NDC это (2·fx − 1, 1 − 2·fy, −1)
+    const c = mulV(vp, [...ray.origin, 1]);
+    expect(c[0] / c[3]).toBeCloseTo(2 * fx - 1, 4);
+    expect(c[1] / c[3]).toBeCloseTo(1 - 2 * fy, 4);
+    expect(c[2] / c[3]).toBeCloseTo(-1, 4);
+    // 2) луч направлен вглубь: точка дальше по лучу проецируется в тот же пиксель, но глубже
+    const far = ray.origin.map((x, i) => x + ray.direction[i] * 20);
+    const f = mulV(vp, [...far, 1]);
+    expect(f[0] / f[3]).toBeCloseTo(2 * fx - 1, 4);
+    expect(f[1] / f[3]).toBeCloseTo(1 - 2 * fy, 4);
+    expect(f[2] / f[3]).toBeGreaterThan(-1);
+    expect(Math.hypot(...ray.direction)).toBeCloseTo(1, 9);
+  }
+});
+
+it('пол: клик по пикселю даёт ту точку пола, которая в этот пиксель проецируется', () => {
+  const vp = mulM(persp(55, 1.5, 0.1, 100), viewOf([7, 6, 8], [1, 0, -2]));
+  const rect = { left: 12, top: 40, width: 600, height: 400 };
+  const ground = [2.5, 0, -3.5];
+  const c = mulV(vp, [...ground, 1]);
+  const px = rect.left + ((c[0] / c[3] + 1) / 2) * rect.width;
+  const py = rect.top + ((1 - c[1] / c[3]) / 2) * rect.height;
+  close(rayToGround(screenToRay(px, py, rect, invert(vp))), ground, 3);
+});
+
 it('луч из центра камеры, смотрящей на начало координат, падает в начало', () => {
   const vp = mulM(persp(60, 1, 0.1, 100), viewOf([0, 5, 10], [0, 0, 0]));
   const hit = rayToGround(screenToRay(200, 200, RECT, invert(vp)));
@@ -499,6 +547,11 @@ it('клик над горизонтом и луч вдоль пола — по�
   const vp = mulM(persp(60, 1, 0.1, 100), viewOf([0, 5, 10], [0, 0, 0]));
   expect(rayToGround(screenToRay(200, 0, RECT, invert(vp)))).toBeNull();
   expect(rayToGround({ origin: [0, 1, 0], direction: [1, 0, 0] })).toBeNull();
+});
+
+it('луч начинается ровно на полу: пол не позади, точка — само начало луча', () => {
+  close(rayToGround({ origin: [1, 0, 2], direction: [0, -1, 0] }), [1, 0, 2]);
+  close(rayToGround({ origin: [-4, 0, 7], direction: [0.6, 0.8, 0] }), [-4, 0, 7]);
 });
 
 it('камера под полом смотрит вниз — пол позади', () => {
