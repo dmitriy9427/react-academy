@@ -2,8 +2,18 @@
 
 export type Level = 'J' | 'M' | 'S' | 'S+';
 
-/** Где выполняется код: Web Worker, iframe с React и DOM, или компилятор TypeScript. */
-export type Env = 'js' | 'react' | 'types';
+/** Где выполняется код: Web Worker, iframe с React и DOM, компилятор TypeScript или GPU (GLSL через WebGL2). */
+export type Env = 'js' | 'react' | 'types' | 'glsl';
+
+/** Сетка для вершинного шейдера (урок 42/12): src/engine/glsl.ts. */
+export interface MeshOptions {
+  /** 'plane' — плоскость 2×2 в XZ (нормаль +Y), 'sphere' — сфера радиуса 1. По умолчанию 'plane'. */
+  kind?: 'plane' | 'sphere';
+  /** Делений по стороне (у сферы — по широте, по долготе вдвое больше). По умолчанию 32. */
+  segments?: number;
+  /** 'points' — рисовать вершины точками (размер — gl_PointSize). По умолчанию треугольники. */
+  primitive?: 'triangles' | 'points';
+}
 export type Lang = 'js' | 'ts';
 
 export interface LessonFrontmatter {
@@ -36,7 +46,11 @@ export interface ExerciseDef {
   title: string;
   kind?: 'code' | 'bug';
   level?: Level;
-  /** По умолчанию 'js'. 'react' — тесты с Testing Library; 'types' — проверка компилятором TS. */
+  /**
+   * По умолчанию 'js'. 'react' — тесты с Testing Library; 'types' — проверка компилятором TS;
+   * 'glsl' — starter/solution это фрагментный шейдер, тесты рисуют его на GPU (render, compile, diff — src/engine/glsl.ts),
+   * рядом с редактором живое превью и картинка-цель (решение).
+   */
   env?: Env;
   /** Для env 'js': 'ts' — типы вырезаются перед запуском. */
   lang?: Lang;
@@ -45,6 +59,27 @@ export interface ExerciseDef {
   tests: string;
   hints?: string[];
   walkthrough?: Walkthrough;
+  /** glsl: разрешение превью [w, h] (крупные пиксели) и отношение сторон холста. */
+  pixels?: [number, number];
+  aspect?: number;
+  /** glsl, ping-pong (шейдер объявил `uniform sampler2D uState`): размер текстур состояния [w, h]. */
+  state?: [number, number];
+  /** glsl, ping-pong: как показать состояние — фрагментный шейдер (uState, vUv) или 'points' (частицы). */
+  display?: string;
+  /** glsl, ping-pong: шагов симуляции за кадр в живом превью. */
+  steps?: number;
+  /** glsl, постпроцессинг (шейдер объявил `uniform sampler2D uScene`): шейдер сцены; по умолчанию DEFAULT_SCENE. */
+  scene?: string;
+  /** glsl, постпроцессинг: сколько проходов шейдера (uPass = 0..passes−1, uPrevious — выход прошлого). */
+  passes?: number;
+  /** glsl: показывать картинку решения рядом («повтори картинку»), по умолчанию true. */
+  target?: boolean;
+  /** glsl, вершинный шейдер (пишет gl_Position): какую сетку рисовать — плоскость или сфера, сколько делений, треугольники или точки. */
+  mesh?: MeshOptions;
+  /** glsl, вершинный шейдер: свой фрагментный шейдер вместо подобранного по выходам (vUv, vNormal, vColor). */
+  fragment?: string;
+  /** glsl, вершинный шейдер: каркас (рёбра треугольников) поверх заливки; по умолчанию — когда нет vNormal. */
+  wireframe?: boolean;
 }
 
 /** 🔮 Предскажи вывод. expected проверяется автотестом контента — он обязан совпадать с реальным выводом. */
@@ -78,10 +113,30 @@ export interface PlaygroundDef {
   type: 'playground';
   id: string;
   title?: string;
-  /** 'react' — живое превью компонента (export default). */
-  env?: 'js' | 'react';
+  /** 'react' — живое превью компонента (export default); 'glsl' — шейдерная песочница (фрагментный шейдер). */
+  env?: 'js' | 'react' | 'glsl';
   lang?: Lang;
   code: string;
+  /** glsl: рисовать в маленьком разрешении [ширина, высота] и показывать крупные пиксели с сеткой. */
+  pixels?: [number, number];
+  /** glsl: отношение ширины к высоте холста, по умолчанию 2. */
+  aspect?: number;
+  /** glsl, ping-pong (шейдер объявил `uniform sampler2D uState`): размер текстур состояния [w, h]. */
+  state?: [number, number];
+  /** glsl, ping-pong: как показать состояние — фрагментный шейдер (uState, vUv) или 'points' (частицы). */
+  display?: string;
+  /** glsl, ping-pong: шагов симуляции за кадр в живом превью. */
+  steps?: number;
+  /** glsl, постпроцессинг (шейдер объявил `uniform sampler2D uScene`): шейдер сцены; по умолчанию DEFAULT_SCENE. */
+  scene?: string;
+  /** glsl, постпроцессинг: сколько проходов шейдера (uPass = 0..passes−1, uPrevious — выход прошлого). */
+  passes?: number;
+  /** glsl, вершинный шейдер (пишет gl_Position): сетка — плоскость или сфера, деления, треугольники или точки. */
+  mesh?: MeshOptions;
+  /** glsl, вершинный шейдер: свой фрагментный шейдер вместо подобранного по выходам. */
+  fragment?: string;
+  /** glsl, вершинный шейдер: каркас поверх заливки. */
+  wireframe?: boolean;
 }
 
 export interface EventLoopStep {

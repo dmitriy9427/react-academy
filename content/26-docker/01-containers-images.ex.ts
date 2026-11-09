@@ -348,6 +348,13 @@ it('формы порта', () => {
   expect(run('docker run -p 8080:80 -p 8443:443 nginx').ports.map((p) => p.host)).toEqual([8080, 8443]);
 });
 
+it('границы номера порта: 1 и 65535 допустимы, 0 и 65536 — нет', () => {
+  expect(run('docker run -p 1:1 nginx').ports[0]).toMatchObject({ host: 1, container: 1 });
+  expect(run('docker run -p 65535:65535 nginx').ports[0]).toMatchObject({ host: 65535, container: 65535 });
+  expect(() => run('docker run -p 80:0 nginx')).toThrow('invalid port');
+  expect(() => run('docker run -p 80:65536 nginx')).toThrow('invalid port');
+});
+
 it('переменные: со значением, без значения, со знаком = внутри, повтор перезаписывает', () => {
   const r = run('docker run -e A=1 -e B -e URL=postgres://u:p@db/x?a=b --env A=2 app');
   expect(r.env).toEqual({ A: '2', B: null, URL: 'postgres://u:p@db/x?a=b' });

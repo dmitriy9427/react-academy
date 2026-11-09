@@ -243,6 +243,24 @@ it('экранирование в кавычках', () => {
   expect(parseCompose('x: "back\\\\slash"')).toEqual({ x: 'back\\slash' });
 });
 
+it('кавычки и «#»: экранированная кавычка не закрывает строку; «\\» в одинарных — обычный символ; апостроф в слове — не кавычка', () => {
+  expect(parseCompose('x: "a \\" # b"  # c')).toEqual({ x: 'a " # b' });
+  expect(parseCompose("x: 'a\\'  # c")).toEqual({ x: 'a\\' });
+  expect(parseCompose("x: it's  # c")).toEqual({ x: "it's" });
+  expect(parseCompose('x: a #b')).toEqual({ x: 'a' });
+});
+
+it('пустые кавычки — пустая строка', () => {
+  expect(parseCompose('a: ""\nb: \'\'')).toEqual({ a: '', b: '' });
+});
+
+it('в ошибках номер строки считается с единицы и учитывает пустые строки и комментарии', () => {
+  expect(() => parseCompose('a: 1\n\n# x\n  b: 2')).toThrow('unexpected indent at line 4');
+  expect(() => parseCompose('a:\n\tb: 1')).toThrow('tab in indentation at line 2');
+  expect(() => parseCompose('a: 1\na: 2')).toThrow('duplicate key a at line 2');
+  expect(() => parseCompose('a: 1\nслово')).toThrow('bad line 2: слово');
+});
+
 it('числа и булевы значения остаются строками', () => {
   expect(parseCompose('a: 3000\nb: true\nc: 1.5')).toEqual({ a: '3000', b: 'true', c: '1.5' });
 });
@@ -783,6 +801,31 @@ it('ошибки конфигурации: ничего не создаётся'
   expect(createCompose({ services: { web: { depends_on: ['ghost'] } } }).up()).toEqual({ log: [], error: 'unknown service: ghost (required by web)' });
   expect(createCompose({ services: { a: { depends_on: ['b'] }, b: { depends_on: ['a'] } } }).up().error).toMatch(/cycle/);
   expect(createCompose({ services: { db: {}, api: { depends_on: { db: { condition: 'service_healthy' } } } } }).up()).toEqual({ log: [], error: 'no healthcheck: db (required by api)' });
+});
+
+it('сети можно перечислить и словарём (с настройками или пустыми)', () => {
+  const c = createCompose({
+    services: { front: { networks: { fnet: {} } }, api: { networks: { fnet: null, bnet: { aliases: ['backend'] } } }, db: { networks: { bnet: {} } } },
+    networks: { fnet: null, bnet: null },
+  });
+  expect(c.up().log.slice(0, 2)).toEqual(['Network app_bnet Created', 'Network app_fnet Created']);
+  expect(c.reachable('front', 'api')).toBe(true);
+  expect(c.reachable('front', 'db')).toBe(false);
+});
+
+it('повторный цикл up → down → up → down: каждый контейнер останавливается один раз', () => {
+  const c = createCompose({ services: { a: {}, b: { depends_on: ['a'] } } });
+  c.up();
+  c.down();
+  c.up();
+  expect(c.down()).toEqual([
+    'Container app-b-1 Stopped',
+    'Container app-b-1 Removed',
+    'Container app-a-1 Stopped',
+    'Container app-a-1 Removed',
+    'Network app_default Removed',
+  ]);
+  expect(c.down()).toEqual([]);
 });
 
 it('сеть default создаётся, только если ею кто-то пользуется', () => {

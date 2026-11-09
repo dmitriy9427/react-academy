@@ -727,3 +727,51 @@
     display: none;
   }
 }
+
+/* FrameThreadsViz — кадр по потокам */
+.ft .lt-seg.ft-work {
+  background: var(--violet);
+  border-radius: 1px;
+  box-shadow: none;
+  min-width: 2px;
+}
+.ft-frames {
+  height: 24px;
+}
+.ft-tick {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+}
+.ft-tick.fresh {
+  background: var(--ok);
+}
+.ft-tick.stale {
+  background: var(--fail);
+  opacity: 0.55;
+}
+.ft-track {
+  position: relative;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+}
+.ft-box {
+  position: absolute;
+  top: 2px;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+}
+.ft-box.left {
+  background: var(--accent);
+}
+.ft-box.tr {
+  background: var(--ok);
+}
+.ft-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}

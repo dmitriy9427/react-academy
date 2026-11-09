@@ -898,12 +898,13 @@ grep -cE '^#[0-9]+ [0-9.]+ building' build.log
     },
     {
       title: 'Большой контекст и .dockerignore',
-      text: 'Перед сборкой Docker упаковывает папку целиком («контекст») и отправляет демону; в журнале есть строка `transferring context`. Создадим файл на 20 МБ и посмотрим, сколько передаётся. Потом исключим файл через `.dockerignore` и сравним.',
+      text: 'Файлы, которые просят инструкции `COPY`, передаются из контекста демону; в журнале есть строка `transferring context`. Наш основной Dockerfile копирует только `deps.txt` и `src`, поэтому BuildKit не стал бы передавать лишний файл. Сделаем отдельный файл сборки с `COPY . /ctx`, который просит всё, как это часто бывает в проектах. Создадим файл на 20 МБ и посмотрим, сколько передаётся. Потом исключим его через `.dockerignore` и сравним.',
       commands: `
 dd if=/dev/zero of=big.bin bs=1048576 count=20 2>/dev/null
-docker build --progress=plain -t cachelab . 2>&1 | grep "transferring context"
+printf 'FROM alpine:3.20\nCOPY . /ctx\n' > Dockerfile.ctx
+docker build --progress=plain -f Dockerfile.ctx -t cachelab-ctx . 2>&1 | grep "transferring context"
 echo "big.bin" > .dockerignore
-docker build --progress=plain -t cachelab . 2>&1 | grep "transferring context"
+docker build --progress=plain -f Dockerfile.ctx -t cachelab-ctx . 2>&1 | grep "transferring context"
 `,
       check: {
         type: 'output',
@@ -930,6 +931,6 @@ docker build --progress=plain -t cachelab . 2>&1 | grep "transferring context"
       },
     },
   ],
-  cleanup: `docker rmi cachelab
+  cleanup: `docker rmi cachelab cachelab-ctx
 cd .. && rm -rf cachelab`,
 });

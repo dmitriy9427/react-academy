@@ -11,6 +11,7 @@ import { Inline } from './Inline';
 import { WalkthroughPanel } from './WalkthroughPanel';
 import { ReactPreview } from './ReactPreview';
 import { useLessonId } from './LessonContext';
+import { ShaderExercisePreview, useShaderEditor } from './shader/ShaderExercisePreview';
 
 type Panel = 'none' | 'solution' | 'diff' | 'tests' | 'preview' | 'walkthrough';
 
@@ -29,6 +30,8 @@ export function Exercise({ data, children }: { data: ExerciseDef; children?: Rea
   const [confirmSolution, setConfirmSolution] = useState(false);
   const [attempts, setAttempts] = useState(0);
   const [previewRun, setPreviewRun] = useState(0);
+
+  const shader = useShaderEditor(data.env === 'glsl' ? code : null);
 
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(saveTimer.current), []);
@@ -86,7 +89,15 @@ export function Exercise({ data, children }: { data: ExerciseDef; children?: Rea
       </header>
       {children && <div className="block-body">{children}</div>}
 
-      <CodeEditor value={code} onChange={onChange} onRun={check} ariaLabel={`Решение задачи «${data.title}»`} />
+      <CodeEditor
+        value={code}
+        onChange={onChange}
+        onRun={check}
+        ariaLabel={`Решение задачи «${data.title}»`}
+        lang={data.env === 'glsl' ? 'glsl' : 'js'}
+        diagnostics={shader.diagnostics}
+      />
+      {data.env === 'glsl' && <ShaderExercisePreview data={data} editor={shader} />}
 
       <div className="toolbar">
         <button className="btn btn-primary" onClick={check} disabled={running}>
@@ -179,7 +190,7 @@ export function Exercise({ data, children }: { data: ExerciseDef; children?: Rea
               Сравнить с моим кодом
             </button>
           </div>
-          <CodeEditor value={data.solution.trim()} readOnly ariaLabel="Эталонное решение" />
+          <CodeEditor value={data.solution.trim()} readOnly ariaLabel="Эталонное решение" lang={data.env === 'glsl' ? 'glsl' : 'js'} />
         </div>
       )}
       {panel === 'walkthrough' && data.walkthrough && <WalkthroughPanel data={data.walkthrough} />}

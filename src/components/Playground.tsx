@@ -5,8 +5,18 @@ import type { LogEntry } from '../engine/harness';
 import { CodeEditor } from './CodeEditor';
 import { ConsoleOutput } from './ConsoleOutput';
 import { ReactPreview } from './ReactPreview';
+import { ShaderPlayground } from './shader/ShaderPlayground';
 
-export function Playground({ data, code: codeProp, title }: { data?: PlaygroundDef; code?: string; title?: string }) {
+type Props = { data?: PlaygroundDef; code?: string; title?: string };
+
+export function Playground(props: Props) {
+  const { data } = props;
+  if (data?.env === 'glsl')
+    return <ShaderPlayground code={data.code} title={data.title ?? props.title} pixels={data.pixels} aspect={data.aspect} state={data.state} display={data.display} steps={data.steps} scene={data.scene} passes={data.passes} mesh={data.mesh} fragment={data.fragment} wireframe={data.wireframe} />;
+  return <CodePlayground {...props} />;
+}
+
+function CodePlayground({ data, code: codeProp, title }: Props) {
   const initial = (data?.code ?? codeProp ?? '').trim();
   const isReact = data?.env === 'react';
   const [code, setCode] = useState(initial);

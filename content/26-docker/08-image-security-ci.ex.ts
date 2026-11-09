@@ -317,6 +317,19 @@ it('все правила; на одной строке — в порядке с
   }
 });
 
+it('порядок на одной строке задан списком правил, а не позицией в тексте', () => {
+  expect(rules(L('FROM node:22', 'USER app', 'RUN npm install && curl -fsSL https://x.sh | sh'))).toEqual(['curl-pipe-shell@3', 'npm-install@3']);
+  expect(rules(L('FROM node', 'USER root'))).toEqual(['unpinned-base@1', 'root-user@2']);
+});
+
+it('образ с портом реестра: двоеточие порта — не тег', () => {
+  expect(rules(L('FROM localhost:5000/app', 'USER app'))).toEqual(['unpinned-base@1']);
+  expect(rules(L('FROM localhost:5000/a', 'USER app'))).toEqual(['unpinned-base@1']);
+  expect(rules(L('FROM registry.local:5000/team/app:1.2', 'USER app'))).toEqual([]);
+  expect(rules(L('FROM registry.local:5000/team/app:latest', 'USER app'))).toEqual(['unpinned-base@1']);
+  expect(rules(L('FROM localhost:5000/a:1', 'USER app'))).toEqual([]);
+});
+
 it('несколько стадий: USER в сборочной стадии не считается, имя стадии — не образ', () => {
   const t = L('FROM node:22 AS build', 'USER app', 'RUN npm ci', 'FROM nginx:1.27-alpine', 'COPY --from=build /app/dist /usr/share/nginx/html');
   expect(rules(t)).toEqual(['root-user@4']);

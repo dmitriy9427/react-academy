@@ -430,6 +430,14 @@ it('шаблон: только имена файлов, звёздочка не 
   expect(finalFiles('FROM x\nCOPY package*.json /d/', w)).toEqual(['/d/package-lock.json', '/d/package.json']);
 });
 
+it('одна точка, шаблон или папка без «/» на конце назначения — это всё равно папка', () => {
+  const w = { context: ['a.txt', 'b.txt', 'sub/c.txt'] };
+  expect(finalFiles('FROM x\nCOPY . /app', w)).toEqual(['/app/a.txt', '/app/b.txt', '/app/sub/c.txt']);
+  expect(finalFiles('FROM x\nCOPY ./ /app', w)).toEqual(['/app/a.txt', '/app/b.txt', '/app/sub/c.txt']);
+  expect(finalFiles('FROM x\nCOPY *.txt /d', w)).toEqual(['/d/a.txt', '/d/b.txt']);
+  expect(finalFiles('FROM x\nCOPY sub /d', w)).toEqual(['/d/c.txt']);
+});
+
 it('нет источника — ошибка с именем как написано', () => {
   expect(() => finalFiles('FROM x\nCOPY missing.txt /d', { context: ['a.txt'] })).toThrow('not found: missing.txt');
   expect(() => finalFiles('FROM x AS a\nFROM y\nCOPY --from=a /nothing /d', { context: [] })).toThrow('not found: /nothing');

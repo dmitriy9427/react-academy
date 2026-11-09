@@ -10,7 +10,10 @@ import userEvent from '@testing-library/user-event';
 import { runCode, runTests, type LogEntry, type RunResult } from './harness';
 import { formatTranspileError, transpile } from './transpile';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+/** Testing Library требует тестовую среду React, а в живом превью из-за неё сыплются предупреждения про act. */
+const setActEnvironment = (value: boolean) => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = value;
+};
 
 const MODULES: Record<string, unknown> = {
   react: React,
@@ -26,11 +29,34 @@ const MODULES: Record<string, unknown> = {
  * Тяжёлые библиотеки (three — сотни килобайт) грузятся, только когда код их импортирует:
  * перед запуском ищем require('…') в скомпилированном коде и подгружаем нужное.
  */
-const LAZY_MODULES: Record<string, () => Promise<unknown>> = {
+const LAZY_MODULES: Record<string, () => Promise<object>> = {
   three: () => import('three'),
   '@react-three/fiber': () => import('@react-three/fiber'),
   '@react-three/drei': () => import('@react-three/drei'),
+  gsap: () => import('gsap'),
+  'gsap/CustomEase': () => import('gsap/CustomEase'),
+  'gsap/Draggable': () => import('gsap/Draggable'),
+  'gsap/DrawSVGPlugin': () => import('gsap/DrawSVGPlugin'),
+  'gsap/Flip': () => import('gsap/Flip'),
+  'gsap/InertiaPlugin': () => import('gsap/InertiaPlugin'),
+  'gsap/MorphSVGPlugin': () => import('gsap/MorphSVGPlugin'),
+  'gsap/MotionPathPlugin': () => import('gsap/MotionPathPlugin'),
+  'gsap/Observer': () => import('gsap/Observer'),
+  'gsap/ScrambleTextPlugin': () => import('gsap/ScrambleTextPlugin'),
+  'gsap/ScrollSmoother': () => import('gsap/ScrollSmoother'),
+  'gsap/ScrollTrigger': () => import('gsap/ScrollTrigger'),
+  'gsap/SplitText': () => import('gsap/SplitText'),
+  'gsap/TextPlugin': () => import('gsap/TextPlugin'),
+  '@gsap/react': () => import('@gsap/react'),
+  motion: () => import('motion'),
+  'motion/react': () => import('motion/react'),
 };
+
+/**
+ * Sucrase разворачивает `import x from 'm'` в `m.__esModule ? m.default : m`, а у объекта из import() этого флага
+ * нет: `import gsap from 'gsap'` дал бы весь модуль вместо gsap.
+ */
+const withDefaultInterop = (mod: object) => ('default' in mod ? { __esModule: true, ...mod } : mod);
 
 /** Подгрузить ленивые модули, которые требует скомпилированный код. */
 export async function loadLazyModules(compiled: string): Promise<void> {
@@ -39,7 +65,7 @@ export async function loadLazyModules(compiled: string): Promise<void> {
     [...names]
       .filter((name) => !(name in MODULES) && name in LAZY_MODULES)
       .map(async (name) => {
-        MODULES[name] = await LAZY_MODULES[name]();
+        MODULES[name] = withDefaultInterop(await LAZY_MODULES[name]());
       }),
   );
 }
@@ -96,6 +122,7 @@ export async function runReactTests(code: string, tests: string): Promise<RunRes
     };
   }
   await loadLazyModules(compiled.code);
+  setActEnvironment(true);
   const scope = createModuleScope();
   return runTests(compiled.code, '', {
     extraGlobals: { ...scope, ...testGlobals() },
@@ -113,6 +140,7 @@ export async function evaluateModule(
     return { result: { logs: [{ level: 'error', text: compiled.error }], error: compiled.error, durationMs: 0 }, exports: {} };
   }
   await loadLazyModules(compiled.code);
+  setActEnvironment(false);
   const scope = createModuleScope();
   const result = await runCode(compiled.code, { extraGlobals: { ...scope }, maxWaitMs: 0, onLog });
   return { result, exports: scope.module.exports };

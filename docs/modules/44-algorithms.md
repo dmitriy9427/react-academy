@@ -65,3 +65,20 @@ O(1)…O(n²), амортизация, константы. Массив vs Map/S
 - 03 ✅ (5 задач + 2 квиза: isMinHeap, minHeap, lruCache, scheduler)
 - 04 ✅ (4 задачи + квиз: lowerBound, twoPointers, longestUnique, maxSubarray; в дополнение к плану)
 - Коммит модуля ✅
+
+## Этап 5 — задачи для лайвкодинга (план Opus, 2026-11-08)
+
+Новые уроки после модуля 21. Общие требования — [00-web.md](00-web.md), «Что требуется от переделки». Формат
+задач — как на собеседовании: условие, ограничения, примеры; в `walkthrough` — как рассуждать вслух (уточнить
+вход, наивное решение и его O, улучшение, граничные случаи). 6–8 задач на урок, уровни easy/medium.
+
+- **05-recursion-backtracking** ⬜: рекурсия и стек вызовов, мемоизация, перебор с возвратом. Задачи:
+  `flattenDeep`, `permutations`, `subsets`, `generateParentheses`, `climbStairs` (мемо), `nestedSum`.
+- **06-dp-basics** ⬜: динамическое программирование на таблице чисел (заполнить таблицу целиком). Задачи:
+  `coinChange`, `longestCommonSubsequence`, `houseRobber`, `editDistance` (S), `maxProfit`.
+- **07-strings-arrays** ⬜: частые задачи строк и массивов. Задачи: `isAnagram`, `groupAnagrams`, `validBrackets`,
+  `mergeIntervals`, `rotateMatrix`, `productExceptSelf`, `compressString`, `isPalindrome`.
+- **08-frontend-algorithms** ⬜: задачи, которые дают фронтендерам. Задачи: `diffObjects`, `flattenObject` /
+  `unflatten`, `treeToList` / `listToTree` (по `parentId`), `findPathInTree`, `highlightMatches` (поиск подстрок для
+  автокомплита), `paginate`, `chunkArray`.
+Вопросы в каждом уроке: «оцени сложность», «можно ли быстрее», «что если вход огромный».

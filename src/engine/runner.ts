@@ -1,17 +1,18 @@
 // Запуск кода. Три среды:
 //  - js/ts  — новый Web Worker на каждый запуск: бесконечный цикл или забытый setInterval не повесят страницу;
 //  - types  — отдельный воркер с компилятором TypeScript (тяжёлый, грузится только по требованию);
-//  - react  — iframe с React и Testing Library (нужен настоящий DOM).
+//  - react  — iframe с React и Testing Library (нужен настоящий DOM);
+//  - glsl   — тот же воркер, тесты рисуют шейдер через OffscreenCanvas + WebGL2 (src/engine/glsl.ts).
 
 import type { RunResult } from './harness';
 import { runInFrame } from './frame';
 
-export type Env = 'js' | 'react' | 'types';
+export type Env = 'js' | 'react' | 'types' | 'glsl';
 export type Lang = 'js' | 'ts';
 
 export type WorkerRequest =
   | { kind: 'run'; code: string; lang?: Lang }
-  | { kind: 'test'; code: string; tests: string; lang?: Lang };
+  | { kind: 'test'; code: string; tests: string; lang?: Lang; env?: Env };
 
 export type RunRequest = WorkerRequest & { env?: Env };
 
@@ -58,5 +59,6 @@ export function execute(request: RunRequest): Promise<RunResult> {
   }
 
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-  return inWorker(worker, rest, HARD_TIMEOUT_MS);
+  // glsl: шейдер рисуется в воркере (OffscreenCanvas + WebGL2) — зависший на GPU цикл не повесит страницу
+  return inWorker(worker, env === 'glsl' && rest.kind === 'test' ? { ...rest, env } : rest, HARD_TIMEOUT_MS);
 }

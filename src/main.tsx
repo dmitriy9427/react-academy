@@ -19,6 +19,8 @@ import './styles/viz-ds.css';
 import './styles/viz-anim.css';
 import './styles/viz-ci.css';
 import './styles/viz-math.css';
+import './styles/viz-shader.css';
+import './styles/viz-net.css';
 
 const router = createBrowserRouter([
   {

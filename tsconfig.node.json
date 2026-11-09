@@ -18,6 +18,7 @@
     "jsx": "react-jsx"
   },
   "include": [
+    "src/**/*.test-util.ts",
     "vite.config.ts",
     "src/**/*.test.ts",
     "content/**/*.test.ts",

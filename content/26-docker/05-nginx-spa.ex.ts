@@ -384,6 +384,11 @@ it('«#» внутри кавычек — не комментарий; комм�
   expect(c.directives).toEqual([{ name: 'add_header', args: ['X', 'a#b'] }, { name: 'listen', args: ['80'] }]);
 });
 
+it('комментарий в самом конце файла, без перевода строки', () => {
+  expect(parseNginxConf('server { listen 80; } # конец').directives).toEqual([{ name: 'listen', args: ['80'] }]);
+  expect(parseNginxConf('server { add_header X "a b"; }\n# хвост').directives).toEqual([{ name: 'add_header', args: ['X', 'a b'] }]);
+});
+
 it('директивы верхнего уровня и чужие блоки игнорируются', () => {
   const c = parseNginxConf('worker_processes 1;\nevents { x 1; }\nserver { listen 80; upstream_x { a b; } location /a { x 1; if_block { y; } } }');
   expect(c.directives).toEqual([{ name: 'listen', args: ['80'] }]);
@@ -596,6 +601,23 @@ it('регулярный location для картинок сильнее пре�
 it('бесконечная цепочка переходов обрывается статусом 500', () => {
   const conf = parseNginxConf('server { location / { try_files $uri /loop; } location /loop { try_files $uri /; } }');
   expect(serve(conf, [], '/x')).toEqual({ status: 500, headers: {} });
+});
+
+it('граница цепочки: 10 внутренних переходов ещё можно, 11 — уже 500', () => {
+  const rule = (k) => 'location = /p' + k + ' { try_files $uri /p' + (k + 1) + '; }';
+  const chain = (last) => parseNginxConf('server { ' + Array.from({ length: last }, (_, k) => rule(k)).join(' ') + ' location = /p' + last + ' { return 418; } }');
+  expect(serve(chain(10), [], '/p0')).toEqual({ status: 418, headers: {} });
+  expect(serve(chain(11), [], '/p0')).toEqual({ status: 500, headers: {} });
+  expect(serve(chain(1), [], '/p0')).toEqual({ status: 418, headers: {} });
+});
+
+it('Location добавляется только к кодам 300–399 и только если адрес указан', () => {
+  const conf = parseNginxConf('server { location = /a { return 300 /x; } location = /b { return 399 /x; } location = /c { return 400 /x; } location = /d { return 302; } location = /e { return 299 /x; } }');
+  expect(serve(conf, [], '/a').headers).toEqual({ Location: '/x' });
+  expect(serve(conf, [], '/b').headers).toEqual({ Location: '/x' });
+  expect(serve(conf, [], '/c').headers).toEqual({});
+  expect(serve(conf, [], '/d').headers).toEqual({});
+  expect(serve(conf, [], '/e').headers).toEqual({});
 });
 
 it('переход попадает именно в location нового адреса', () => {

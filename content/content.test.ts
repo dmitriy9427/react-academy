@@ -3,6 +3,10 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { createProcessor } from '@mdx-js/mdx';
+import remarkFrontmatter from 'remark-frontmatter';
+import remarkGfm from 'remark-gfm';
+import { parse as parseYaml } from 'yaml';
 import { runCode, runTests } from '../src/engine/harness';
 import { checkLabOutput } from '../src/engine/lab';
 import { transpile } from '../src/engine/transpile';
@@ -12,7 +16,7 @@ import type { ContentDef, ExerciseDef, LessonFrontmatter } from '../src/data/typ
 
 const loadLib = async (name: string) => readFileSync(new URL(`../node_modules/typescript-api/lib/${name}`, import.meta.url), 'utf8');
 
-/** Выполнить задачу так же, как в приложении (кроме env 'react' — для него react.test.ts). */
+/** Выполнить задачу так же, как в приложении (кроме env 'react' — react.test.ts, и 'glsl' — shader.test.ts). */
 function check(def: ExerciseDef, code: string) {
   if (def.env === 'types') return typecheck(code, def.tests, loadLib);
   const prepare = (src: string) => (def.lang === 'ts' ? transpile(src, { modules: false }) : src);
@@ -20,7 +24,7 @@ function check(def: ExerciseDef, code: string) {
 }
 
 /** Модули, где у каждой задачи обязателен разбор. Список растёт по мере того, как разборы пишутся для старых модулей. */
-const WALKTHROUGH_REQUIRED = /^\.\/(09|1[0-6]|2[2-59]|3[0-47]|4[4-9]|5[0-3])-/;
+const WALKTHROUGH_REQUIRED = /^\.\/(00|09|1[0-6]|2[2-69]|3[0-47]|4[24-9]|5[0-3])-/;
 
 const files = import.meta.glob<Record<string, ContentDef>>('./*/*.ex.ts', { eager: true });
 const lessons = import.meta.glob<string>('./*/*.mdx', { query: '?raw', import: 'default', eager: true });
@@ -42,7 +46,7 @@ for (const [path, defs] of Object.entries(files)) {
         });
       }
 
-      if (def.type === 'exercise' && def.env !== 'react') {
+      if (def.type === 'exercise' && def.env !== 'react' && def.env !== 'glsl') {
         it(`${name}: решение проходит все тесты`, async () => {
           const res = await check(def, def.solution);
           const failed = res.tests?.filter((t) => !t.passed) ?? [];
@@ -90,7 +94,7 @@ for (const [path, defs] of Object.entries(files)) {
         });
       }
 
-      if (def.type === 'playground' && def.env !== 'react') {
+      if (def.type === 'playground' && def.env !== 'react' && def.env !== 'glsl') {
         it(`${name}: песочница выполняется без ошибок`, async () => {
           const res = await runCode(def.lang === 'ts' ? transpile(def.code, { modules: false }) : def.code);
           expect(res.error).toBeUndefined();
@@ -100,6 +104,53 @@ for (const [path, defs] of Object.entries(files)) {
   });
 }
 
+const mdxParser = createProcessor({ remarkPlugins: [remarkFrontmatter, remarkGfm] });
+
+/** Выражения {…} в тексте статьи, кроме комментариев: MDX выполняет их при показе, и неизвестное имя роняет страницу. */
+function textExpressions(source: string): string[] {
+  const found: string[] = [];
+  const walk = (node: { type: string; value?: string; position?: { start: { line: number } }; children?: never[] }) => {
+    if ((node.type === 'mdxFlowExpression' || node.type === 'mdxTextExpression') && !/^\s*\/\*[\s\S]*\*\/\s*$/.test(node.value ?? '')) {
+      found.push(`строка ${node.position?.start.line}: {${node.value}}`);
+    }
+    node.children?.forEach(walk);
+  };
+  walk(mdxParser.parse(source) as never);
+  return found;
+}
+
+/** Ошибка разбора YAML или null. `@@` — замена `$` в String.raw-коде лаб. */
+function yamlError(text: string): string | null {
+  try {
+    parseYaml(text.replaceAll('@@', '$'), { uniqueKeys: false });
+    return null;
+  } catch (error) {
+    return String((error as Error).message).split('\n')[0];
+  }
+}
+
+describe('YAML в уроках разбирается', () => {
+  for (const [path, source] of Object.entries(lessons)) {
+    const blocks = [...source.matchAll(/```ya?ml\n([\s\S]*?)```/g)].map((m) => m[1]);
+    if (blocks.length === 0) continue;
+    it(path, () => {
+      const errors = blocks.map((block) => [block.split('\n')[0], yamlError(block)]).filter(([, error]) => error);
+      expect(errors).toEqual([]);
+    });
+  }
+  for (const [path, defs] of Object.entries(files)) {
+    for (const [name, def] of Object.entries(defs)) {
+      if (def.type !== 'lab') continue;
+      const yamlFiles = def.steps.flatMap((step) => (step.file && /\.ya?ml$/.test(step.file.path) ? [step.file] : []));
+      if (yamlFiles.length === 0) continue;
+      it(`${path} ${name}`, () => {
+        const errors = yamlFiles.map((f) => [f.path, yamlError(f.code)]).filter(([, error]) => error);
+        expect(errors).toEqual([]);
+      });
+    }
+  }
+});
+
 describe('уроки', () => {
   it('каждая папка контента — модуль из curriculum (иначе уроки не видны в приложении)', () => {
     const slugs = new Set(ALL_MODULES.map((m) => m.slug));
@@ -108,6 +159,10 @@ describe('уроки', () => {
   });
 
   for (const [path, source] of Object.entries(lessons)) {
+    it(`${path}: фигурные скобки в тексте только внутри обратных кавычек`, () => {
+      expect(textExpressions(source)).toEqual([]);
+    });
+
     it(`${path}: frontmatter заполнен`, () => {
       const fm = frontmatters[path];
       expect(fm?.title).toBeTruthy();

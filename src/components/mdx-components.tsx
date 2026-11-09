@@ -5,6 +5,11 @@ import { EventLoopViz } from './EventLoopViz';
 import { Exercise } from './Exercise';
 import { Lab } from './Lab';
 import { Playground } from './Playground';
+import { RasterViz } from './viz/shader/RasterViz';
+import { ParallelViz } from './viz/shader/ParallelViz';
+import { PingPongViz } from './viz/shader/PingPongViz';
+import { RaymarchViz } from './viz/shader/RaymarchViz';
+import { BlurKernelViz } from './viz/shader/BlurKernelViz';
 import { Predict } from './Predict';
 import { Quiz } from './Quiz';
 import { CacheTimeline } from './viz/CacheTimeline';
@@ -16,9 +21,13 @@ import { PrototypeChain } from './viz/PrototypeChain';
 import { RenderPipeline } from './viz/RenderPipeline';
 import { ScopeChain } from './viz/ScopeChain';
 import { Sequence } from './viz/Sequence';
-import { CiCanary, CiGraph, CiPrPreview, CiRuns } from './viz/ci/CiViews';
 import { ThrashingViz } from './viz/ThrashingViz';
 import { UrlAnatomy } from './viz/UrlAnatomy';
+import { NetWaterfall } from './viz/net/NetWaterfall';
+import { CorsSim } from './viz/net/CorsSim';
+import { CookieJar } from './viz/net/CookieJar';
+import { ScriptTimelineViz } from './viz/net/ScriptTimelineViz';
+import { StorageTabsViz } from './viz/net/StorageTabsViz';
 import { FiberTree } from './viz/FiberTree';
 import { HookList } from './viz/HookList';
 import { JsxCompiler } from './viz/JsxCompiler';
@@ -43,6 +52,7 @@ import { ActionTimeline } from './viz/app/ActionTimeline';
 import { NavTimeline } from './viz/routing/NavTimeline';
 import { RouteMatcher } from './viz/routing/RouteMatcher';
 import { LongTaskViz } from './viz/perf/LongTaskViz';
+import { FrameThreadsViz } from './viz/perf/FrameThreadsViz';
 import { RenderProfiler } from './viz/perf/RenderProfiler';
 import { VirtualListViz } from './viz/perf/VirtualListViz';
 import { WebVitalsViz } from './viz/perf/WebVitalsViz';
@@ -78,6 +88,11 @@ import { TestShapes } from './viz/testing/TestShapes';
 import { EasingCurve } from './viz/anim/EasingCurve';
 import { FlipViz } from './viz/anim/FlipViz';
 import { SpringViz } from './viz/anim/SpringViz';
+import { TimelineViz } from './viz/anim/TimelineViz';
+import { ScrollTriggerViz } from './viz/anim/ScrollTriggerViz';
+import { SvgPathViz } from './viz/anim/SvgPathViz';
+import { PathEditor } from './viz/anim/PathEditor';
+import { CiCanary, CiGraph, CiPrPreview, CiRuns } from './viz/ci/CiViews';
 import { VectorViz } from './viz/math/VectorViz';
 import { UnitCircle } from './viz/math/UnitCircle';
 import { MatrixViz } from './viz/math/MatrixViz';
@@ -98,12 +113,11 @@ export const mdxComponents: MDXComponents = {
   RenderPipeline,
   ScopeChain,
   Sequence,
-  CiRuns,
-  CiGraph,
-  CiPrPreview,
-  CiCanary,
   ThrashingViz,
   UrlAnatomy,
+  NetWaterfall,
+  CorsSim,
+  CookieJar,
   FiberTree,
   HookList,
   JsxCompiler,
@@ -128,6 +142,9 @@ export const mdxComponents: MDXComponents = {
   NavTimeline,
   RouteMatcher,
   LongTaskViz,
+  FrameThreadsViz,
+  ScriptTimelineViz,
+  StorageTabsViz,
   RenderProfiler,
   VirtualListViz,
   WebVitalsViz,
@@ -163,6 +180,14 @@ export const mdxComponents: MDXComponents = {
   EasingCurve,
   FlipViz,
   SpringViz,
+  TimelineViz,
+  ScrollTriggerViz,
+  SvgPathViz,
+  PathEditor,
+  CiRuns,
+  CiGraph,
+  CiPrPreview,
+  CiCanary,
   VectorViz,
   UnitCircle,
   MatrixViz,
@@ -171,6 +196,11 @@ export const mdxComponents: MDXComponents = {
   Exercise,
   Lab,
   Playground,
+  RasterViz,
+  ParallelViz,
+  PingPongViz,
+  RaymarchViz,
+  BlurKernelViz,
   Predict,
   Quiz,
   a: ({ href = '', children, ...rest }) =>

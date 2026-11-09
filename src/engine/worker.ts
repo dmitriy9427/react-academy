@@ -1,6 +1,7 @@
 import { reportUnhandled, runCode, runTests, type RunResult } from './harness';
 import type { WorkerRequest } from './runner';
 import { formatTranspileError, transpile } from './transpile';
+import { FULLSCREEN_VERTEX, gpuRender, shaderTestGlobals } from './glsl';
 
 const scope = self as unknown as {
   onmessage: ((e: MessageEvent<WorkerRequest>) => void) | null;
@@ -28,6 +29,11 @@ scope.onmessage = async ({ data }) => {
   const prepare = (source: string) => (data.lang === 'ts' ? transpile(source, { modules: false }) : source);
   let result: RunResult;
   try {
+    if (data.kind === 'test' && data.env === 'glsl') {
+      const globals = shaderTestGlobals(data.code, async (req) => gpuRender(req, FULLSCREEN_VERTEX));
+      scope.postMessage(await runTests('', data.tests, { extraGlobals: globals, testTimeoutMs: 5000 }));
+      return;
+    }
     result =
       data.kind === 'run'
         ? await runCode(prepare(data.code))

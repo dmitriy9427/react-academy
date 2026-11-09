@@ -52,3 +52,12 @@ Storybook: CSF3 (meta, stories, args, argTypes), play-функции как те
 - 02-storybook-publish ✅ (5 задач + 2 квиза: resolveExports, bumpPlan, storyPlay, codemod, exportsQuiz, semverQuiz; тесты, typecheck, MDX зелёные). Отличие от плана: в storyPlay play получает `{args, canvas, userEvent, expect}` (canvas = screen).
 - Подключение viz/ds (`main.tsx`, `mdx-components.tsx`) ✅ (все три визуализации и `viz-ds.css`)
 - Коммит модуля ✅
+
+## Этап 5 — доработка под собеседования (план Opus, 2026-11-08)
+
+Уроки по шаблону (1 500–1 600 слов). Довести до глубины 42 (примеры токенов на числах, темы, сравнение cva /
+Tailwind Variants / CSS Modules) и добавить «На собеседовании»:
+- **01-tokens-variants** ⬜: вопросы «как устроить токены дизайн-системы», «как сделать темы», «как не сломать
+  стили при обновлении библиотеки».
+- **02-storybook-publish** ⬜: вопросы «как версионировать библиотеку компонентов», «как выкатить ломающее
+  изменение», «зачем Storybook».
