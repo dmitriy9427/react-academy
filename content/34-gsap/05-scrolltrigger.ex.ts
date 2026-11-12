@@ -936,12 +936,14 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
+// Песочница при загрузке растёт по высоте. На сенсорных экранах ScrollTrigger по умолчанию не пересчитывается,
+// если высота окна изменилась меньше чем на четверть (так он не дёргается от панели адреса) — центр съехал бы
+ScrollTrigger.config({ ignoreMobileResize: false });
 
 export default function App() {
   const root = useRef(null);
 
   useLayoutEffect(() => {
-    const scroller = root.current.querySelector('.scroller');
     const section = root.current.querySelector('.section');
     const track = root.current.querySelector('.track');
     const ctx = gsap.context(() => {
@@ -952,9 +954,9 @@ export default function App() {
         x: () => -distance(),
         ease: 'none',
         scrollTrigger: {
-          scroller,
+          // scroller не указан: прокручивается окно (здесь — сама песочница, как страница сайта)
           trigger: section,
-          start: 'top top',
+          start: 'center center',          // закрепить, когда центр секции дойдёт до центра окна
           end: () => '+=' + distance(),   // вертикальной прокрутки ровно столько, на сколько едет лента
           pin: true,                       // секция стоит на месте, пока лента едет
           scrub: true,
@@ -967,19 +969,17 @@ export default function App() {
 
   const panel = { flex: '0 0 25%', display: 'grid', placeItems: 'center', fontSize: 28, fontWeight: 700, color: '#fff' };
   return (
-    <div ref={root} style={{ fontFamily: 'system-ui', padding: 12 }}>
-      <div className="scroller" style={{ height: 240, overflow: 'auto', border: '2px solid #888', borderRadius: 8, position: 'relative' }}>
-        <div style={{ height: 160, padding: 16, color: '#667' }}>↓ Прокручивайте вниз: лента поедет вбок</div>
-        <div className="section" style={{ height: 240, overflow: 'hidden' }}>
-          <div className="track" style={{ display: 'flex', width: '400%', height: '100%' }}>
-            <div style={{ ...panel, background: '#5b5bf6' }}>1</div>
-            <div style={{ ...panel, background: '#1dd1a1' }}>2</div>
-            <div style={{ ...panel, background: '#ee5253' }}>3</div>
-            <div style={{ ...panel, background: '#feca57', color: '#222' }}>4</div>
-          </div>
+    <div ref={root} style={{ fontFamily: 'system-ui' }}>
+      <div style={{ height: 300, opacity: 0.7 }}>↓ Прокручивайте вниз прямо над песочницей: лента поедет вбок</div>
+      <div className="section" style={{ height: 260, overflow: 'hidden', borderRadius: 8 }}>
+        <div className="track" style={{ display: 'flex', width: '400%', height: '100%' }}>
+          <div style={{ ...panel, background: '#5b5bf6' }}>1</div>
+          <div style={{ ...panel, background: '#1dd1a1' }}>2</div>
+          <div style={{ ...panel, background: '#ee5253' }}>3</div>
+          <div style={{ ...panel, background: '#feca57', color: '#222' }}>4</div>
         </div>
-        <div style={{ height: 400, padding: 16, color: '#667' }}>Дальше обычная страница</div>
       </div>
+      <div style={{ height: 400, paddingTop: 16, opacity: 0.7 }}>Дальше обычная страница. Дойдя до конца песочницы, колесо прокручивает урок.</div>
     </div>
   );
 }

@@ -1015,3 +1015,89 @@
   border-radius: 6px;
   resize: vertical;
 }
+
+/* ================= Анимации: ThrowViz ================= */
+.throw-viz .sv-side select {
+  max-width: 100%;
+}
+.throw-viz .sv-row input[type='checkbox'] {
+  margin: 0 4px 0 0;
+  vertical-align: -2px;
+}
+.throw-viz .sv-stats b,
+.throw-viz .viz-note code {
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+.tw-grid {
+  stroke: var(--border);
+}
+.tw-bound {
+  stroke: var(--fail);
+  stroke-width: 1.5;
+}
+.tw-bound-t {
+  fill: var(--fail);
+}
+.tw-ghost {
+  stroke: var(--text-3);
+  stroke-dasharray: 3 3;
+}
+.tw-mark {
+  stroke: var(--text-3);
+  stroke-dasharray: 2 3;
+}
+.tw-phys {
+  stroke-dasharray: 6 4;
+  stroke-width: 1.5;
+}
+.tw-hand {
+  stroke: var(--violet);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.tw-dot {
+  fill: var(--violet);
+}
+.tw-now {
+  fill: var(--accent-2);
+}
+.tw-track {
+  position: relative;
+  height: 28px;
+  margin: 12px 8px 0;
+  border-bottom: 2px solid var(--border-strong);
+}
+.tw-ball,
+.tw-ghostball {
+  position: absolute;
+  bottom: 2px;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.tw-ghostball {
+  background: none;
+  border: 2px dashed var(--text-3);
+}
+.tw-snap {
+  position: absolute;
+  bottom: -2px;
+  width: 2px;
+  height: 8px;
+  margin-left: -1px;
+  background: var(--ok);
+}
+.tw-wall {
+  position: absolute;
+  bottom: -2px;
+  width: 3px;
+  height: 30px;
+  margin-left: 9px;
+  background: var(--fail);
+}
+.tw-warn {
+  color: var(--fail);
+}

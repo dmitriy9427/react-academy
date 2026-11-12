@@ -827,6 +827,10 @@ function square(bg) {
 export default function App() {
   const [key, setKey] = useState(0);
   const [count, setCount] = useState({ leak: 0, clean: 0 });
+  // Вложенный StrictMode в React 19 не удваивает эффекты при самом первом рендере приложения,
+  // только у того, что смонтировано позже. Поэтому нижний ряд появляется вторым рендером.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
 
   // Раз в 0.2 с считаем живые твины по меткам
   useEffect(() => {
@@ -851,12 +855,14 @@ export default function App() {
         <Clean />
       </div>
       <p>Под StrictMode (эффект дважды):</p>
-      <StrictMode key={'from' + key}>
-        <div style={row}>
-          <FromEffect />
-          <FromGSAP />
-        </div>
-      </StrictMode>
+      {ready && (
+        <StrictMode key={'from' + key}>
+          <div style={row}>
+            <FromEffect />
+            <FromGSAP />
+          </div>
+        </StrictMode>
+      )}
     </div>
   );
 }

@@ -667,17 +667,19 @@ export default function App() {
     root.current.querySelector('.spacer').style.height = content.offsetHeight + 'px';
 
     const ctx = gsap.context(() => {
+      // 0. При пересоздании (кнопки smooth/lag) revert вернул y в 0, а прокрутка осталась где была.
+      //    Сразу ставим содержимое на место — иначе оно прыгнет к началу до следующего движения колеса.
+      gsap.set(content, { y: -scroller.scrollTop });
       // 1. Содержимое догоняет настоящую прокрутку: тот же resetTo с expo, что в ScrollSmoother
       const toY = gsap.quickTo(content, 'y', { duration: smooth || 0.001, ease: 'expo' });
       // 2. У каждого блока с эффектом — свой догоняющий сдвиг (lag)
-      const fx = Array.from(content.querySelectorAll('[data-speed]')).map((el, i) => ({
-        el,
-        speed: parseFloat(el.dataset.speed),
-        top: el.offsetTop,
-        height: el.offsetHeight,
-        last: null,
-        toY: gsap.quickTo(el, 'y', { duration: lag ? lag * (1 + (i % 3)) : 0.001, ease: 'expo' }),
-      }));
+      const fx = Array.from(content.querySelectorAll('[data-speed]')).map((el, i) => {
+        const f = { el, speed: parseFloat(el.dataset.speed), top: el.offsetTop, height: el.offsetHeight };
+        f.last = Math.round(parallaxY(f.speed, f.top, f.height, scroller.scrollTop));
+        gsap.set(el, { y: f.last }); // тоже сразу на место
+        f.toY = gsap.quickTo(el, 'y', { duration: lag ? lag * (1 + (i % 3)) : 0.001, ease: 'expo' });
+        return f;
+      });
 
       const onScroll = () => toY(-scroller.scrollTop);
       scroller.addEventListener('scroll', onScroll);
@@ -721,7 +723,7 @@ export default function App() {
       <div style={{ position: 'relative', height: VIEW, overflow: 'hidden', border: '1px solid #999', borderRadius: 6 }}>
         <div className="content" style={{ position: 'absolute', left: 0, right: 0, top: 0, padding: 16 }}>
           {BLOCKS.map((b, i) => (
-            <div key={i} data-speed={b.speed} style={{ height: 120, margin: '0 0 40px', background: b.color, borderRadius: 8, display: 'grid', placeItems: 'center' }}>
+            <div key={i} data-speed={b.speed} style={{ height: 120, margin: '0 0 40px', background: b.color, color: '#222', borderRadius: 8, display: 'grid', placeItems: 'center' }}>
               {b.text}
             </div>
           ))}
@@ -797,7 +799,7 @@ export default function App() {
       <div className="pager" style={{ height: 240, overflow: 'hidden', border: '1px solid #999', borderRadius: 6, touchAction: 'none', userSelect: 'none' }}>
         <div className="strip" style={{ height: SECTIONS.length * 100 + '%' }}>
           {SECTIONS.map((s, i) => (
-            <section key={s} style={{ height: 100 / SECTIONS.length + '%', background: COLORS[i], display: 'grid', placeItems: 'center', fontSize: 24 }}>
+            <section key={s} style={{ height: 100 / SECTIONS.length + '%', background: COLORS[i], color: '#222', display: 'grid', placeItems: 'center', fontSize: 24 }}>
               {s}
             </section>
           ))}
