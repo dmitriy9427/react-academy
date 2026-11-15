@@ -8,7 +8,7 @@ Opus). Готовые визуализации: `Specificity`, `StackingViz`, `L
 
 Статусы: ⬜ · 🟡 · ✅.
 
-## 01-cascade — каскад, специфичность, слои (M) ⬜
+## 01-cascade — каскад, специфичность, слои (M) ✅
 
 Добавить: алгоритм каскада по шагам (происхождение и важность → слои → специфичность → порядок) таблицей на одном
 примере с 5 правилами; специфичность как тройка (a, b, c), `:is`/`:where`/`:not`; `!important` и почему он
@@ -19,7 +19,10 @@ Opus). Готовые визуализации: `Specificity`, `StackingViz`, `L
 `!important`), `whereReset` (quiz, M), `overrideBug` (quiz, M, 🐞 — стиль библиотеки не перебивается).
 Собеседование: «как считается специфичность», «что такое каскад», «зачем `@layer`», «почему `!important` — плохо».
 
-## 02-layout [Opus] — box model, flexbox, grid (J→M) ⬜
+**Статус (2026-11-11, Sonnet): 🟢.** Переписан целиком: «О чём урок и зачем», алгоритм каскада + разбор пяти правил таблицами, специфичность на числах, `:is/:not/:has/:where`, `!important`, `@layer` (в т. ч. `@import ... layer()`), наследование и четыре ключевых слова, 5 вопросов «На собеседовании», Cheatsheet. ⚒: детали специфичности, вложенные слои и `revert-layer`, declared/computed/used (`getComputedStyle`). Задачи: `cascadeOrder` (J), `specificity` (M, добавлены walkthrough/mistakes), 🔧 `winningRule` (S, мини-каскад), `whereReset` (M), 🐞 `overrideBug` (M), `layersQuiz`, `inheritQuiz`, playground `cascadeLive` (react). Все выводы про слои, `!important`, inline, `:is/:not/:has/:where`, `unset/revert/revert-layer` проверены 35 тестами в настоящем Chrome. Мутации 16/19 (3 выживших эквивалентны). React-задач с `getComputedStyle` нет: тесты идут в happy-dom, где `@layer` не работает.
+**Сверено (Opus 2026-11-11, волна 4: → ✅):** `:nth-child(1 of .a.b.c)` (0,4,0) побеждает более поздний `.a.b.c` (0,3,0) в Chromium — вес `of S` учитывается; поддержка `@layer` (Chrome 99, Firefox 97, Safari 15.4 — 2022) дописана в урок. Запросов визуализаций нет.
+
+## 02-layout [Opus] — box model, flexbox, grid (J→M) ✅
 
 Добавить: box model и `box-sizing`, схлопывание отступов; flex: главная и поперечная оси, алгоритм распределения
 свободного места (`flex-grow`/`shrink`/`basis`) на числах — таблица «контейнер 600px, три элемента»; почему
@@ -31,6 +34,29 @@ Opus). Готовые визуализации: `Specificity`, `StackingViz`, `L
 распирает flex-элемент).
 Собеседование: «как отцентрировать элемент» (4 способа), «flex против grid», «что значит `flex: 1`», «`auto-fit`
 против `auto-fill`».
+
+**Статус (2026-11-11, Opus): ✅.** Переписан целиком (~3 800 слов текста, 60 мин): «О чём урок и зачем», box model
+таблицей (200/20/5/10 в обеих моделях), схлопывание margin (соседи, родитель–ребёнок, чем остановить), оси flex и
+выравнивание, `margin: auto`, распределение места таблицами (рост 600px, сжатие 300px с весом shrink × basis,
+заморозка на min-width), сокращения `flex` таблицей из `getComputedStyle`, `min-width: auto` (чат, 614px),
+grid: линии, `fr` таблицей (710px), `minmax` с повтором, ловушка `1fr = minmax(auto, 1fr)`, auto-fill/auto-fit на
+числах с gap, именованные области (`holyGrail`), центрирование таблицей, flex или grid, 6 вопросов «На
+собеседовании», Cheatsheet. ⚒: отрицательные margin, `order` и доступность, сумма grow < 1, subgrid и
+min/max/fit-content. Задачи: `boxWidths` (J, id `box-widths`), `frTracksEx` (M, id `fr-tracks`), 🔧 `flexDistribute`
+(S, id `flex-distribute`, последний тест — наборы, измеренные в Chrome), квизы `flexOne` (+вариант `flex: auto`),
+`minWidth`, `flexOrGrid`, новые `centerQuiz` (J), `autoFitQuiz` (M, id `auto-fit-fill`), 🐞 `overflowBug` (M, id
+`grid-overflow-bug` — `pre` в колонке `1fr`; вместо flex-варианта, который уже покрыт `minWidth`); playground
+`holyGrail`. Мутации: `boxWidths` 9/9, `frTracksEx` 19/20, `flexDistribute` 27/30 (выжившие эквивалентны: `<` → `<=`
+на равенстве, условие суммы множителей < 1 при сумме ≥ 1).
+Визуализация `FlexDistributeViz` (`src/components/viz/css/`, модель `flex.ts` с тестами `flex.test.ts`, CSS
+`viz-css.css`): пресеты из таблиц урока, ползунки basis/min-width, grow/shrink, таблица расчёта, раунды заморозки,
+полосы «по формуле» и настоящий `display: flex` с измеренными ширинами (✓ при совпадении). Модель `distributeFlex`
+и `frTracks` сверена с Chromium 156 (playwright) на 700 случайных наборах — расхождение ≤ 1/64 px; все числа и
+утверждения урока о поведении (box-sizing, схлопывание, `flex`-сокращения, min-width, `1fr`, auto-fill/auto-fit,
+4 способа центрирования, `span` без width) проверены запуском в Chromium. Проверено мышью в браузере, 375 px без
+переполнения.
+**Не сверено:** «subgrid во всех основных браузерах с 2023 года» и «flexbox — 2012–2015 годы» — по памяти; поведение в
+Firefox/Safari не запускалось (только Chromium).
 
 ## 03-stacking — позиционирование и stacking context (M) ⬜
 
@@ -79,5 +105,5 @@ Panda) — таблица компромиссов; производительн
 
 ## Запросы визуализаций
 
-- 02: распределение свободного места во flex (ползунки grow/shrink/basis → полосы с числами).
+- ~~02: распределение свободного места во flex~~ ✅ `FlexDistributeViz` (2026-11-11).
 - 05: выбор картинки по `srcset`/`sizes` (ширина окна, DPR → какой файл).

@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { Arrow, Plane, planeGeom } from './Plane';
 import { add, angleBetween, cross, dot, fmt, length, normalize, project, sub, type V2 } from './math2d';
 
-type Mode = 'add' | 'dot' | 'cross' | 'normalize';
+type Mode = 'add' | 'dot' | 'cross' | 'normalize' | 'reflect';
 
 const MODES: { id: Mode; label: string }[] = [
   { id: 'add', label: 'a + b, a − b' },
   { id: 'normalize', label: 'длина и нормализация' },
   { id: 'dot', label: 'скалярное a · b' },
   { id: 'cross', label: 'векторное a × b' },
+  { id: 'reflect', label: 'отражение reflect' },
 ];
 
 const vec = (v: V2) => `(${fmt(v[0], 1)}, ${fmt(v[1], 1)})`;
@@ -120,6 +121,35 @@ export function VectorViz({ initial = 'add', title }: { initial?: Mode; title?: 
         : d < -0.001
           ? 'a · b < 0 — угол больше 90°, векторы смотрят в разные стороны: свет за поверхностью, враг позади.'
           : 'a · b = 0 — векторы перпендикулярны. Проекция вырождается в точку.';
+  } else if (mode === 'reflect') {
+    // a — точка, откуда летит луч: направление I = −a (из a в начало координат); b — нормаль поверхности (берём N̂)
+    const I: V2 = [-a[0], -a[1]];
+    const n = normalize(b);
+    const k = dot(n, I);
+    const r = sub(I, [2 * k * n[0], 2 * k * n[1]]);
+    const t: V2 = [-n[1] * 6, n[0] * 6];
+    const along: V2 = [k * n[0], k * n[1]];
+    body = (
+      <>
+        <line x1={geom.x(-t[0])} y1={geom.y(-t[1])} x2={geom.x(t[0])} y2={geom.y(t[1])} className="mp-guide" />
+        <Arrow geom={geom} from={a} to={[0, 0]} tone="a" />
+        <Arrow geom={geom} from={a} to={add(a, along)} tone="d" dashed />
+        <Arrow geom={geom} to={n} tone="b" />
+        <Arrow geom={geom} to={r} tone="c" />
+        <text x={geom.x(a[0] / 2) + 6} y={geom.y(a[1] / 2) - 6} className="mp-label mp-tone-a">I</text>
+        <text x={geom.x(r[0]) + 6} y={geom.y(r[1]) - 6} className="mp-label mp-tone-c">R</text>
+      </>
+    );
+    rows = [
+      ['I = −a (из a в центр)', vec(I)],
+      ['N = normalize(b)', `(${fmt(n[0])}, ${fmt(n[1])})`],
+      ['dot(N, I)', fmt(k)],
+      ['R = I − 2·dot(N, I)·N', `(${fmt(r[0])}, ${fmt(r[1])})`],
+    ];
+    note =
+      k < 0
+        ? 'Луч I летит из точки a к поверхности (серая линия) и отражается в R. dot(N, I) < 0 — луч идёт навстречу нормали. Пунктир — составляющая I вдоль N: reflect переворачивает именно её, а составляющую вдоль поверхности не трогает. Длина R равна длине I.'
+        : 'dot(N, I) ≥ 0 — луч летит «из-под» поверхности, по нормали. reflect всё равно перевернёт составляющую вдоль N, но физического смысла в этом нет: нормаль должна смотреть навстречу лучу (для этого есть faceforward).';
   } else {
     // параллелограмм на a и b
     const s = add(a, b);

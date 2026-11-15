@@ -12,8 +12,61 @@
 
 export const BUILTIN_UNIFORMS = [
   'uTime', 'uResolution', 'uMouse', 'uMouseDown', 'uFrame', 'uState', 'uScene', 'uPrevious', 'uPass',
-  'uModel', 'uView', 'uProjection', 'uCameraPos',
+  'uModel', 'uView', 'uProjection', 'uCameraPos', 'uTexture', 'uTexture2', 'uTexture3',
 ] as const;
+
+/**
+ * Текстуры (урок 14): шейдер объявил `uniform sampler2D uTexture;` (`uTexture2`, `uTexture3`) — песочница кладёт в них
+ * встроенные картинки 256×256 (рисуются кодом в gpuKit.textureImage, одинаково в превью и в тестах) с выбранными
+ * фильтрацией и wrap. Строка 0 картинки — низ (v = 0), как у gl_FragCoord: texture(uTexture, uv) показывает её прямо.
+ */
+export const TEXTURE_UNIFORMS = ['uTexture', 'uTexture2', 'uTexture3'] as const;
+export type TextureUniform = (typeof TEXTURE_UNIFORMS)[number];
+export const TEXTURE_UNITS: Record<TextureUniform, number> = { uTexture: 3, uTexture2: 4, uTexture3: 5 };
+export type TextureImageName = 'grid' | 'photo' | 'noise' | 'checker';
+export const TEXTURE_IMAGES: Record<TextureImageName, string> = {
+  photo: 'фото-заглушка',
+  grid: 'тестовая сетка',
+  noise: 'шум',
+  checker: 'мелкая шахматка',
+};
+export type TextureFilter = 'nearest' | 'linear' | 'mipmap';
+export type TextureWrap = 'repeat' | 'clamp' | 'mirror';
+/** Своя картинка: RGBA 0..1 построчно снизу (в текстуре — 8 бит на канал). */
+export interface CustomTextureImage {
+  width: number;
+  height: number;
+  pixels: number[];
+}
+export interface TextureSettings {
+  image: TextureImageName | CustomTextureImage;
+  filter: TextureFilter;
+  wrap: TextureWrap;
+}
+/** Поле `textures` песочницы и задачи: имя картинки или настройки целиком/частью. */
+export type TextureConfig = Partial<Record<TextureUniform, TextureImageName | Partial<TextureSettings>>>;
+export const DEFAULT_TEXTURES: Record<TextureUniform, TextureSettings> = {
+  uTexture: { image: 'photo', filter: 'mipmap', wrap: 'repeat' },
+  uTexture2: { image: 'noise', filter: 'mipmap', wrap: 'repeat' },
+  uTexture3: { image: 'grid', filter: 'mipmap', wrap: 'repeat' },
+};
+const TEXTURE_RE = /^\s*uniform\s+(?:(?:lowp|mediump|highp)\s+)?sampler2D\s+(uTexture[23]?)\s*;/gm;
+/** Какие из uTexture/uTexture2/uTexture3 объявлены в исходнике. */
+export function usedTextures(source: string): TextureUniform[] {
+  const found = new Set([...source.matchAll(TEXTURE_RE)].map((m) => m[1]));
+  return TEXTURE_UNIFORMS.filter((n) => found.has(n));
+}
+/** Настройки → запрос к GPU. */
+export function textureData(t: TextureSettings): TextureData {
+  return typeof t.image === 'string' ? { image: t.image, filter: t.filter, wrap: t.wrap } : { ...t.image, filter: t.filter, wrap: t.wrap };
+}
+export function resolveTextures(config: TextureConfig = {}): Record<TextureUniform, TextureSettings> {
+  const one = (n: TextureUniform): TextureSettings => {
+    const c = config[n];
+    return { ...DEFAULT_TEXTURES[n], ...(typeof c === 'string' ? { image: c } : c) };
+  };
+  return { uTexture: one('uTexture'), uTexture2: one('uTexture2'), uTexture3: one('uTexture3') };
+}
 
 /**
  * Режим «состояние между кадрами» (урок 18, ping-pong): шейдер объявил `uniform sampler2D uState;`.
@@ -300,6 +353,20 @@ export interface GpuRequest {
    */
   scene?: { fragment?: string; pixels?: number[] };
   passes?: number;
+  /**
+   * Текстуры uTexture/uTexture2/uTexture3 (блоки 3, 4, 5): встроенная картинка по имени или свои пиксели RGBA 0..1 построчно
+   * снизу (хранятся в 8 битах, как обычная картинка: 0.5 → 128/255).
+   */
+  textures?: Partial<Record<TextureUniform, TextureData>>;
+}
+
+export interface TextureData {
+  image?: TextureImageName;
+  width?: number;
+  height?: number;
+  pixels?: number[];
+  filter: TextureFilter;
+  wrap: TextureWrap;
 }
 
 export interface GpuResult {
@@ -444,7 +511,170 @@ export function gpuKit() {
     gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
   }
 
-  return { compileShader, createProgram, activeUniforms, setUniforms, geometry, attribute };
+  // ── встроенные картинки для текстур (урок 14): рисуются кодом, одинаково в превью, воркере и тестах ──
+  const imageCache = new Map<string, Uint8Array>();
+
+  /** Целочисленный хеш узла решётки → 0..1 (как PCG из урока 10, только на JS). */
+  function hash(x: number, y: number, seed: number) {
+    let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1) ^ Math.imul(seed, 0x9e3779b9);
+    h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  /** Value noise с периодом period узлов (бесшовный по обеим осям). */
+  function vnoise(x: number, y: number, period: number, seed: number) {
+    const xi = Math.floor(x);
+    const yi = Math.floor(y);
+    const fx = x - xi;
+    const fy = y - yi;
+    const sx = fx * fx * (3 - 2 * fx);
+    const sy = fy * fy * (3 - 2 * fy);
+    const w = (i: number) => ((i % period) + period) % period;
+    const a = hash(w(xi), w(yi), seed);
+    const b = hash(w(xi + 1), w(yi), seed);
+    const c = hash(w(xi), w(yi + 1), seed);
+    const d = hash(w(xi + 1), w(yi + 1), seed);
+    return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+  }
+  /** FBM: октавы удваивают частоту и период — сумма остаётся бесшовной. */
+  function fbm(u: number, v: number, base: number, octaves: number, seed: number) {
+    let sum = 0;
+    let amp = 0.5;
+    let total = 0;
+    for (let o = 0; o < octaves; o++) {
+      const f = base << o;
+      sum += amp * vnoise(u * f, v * f, f, seed + o);
+      total += amp;
+      amp *= 0.5;
+    }
+    return sum / total;
+  }
+
+  /** Цвет фото-заглушки в точке (u, v): небо, солнце, облака, горы, холмы с елями, озеро с отражением, берег. */
+  function photoColor(u: number, v: number): number[] {
+    const H = 0.36; // горизонт (уровень воды)
+    const mix = (a: number[], b: number[], t: number) => a.map((x, i) => x + (b[i] - x) * Math.min(1, Math.max(0, t)));
+    const land = (x: number, y: number): number[] => {
+      const t = (y - H) / (1 - H);
+      let c = mix([0.98, 0.66, 0.38], [0.16, 0.34, 0.68], Math.pow(t, 0.6));
+      const d = Math.hypot((x - 0.72) * 1.0, y - 0.66);
+      c = mix(c, [1, 0.93, 0.75], Math.exp(-d * 9) * 0.8);
+      if (d < 0.055) c = [1, 0.97, 0.86];
+      const cloud = fbm(x * 1.0, y * 3.0, 4, 4, 11);
+      c = mix(c, [0.97, 0.95, 0.98], Math.max(0, cloud - 0.55) * 2.2 * Math.min(1, t * 2));
+      const far = H + 0.08 + 0.2 * fbm(x, 0.5, 3, 5, 21);
+      if (y < far) {
+        const haze = (y - H) / (far - H);
+        c = mix([0.36, 0.4, 0.55], [0.55, 0.58, 0.7], haze * 0.6);
+        if (y > far - 0.025 && fbm(x * 4, y * 4, 8, 2, 5) > 0.45) c = [0.92, 0.94, 0.98]; // снег на гребне
+      }
+      const near = H + 0.03 + 0.08 * fbm(x, 0.25, 2, 4, 31);
+      if (y < near) {
+        const g = fbm(x * 2, y * 2, 16, 3, 41);
+        c = [0.1 + 0.08 * g, 0.24 + 0.12 * g, 0.12 + 0.05 * g];
+      }
+      // ели на холмах: треугольники с основанием на линии холма
+      for (let k = 0; k < 9; k++) {
+        const tx = 0.05 + k * 0.11 + 0.04 * hash(k, 3, 77);
+        const base = H + 0.03 + 0.08 * fbm(tx, 0.25, 2, 4, 31) - 0.01;
+        const th = 0.06 + 0.05 * hash(k, 9, 77);
+        const rel = (y - base) / th;
+        if (rel >= 0 && rel <= 1 && Math.abs(x - tx) < 0.022 * (1 - rel)) c = [0.05, 0.14 + 0.04 * hash(k, 1, 7), 0.08];
+      }
+      return c;
+    };
+    if (v >= H) return land(u, v);
+    if (v < 0.07 + 0.02 * Math.sin(u * 9)) {
+      const s = fbm(u * 3, v * 3, 32, 2, 51);
+      return [0.55 + 0.15 * s, 0.45 + 0.12 * s, 0.32 + 0.1 * s]; // песок у берега
+    }
+    const depth = (H - v) / H;
+    const ripple = 0.012 * Math.sin(v * 260 + 6 * fbm(u, v, 4, 2, 61)) * (0.3 + depth);
+    const r = land(u + ripple, 2 * H - v);
+    return mix(r, [0.06, 0.18, 0.28], 0.35 + 0.35 * depth);
+  }
+
+  /** Встроенная картинка size×size, RGBA8, строка 0 — низ. */
+  function textureImage(name: string, size = 256) {
+    const key = `${name}@${size}`;
+    let data = imageCache.get(key);
+    if (!data) {
+      data = new Uint8Array(size * size * 4);
+      for (let y = 0; y < size; y++)
+        for (let x = 0; x < size; x++) {
+          const u = (x + 0.5) / size;
+          const v = (y + 0.5) / size;
+          let c: number[];
+          if (name === 'grid') {
+            // 8×8 клеток: цвет клетки зависит от (u, v), через одну темнее; белые линии по границам; буква F — видно,
+            // перевёрнута картинка или отражена
+            const cell = size / 8;
+            const i = Math.floor(x / cell);
+            const j = Math.floor(y / cell);
+            const k = (i + j) % 2 ? 0.55 : 1;
+            c = [((i + 0.5) / 8) * k, ((j + 0.5) / 8) * k, 0.6 * k];
+            if (x % cell === 0 || y % cell === 0) c = [1, 1, 1];
+            const F =
+              (u >= 0.4 && u < 0.45 && v >= 0.34 && v < 0.66) ||
+              (v >= 0.6 && v < 0.66 && u >= 0.4 && u < 0.62) ||
+              (v >= 0.47 && v < 0.53 && u >= 0.4 && u < 0.56);
+            if (F) c = [1, 1, 1];
+          } else if (name === 'checker') {
+            const s = Math.max(1, size / 64); // 64×64 клетки по 4 пикселя
+            const b = (Math.floor(x / s) + Math.floor(y / s)) % 2;
+            c = [b, b, b];
+          } else if (name === 'noise') {
+            const n = Math.min(1, Math.max(0, (fbm(u, v, 8, 5, 3) - 0.5) * 1.8 + 0.5));
+            c = [n, n, n];
+          } else {
+            c = photoColor(u, v);
+          }
+          const i4 = (y * size + x) * 4;
+          for (let ch = 0; ch < 3; ch++) data[i4 + ch] = Math.round(Math.min(1, Math.max(0, c[ch])) * 255);
+          data[i4 + 3] = 255;
+        }
+      imageCache.set(key, data);
+    }
+    return { width: size, height: size, data };
+  }
+
+  /** Создать текстуру из TextureData на текущем активном блоке и задать фильтр, wrap и mipmaps. */
+  function uploadTexture(gl: GL, t: { image?: string; width?: number; height?: number; pixels?: number[]; filter: string; wrap: string }) {
+    const img = t.pixels
+      ? { width: t.width ?? 1, height: t.height ?? 1, data: Uint8Array.from(t.pixels, (c) => Math.round(Math.min(1, Math.max(0, c)) * 255)) }
+      : textureImage(t.image ?? 'photo');
+    const tex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, img.width, img.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, img.data);
+    const wrap = t.wrap === 'clamp' ? gl.CLAMP_TO_EDGE : t.wrap === 'mirror' ? gl.MIRRORED_REPEAT : gl.REPEAT;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+    const near = t.filter === 'nearest';
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, near ? gl.NEAREST : gl.LINEAR);
+    if (t.filter === 'mipmap') {
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    } else {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, near ? gl.NEAREST : gl.LINEAR);
+    }
+    return tex;
+  }
+
+  /** Положить текстуры в блоки 3 (uTexture), 4 (uTexture2) и 5 (uTexture3); активным остаётся блок 0. */
+  function bindTextures(gl: GL, textures: Record<string, Parameters<typeof uploadTexture>[1] | undefined> = {}) {
+    const made: WebGLTexture[] = [];
+    for (const [name, unit] of [['uTexture', 3], ['uTexture2', 4], ['uTexture3', 5]] as const) {
+      const t = textures[name];
+      if (!t) continue;
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      made.push(uploadTexture(gl, t));
+    }
+    gl.activeTexture(gl.TEXTURE0);
+    return made;
+  }
+
+  return { compileShader, createProgram, activeUniforms, setUniforms, geometry, attribute, textureImage, uploadTexture, bindTextures };
 }
 
 /** Нарисовать шейдер один раз и прочитать все пиксели. Вызывается в воркере или в браузере теста. */
@@ -486,10 +716,12 @@ export function gpuRender(req: GpuRequest, vertexDefault: string): GpuResult {
   gl.viewport(0, 0, width, height);
   gl.useProgram(program);
   gl.bindVertexArray(gl.createVertexArray());
+  kit.bindTextures(gl, req.textures);
   const active = kit.activeUniforms(gl, program);
   const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
   const base: Record<string, unknown> = {
     uTime: 0, uFrame: 0, uMouse: [0, 0], uMouseDown: 0, uResolution: [width, height], uState: 0, uScene: 1, uPrevious: 2, uPass: 0,
+    uTexture: 3, uTexture2: 4, uTexture3: 5,
     uModel: I, uView: I, uProjection: I, uCameraPos: [0, 0, 0],
     ...req.uniforms,
   };
@@ -801,6 +1033,49 @@ export interface RenderOptions {
   scene?: string | StateInit;
   /** Постпроцессинг: сколько проходов (uPass = 0..passes−1), по умолчанию 1. */
   passes?: number;
+  /**
+   * Текстуры uTexture/uTexture2: имя встроенной картинки, картинка прошлого render, функция (x, y) → [r, g, b, a]
+   * (размер — поле size, по умолчанию 4×4) или объект { image, size, filter, wrap }. Чего не задано — как в
+   * DEFAULT_TEXTURES (uTexture — photo, uTexture2 — noise, uTexture3 — grid; mipmap, repeat).
+   */
+  textures?: TextureTestConfig;
+}
+
+export type TextureTestImage = TextureImageName | CustomTextureImage | ShaderImage | ((x: number, y: number) => number[]);
+export type TextureTestConfig = Partial<
+  Record<TextureUniform, TextureTestImage | { image?: TextureTestImage; size?: [number, number]; filter?: TextureFilter; wrap?: TextureWrap }>
+>;
+
+/** Запросы текстур для тех uTexture/uTexture2, что объявлены в исходниках. */
+function textureRequests(sources: string, config: TextureTestConfig = {}): GpuRequest['textures'] {
+  const used = usedTextures(sources);
+  for (const name of Object.keys(config))
+    if (!used.includes(name as TextureUniform))
+      throw new Error(`Шейдер не объявил \`uniform sampler2D ${name};\` — текстуру ${name} ему не передать`);
+  if (used.length === 0) return undefined;
+  const out: NonNullable<GpuRequest['textures']> = {};
+  for (const name of used) {
+    const raw = config[name];
+    // объект настроек — тот, у кого нет pixels (иначе это сама картинка) и кто не ShaderImage
+    type Opts = { image?: TextureTestImage; size?: [number, number]; filter?: TextureFilter; wrap?: TextureWrap };
+    const c: Opts = typeof raw === 'object' && !(raw instanceof ShaderImage) && !('pixels' in raw) ? raw : { image: raw };
+    const filter = c.filter ?? DEFAULT_TEXTURES[name].filter;
+    const wrap = c.wrap ?? DEFAULT_TEXTURES[name].wrap;
+    const image = c.image ?? DEFAULT_TEXTURES[name].image;
+    if (typeof image === 'string') out[name] = { image: image as TextureImageName, filter, wrap };
+    else if (!(image instanceof ShaderImage) && typeof image === 'object') out[name] = { ...image, filter, wrap };
+    else {
+      const [width, height] = image instanceof ShaderImage ? [image.width, image.height] : c.size ?? [4, 4];
+      out[name] = { width, height, pixels: initPixels(image, width, height), filter, wrap };
+    }
+  }
+  return out;
+}
+
+/** Встроенная картинка текстуры как ShaderImage (значения — n/255, как их вернёт texture() с NEAREST). */
+export function textureImage(name: TextureImageName, size = 256): ShaderImage {
+  const img = gpuKit().textureImage(name, size);
+  return new ShaderImage(img.width, img.height, Array.from(img.data, (b) => b / 255), false);
 }
 
 export type StateInit = ShaderImage | ((x: number, y: number) => number[]);
@@ -842,6 +1117,8 @@ export interface TransformOptions {
   mesh?: MeshOptions;
   /** uModel, uView, uProjection по умолчанию единичные: gl_Position.xyz — та же точка, что в мире. */
   uniforms?: UniformValues;
+  /** Текстуры для вершинного шейдера (displacement), как в render. */
+  textures?: TextureTestConfig;
 }
 
 /** Выход одной вершины: gl_Position, NDC (после деления на w), gl_PointSize и выходы шейдера по именам. */
@@ -910,13 +1187,14 @@ export function fragmentTestGlobals(source: string, gpu: (req: GpuRequest) => Pr
     if (!usesPost(fragment)) {
       if (scene !== undefined || options.passes !== undefined)
         throw new Error('Шейдер не объявил `uniform sampler2D uScene;` (или uPrevious) — ему неоткуда читать сцену');
-      return run({ fragment, width, height, uniforms: options.uniforms });
+      return run({ fragment, width, height, uniforms: options.uniforms, textures: textureRequests(fragment, options.textures) });
     }
     return run({
       fragment,
       width,
       height,
       uniforms: options.uniforms,
+      textures: textureRequests(fragment + (typeof scene === 'string' ? scene : scene === undefined ? DEFAULT_SCENE : ''), options.textures),
       scene: typeof scene === 'string' || scene === undefined
         ? { fragment: (scene ?? DEFAULT_SCENE).trim() }
         : { pixels: initPixels(scene, width, height) },
@@ -932,6 +1210,7 @@ export function fragmentTestGlobals(source: string, gpu: (req: GpuRequest) => Pr
       height,
       uniforms: options.uniforms,
       steps: options.steps ?? 1,
+      textures: textureRequests(fragment, options.textures),
       init: options.init ? initPixels(options.init, width, height) : undefined,
       frame: options.frame,
     });
@@ -952,6 +1231,8 @@ export function fragmentTestGlobals(source: string, gpu: (req: GpuRequest) => Pr
       return { ok: res.ok, stage: res.stage, errors: res.ok ? [] : parseInfoLog(res.log ?? '') };
     },
     diff: imageDiff,
+    /** Встроенная картинка текстуры (photo, grid, noise, checker) — посчитать ожидаемое в тесте. */
+    textureImage,
   };
 }
 
@@ -969,6 +1250,7 @@ export function vertexTestGlobals(source: string, gpu: (req: GpuRequest) => Prom
       width: 1,
       height: 1,
       uniforms: opts.uniforms,
+      textures: textureRequests(vertex, opts.textures),
       transform: {
         position: inputs.flatMap((v) => v.position),
         uv: inputs.flatMap((v) => v.uv),
@@ -1006,6 +1288,7 @@ export function vertexTestGlobals(source: string, gpu: (req: GpuRequest) => Prom
       height,
       mesh,
       uniforms: { ...cameraUniforms(camera, width / height), ...opts.uniforms },
+      textures: textureRequests(vertex + (opts.fragment ?? ''), opts.textures),
     };
     const res = await gpu(req);
     if (!res.ok || !res.pixels) throw fail(res);

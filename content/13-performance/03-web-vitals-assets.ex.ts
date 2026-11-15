@@ -363,3 +363,187 @@ export const lcpQuiz = quiz({
     },
   ],
 });
+
+export const lcpPhases = exercise({
+  id: 'perf-lcp-phases',
+  title: 'LCP по фазам',
+  level: 'M',
+  starter: `
+// t — моменты в мс от начала навигации:
+//   { ttfb, loadStart, loadEnd, renderTime }
+//   ttfb       — пришёл первый байт HTML
+//   loadStart  — браузер начал качать LCP-картинку (null, если LCP — текст)
+//   loadEnd    — картинка скачана (null, если LCP — текст)
+//   renderTime — кадр с LCP-элементом показан (это и есть значение LCP)
+//
+// lcpPhases(t) → { phases, total, shares, biggest }
+//   phases: { ttfb, loadDelay, loadDuration, renderDelay } — длительности фаз:
+//     ttfb = t.ttfb; loadDelay = loadStart - ttfb; loadDuration = loadEnd - loadStart;
+//     renderDelay = renderTime - loadEnd.
+//   У текста (loadStart/loadEnd === null) loadDelay и loadDuration равны 0,
+//     а renderDelay = renderTime - ttfb.
+//   total = renderTime.
+//   shares: те же четыре ключа, но доли от total (число от 0 до 1).
+//   biggest: имя самой длинной фазы; при равенстве — та, что раньше по порядку выше.
+
+function lcpPhases(t) {
+  return { phases: {}, total: 0, shares: {}, biggest: null };
+}
+`,
+  solution: `
+const ORDER = ['ttfb', 'loadDelay', 'loadDuration', 'renderDelay'];
+
+function lcpPhases(t) {
+  const isText = t.loadStart == null || t.loadEnd == null;
+  const phases = isText
+    ? { ttfb: t.ttfb, loadDelay: 0, loadDuration: 0, renderDelay: t.renderTime - t.ttfb }
+    : {
+        ttfb: t.ttfb,
+        loadDelay: t.loadStart - t.ttfb,
+        loadDuration: t.loadEnd - t.loadStart,
+        renderDelay: t.renderTime - t.loadEnd,
+      };
+  const total = t.renderTime;
+  const shares = {};
+  let biggest = ORDER[0];
+  for (const k of ORDER) {
+    shares[k] = total === 0 ? 0 : phases[k] / total;
+    if (phases[k] > phases[biggest]) biggest = k;
+  }
+  return { phases, total, shares, biggest };
+}
+`,
+  tests: `
+it('картинка: четыре фазы и самая длинная', () => {
+  const r = lcpPhases({ ttfb: 800, loadStart: 2200, loadEnd: 3000, renderTime: 3100 });
+  expect(r.phases).toEqual({ ttfb: 800, loadDelay: 1400, loadDuration: 800, renderDelay: 100 });
+  expect(r.total).toBe(3100);
+  expect(r.biggest).toBe('loadDelay');
+});
+
+it('доли считаются от total и в сумме дают 1', () => {
+  const r = lcpPhases({ ttfb: 800, loadStart: 2200, loadEnd: 3000, renderTime: 3100 });
+  expect(r.shares.loadDelay).toBeCloseTo(1400 / 3100);
+  expect(r.shares.renderDelay).toBeCloseTo(100 / 3100);
+  const sum = Object.values(r.shares).reduce((a, b) => a + b, 0);
+  expect(sum).toBeCloseTo(1);
+});
+
+it('текстовый LCP: загрузки ресурса нет', () => {
+  const r = lcpPhases({ ttfb: 600, loadStart: null, loadEnd: null, renderTime: 1900 });
+  expect(r.phases).toEqual({ ttfb: 600, loadDelay: 0, loadDuration: 0, renderDelay: 1300 });
+  expect(r.biggest).toBe('renderDelay');
+  expect(r.shares.ttfb).toBeCloseTo(600 / 1900);
+});
+
+it('другие узкие места определяются правильно', () => {
+  expect(lcpPhases({ ttfb: 2000, loadStart: 2100, loadEnd: 2500, renderTime: 2600 }).biggest).toBe('ttfb');
+  expect(lcpPhases({ ttfb: 300, loadStart: 400, loadEnd: 2600, renderTime: 2700 }).biggest).toBe('loadDuration');
+});
+
+it('при равенстве побеждает более ранняя фаза', () => {
+  const r = lcpPhases({ ttfb: 500, loadStart: 1000, loadEnd: 1500, renderTime: 2000 });
+  expect(r.biggest).toBe('ttfb');
+});
+
+it('нулевое время: доли нули, а не NaN', () => {
+  const r = lcpPhases({ ttfb: 0, loadStart: null, loadEnd: null, renderTime: 0 });
+  expect(r.shares).toEqual({ ttfb: 0, loadDelay: 0, loadDuration: 0, renderDelay: 0 });
+  expect(r.biggest).toBe('ttfb');
+});
+
+it('не меняет вход', () => {
+  const t = { ttfb: 100, loadStart: 200, loadEnd: 300, renderTime: 400 };
+  lcpPhases(t);
+  expect(t).toEqual({ ttfb: 100, loadStart: 200, loadEnd: 300, renderTime: 400 });
+});
+`,
+  walkthrough: {
+    steps: [
+      {
+        title: 'Зачем разрезать LCP',
+        text: 'Число «LCP 3100 мс» не говорит, что чинить. Время делится на четыре последовательные фазы, и самая длинная показывает, куда идти: долгий TTFB — на сервер и CDN, долгая «задержка загрузки» — картинку нашли поздно, долгая загрузка — файл тяжёлый, долгая «задержка отрисовки» — браузер занят чем-то другим.',
+      },
+      {
+        title: 'Разности соседних моментов',
+        text: 'Каждая фаза — разность двух моментов на одной оси времени от начала навигации. Для примера из урока: 2200 − 800 = 1400, 3000 − 2200 = 800, 3100 − 3000 = 100.',
+        code: `loadDelay: t.loadStart - t.ttfb,
+loadDuration: t.loadEnd - t.loadStart,
+renderDelay: t.renderTime - t.loadEnd,`,
+      },
+      {
+        title: 'Текст без загрузки ресурса',
+        text: 'Если LCP — абзац или заголовок, картинки нет, `loadStart` и `loadEnd` равны `null`. Тогда обе фазы про ресурс равны нулю, а всё время после первого байта — задержка отрисовки (шрифты, CSS, JS).',
+        code: `const isText = t.loadStart == null || t.loadEnd == null;`,
+      },
+      {
+        title: 'Доли и самая длинная фаза',
+        text: 'Доля — фаза делить на total (это и есть LCP). Для поиска максимума идём по фиксированному порядку и обновляем лидера только при строгом «больше», тогда при равенстве остаётся более ранняя фаза.',
+        code: `if (phases[k] > phases[biggest]) biggest = k;`,
+      },
+    ],
+    mistakes: [
+      'Считать загрузку как `loadEnd - ttfb`: задержка обнаружения попадёт в загрузку, и главная причина (поздно нашли) останется невидимой.',
+      'Сравнивать `loadStart` с нулём вместо `null`: у текстового LCP получатся отрицательные фазы.',
+      'Брать максимум нестрогим `>=`: при равенстве выиграет последняя фаза, а не первая.',
+    ],
+  },
+  hints: [
+    'Фазы — разности: ttfb, loadStart − ttfb, loadEnd − loadStart, renderTime − loadEnd.',
+    'Для текста: loadDelay = loadDuration = 0, renderDelay = renderTime − ttfb.',
+    'Пройди по массиву имён фаз в нужном порядке и храни имя лидера.',
+  ],
+});
+
+export const clsFix = quiz({
+  id: 'perf-cls-fix',
+  level: 'M',
+  question: '🐞 Страница прыгает: CLS 0,35. Что из перечисленного уберёт сдвиги в этом коде? (выбери все верные)',
+  code: `<img src="/banner.jpg" alt="Акция">
+<article>…длинный текст…</article>
+
+<style>
+  @font-face { font-family: Brand; src: url(/brand.woff2); font-display: swap; }
+  body { font-family: Brand, sans-serif; }
+  .cookie { height: 0; transition: height .3s; }
+  .cookie.open { height: 120px; }   /* открывается через секунду, сдвигает страницу вниз */
+</style>
+<script>
+  // через 1,5 с вставляет блок рекламы ПЕРЕД статьёй
+  setTimeout(() => article.before(adSlot), 1500);
+</script>`,
+  options: [
+    {
+      text: 'Добавить картинке `width` и `height` (или CSS `aspect-ratio`)',
+      correct: true,
+      explain: 'Браузер вычислит высоту ещё до загрузки файла и зарезервирует место, поэтому статья не поедет вниз при появлении картинки.',
+    },
+    {
+      text: 'Заранее задать рекламному блоку `min-height` и держать его место, а не вставлять над статьёй',
+      correct: true,
+      explain: 'Вставка нового контента выше текущего сдвигает всё, что ниже. Зарезервированное место (или вставка ниже) убирает сдвиг.',
+    },
+    {
+      text: 'Показывать баннер cookie поверх страницы (`position: fixed`, анимация `transform`), а не раздвигать раскладку через `height`',
+      correct: true,
+      explain: 'Fixed-элемент вне потока не сдвигает соседей, а `transform` не пересчитывает раскладку.',
+    },
+    {
+      text: 'Подобрать запасному шрифту `size-adjust` и переопределения метрик под Brand',
+      correct: true,
+      explain: 'Подмена шрифта меняет ширину строк. Если метрики запасного совпадают с веб-шрифтом, текст почти не перекладывается.',
+    },
+    {
+      text: 'Поставить картинке `loading="lazy"`',
+      explain: 'Ленивая загрузка откладывает скачивание, но размеры не задаёт: без `width`/`height` картинка всё равно вырастет с 0 и сдвинет текст.',
+    },
+    {
+      text: 'Перенести скрипт вниз страницы или добавить `defer`',
+      explain: 'Скрипт выполнится позже, но вставка рекламы выше статьи останется и сдвинет её. Нужно зарезервировать место.',
+    },
+    {
+      text: 'Заменить `font-display: swap` на `block`',
+      explain: '`block` прячет текст до загрузки шрифта (хуже для LCP), а при подмене строки всё равно меняют ширину.',
+    },
+  ],
+});

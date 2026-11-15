@@ -10,6 +10,11 @@ import remarkFrontmatter from 'remark-frontmatter';
 import remarkMdxFrontmatter from 'remark-mdx-frontmatter';
 import rehypeSlug from 'rehype-slug';
 import rehypeShiki from '@shikijs/rehype';
+import { unified } from 'unified';
+import remarkParse from 'remark-parse';
+import remarkRehype from 'remark-rehype';
+import { toHtml } from 'hast-util-to-html';
+import { extractInterview } from './src/data/interview.ts';
 
 const mdxPlugin = mdx({
   remarkPlugins: [remarkGfm, remarkFrontmatter, [remarkMdxFrontmatter, { name: 'frontmatter' }]],
@@ -68,9 +73,55 @@ function lessonMeta(): Plugin {
   };
 }
 
+/** markdown → HTML для тренажёра (те же темы подсветки, что в уроках). */
+const markdownToHtml = (() => {
+  const processor = unified()
+    .use(remarkParse)
+    .use(remarkGfm)
+    .use(remarkRehype)
+    .use(rehypeShiki, { themes: { light: 'github-light', dark: 'github-dark' }, defaultColor: false });
+  return async (md: string) => toHtml(await processor.run(processor.parse(md)));
+})();
+const inlineHtml = async (md: string) => (await markdownToHtml(md)).replace(/^<p>([\s\S]*)<\/p>$/, '$1');
+
+/**
+ * `virtual:interview` — вопросы тренажёра из разделов «На собеседовании» всех уроков (src/data/interview.ts),
+ * markdown уже превращён в HTML: в браузер не едут ни парсер, ни подсветка.
+ */
+function interviewQuestions(): Plugin {
+  const id = 'virtual:interview';
+  const resolved = `\0${id}`;
+  return {
+    name: 'interview-questions',
+    resolveId: (source) => (source === id ? resolved : undefined),
+    async load(loadId) {
+      if (loadId !== resolved) return;
+      const out = [];
+      for (const file of globSync(LESSON_GLOB, { cwd: ROOT }).sort()) {
+        const absolute = resolve(ROOT, file);
+        this.addWatchFile(absolute);
+        const lessonId = file.match(/content\/([^/]+\/[^/]+)\.mdx$/)![1];
+        for (const q of extractInterview(lessonId, readFileSync(absolute, 'utf8'))) {
+          out.push({
+            ...q,
+            question: await inlineHtml(q.question),
+            ...(q.hint ? { hint: await inlineHtml(q.hint) } : {}),
+            ...(q.prompt ? { prompt: await markdownToHtml(q.prompt) } : {}),
+            strong: await markdownToHtml(q.strong),
+            ...(q.weak ? { weak: await markdownToHtml(q.weak) } : {}),
+            ...(q.followups ? { followups: await markdownToHtml(q.followups) } : {}),
+          });
+        }
+      }
+      return `export default ${JSON.stringify(out)};`;
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     lessonMeta(),
+    interviewQuestions(),
     <Plugin>{
       ...mdxPlugin,
       enforce: 'pre',

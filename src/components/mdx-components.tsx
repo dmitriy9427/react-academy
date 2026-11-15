@@ -10,6 +10,9 @@ import { ParallelViz } from './viz/shader/ParallelViz';
 import { PingPongViz } from './viz/shader/PingPongViz';
 import { RaymarchViz } from './viz/shader/RaymarchViz';
 import { BlurKernelViz } from './viz/shader/BlurKernelViz';
+import { FunctionPlot } from './viz/shader/FunctionPlot';
+import { SdfViz } from './viz/shader/SdfViz';
+import { NoiseViz } from './viz/shader/NoiseViz';
 import { Predict } from './Predict';
 import { Quiz } from './Quiz';
 import { CacheTimeline } from './viz/CacheTimeline';
@@ -28,11 +31,19 @@ import { CorsSim } from './viz/net/CorsSim';
 import { CookieJar } from './viz/net/CookieJar';
 import { ScriptTimelineViz } from './viz/net/ScriptTimelineViz';
 import { StorageTabsViz } from './viz/net/StorageTabsViz';
+import { IEEE754Viz } from './viz/js/IEEE754Viz';
+import { CoercionGrid } from './viz/js/CoercionGrid';
+import { ScopePhases } from './viz/js/ScopePhases';
+import { LoopEnvViz } from './viz/js/LoopEnvViz';
+import { ThisResolver } from './viz/js/ThisResolver';
 import { FiberTree } from './viz/FiberTree';
 import { HookList } from './viz/HookList';
 import { JsxCompiler } from './viz/JsxCompiler';
 import { LayoutPlayground } from './viz/LayoutPlayground';
+import { FlexDistributeViz } from './viz/css/FlexDistributeViz';
 import { RerenderTree } from './viz/RerenderTree';
+import { ReconcileViz } from './viz/react/ReconcileViz';
+import { EffectTimelineViz } from './viz/react/EffectTimelineViz';
 import { Specificity } from './viz/Specificity';
 import { StackingViz } from './viz/StackingViz';
 import { TypeSets } from './viz/TypeSets';
@@ -88,6 +99,7 @@ import { TestShapes } from './viz/testing/TestShapes';
 import { EasingCurve } from './viz/anim/EasingCurve';
 import { FlipViz } from './viz/anim/FlipViz';
 import { SpringViz } from './viz/anim/SpringViz';
+import { ThrowViz } from './viz/anim/ThrowViz';
 import { TimelineViz } from './viz/anim/TimelineViz';
 import { ScrollTriggerViz } from './viz/anim/ScrollTriggerViz';
 import { SvgPathViz } from './viz/anim/SvgPathViz';
@@ -98,6 +110,13 @@ import { UnitCircle } from './viz/math/UnitCircle';
 import { MatrixViz } from './viz/math/MatrixViz';
 import { SpacesViz } from './viz/math/SpacesViz';
 import { CurveViz } from './viz/math/CurveViz';
+import { SceneGraphViz } from './viz/three/SceneGraphViz';
+import { TextureSamplingViz } from './viz/three/TextureSamplingViz';
+import { ComposerBuffersViz } from './viz/three/ComposerBuffersViz';
+import { CameraOrbitViz } from './viz/three/CameraOrbitViz';
+import { GltfInspectViz } from './viz/three/GltfInspectViz';
+import { LightingViz } from './viz/three/LightingViz';
+import { DrawCallViz } from './viz/three/DrawCallViz';
 
 export const mdxComponents: MDXComponents = {
   Callout,
@@ -122,7 +141,10 @@ export const mdxComponents: MDXComponents = {
   HookList,
   JsxCompiler,
   LayoutPlayground,
+  FlexDistributeViz,
   RerenderTree,
+  ReconcileViz,
+  EffectTimelineViz,
   Specificity,
   StackingViz,
   TypeSets,
@@ -145,6 +167,11 @@ export const mdxComponents: MDXComponents = {
   FrameThreadsViz,
   ScriptTimelineViz,
   StorageTabsViz,
+  IEEE754Viz,
+  CoercionGrid,
+  ScopePhases,
+  LoopEnvViz,
+  ThisResolver,
   RenderProfiler,
   VirtualListViz,
   WebVitalsViz,
@@ -180,6 +207,7 @@ export const mdxComponents: MDXComponents = {
   EasingCurve,
   FlipViz,
   SpringViz,
+  ThrowViz,
   TimelineViz,
   ScrollTriggerViz,
   SvgPathViz,
@@ -193,6 +221,13 @@ export const mdxComponents: MDXComponents = {
   MatrixViz,
   SpacesViz,
   CurveViz,
+  SceneGraphViz,
+  TextureSamplingViz,
+  ComposerBuffersViz,
+  CameraOrbitViz,
+  GltfInspectViz,
+  LightingViz,
+  DrawCallViz,
   Exercise,
   Lab,
   Playground,
@@ -201,6 +236,9 @@ export const mdxComponents: MDXComponents = {
   PingPongViz,
   RaymarchViz,
   BlurKernelViz,
+  FunctionPlot,
+  SdfViz,
+  NoiseViz,
   Predict,
   Quiz,
   a: ({ href = '', children, ...rest }) =>

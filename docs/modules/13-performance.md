@@ -85,13 +85,13 @@ Long tasks (> 50 мс), почему страдает INP; LongTaskViz; разб
 Общие требования — [00-web.md](00-web.md), «Что требуется от переделки». Уроки по 1 000–1 300 слов: введение и
 `walkthrough` есть, нужны глубина до уровня 42 и раздел «На собеседовании». Новые задачи — к существующим.
 
-- **01-measure-memo** ⬜: Profiler по шагам (флеймграф, «почему отрендерилось»), Performance-панель и long tasks,
+- **01-measure-memo** ✅ (2026-11-11, Sonnet; проверен Opus в волне 4: настройка «Record why each component rendered», подсказка «Why did this render?», серые полосы — верно; 2 900 слов, 8 exercise/quiz/predict: добавлены `profilerSummary`, `contextMemoBug`, `profilerQuiz`, `interviewPredict`; пометки ⚒: dev-замеры, `<Profiler>` в проде, `arePropsEqual`, Compiler; не сверено: «Why did this render»/цвета пламени в DevTools): Profiler по шагам (флеймграф, «почему отрендерилось»), Performance-панель и long tasks,
   `<Profiler onRender>`; как мерить до и после. Новые: `profilerSummary` (js, M — агрегировать данные `onRender`),
   `contextMemoBug` (react, M, 🐞). Вопросы: «как найти причину тормозов в React-приложении», «memo везде — хорошо?».
 - **02-compiler-virtual** ⬜: что компилятор генерирует (CodeSteps до/после), правила React, `'use no memo'`;
   виртуализация — расчёт на числах для 10 000 строк. Новые: `compilerBailout` (quiz, S, 🐞), `infiniteScroll`
   (react, S, 🔧 — подгрузка при приближении к концу). Вопросы: «как отрисовать 100 000 строк», «что делает React Compiler».
-- **03-web-vitals-assets** ⬜: LCP по фазам на числах (TTFB, задержка загрузки, загрузка, отрисовка), CLS и
+- **03-web-vitals-assets** ✅ (2026-11-11, Sonnet; проверен Opus в волне 4: «LCP breakdown» в Insights, 40/<10/40/<10 % (web.dev), INP вместо FID 12.03.2024 — верно, задача `lcpPhases` проверена; 3 400 слов, 6 задач: добавлены `lcpPhases` (js, M) и `clsFix` (квиз 🐞); пометки ⚒: шрифты, подсказки браузеру, бюджет, DevTools/PerformanceObserver для LCP и CLS, bfcache; не сверено: «LCP breakdown» в панели Insights, дата замены FID на INP 12.03.2024 (по памяти), доля сжатия AVIF/WebP «десятки процентов» без замера; запросов визуализаций нет — взята готовая `WebVitalsViz`). План: LCP по фазам на числах (TTFB, задержка загрузки, загрузка, отрисовка), CLS и
   резервирование места, INP по фазам (задержка ввода, обработка, отрисовка); картинки (форматы AVIF/WebP, размеры).
   Новые: `lcpPhases` (js, M), `clsFix` (quiz, M, 🐞). Вопросы: «что такое Core Web Vitals и как улучшить каждый»,
   «как ускорить LCP».

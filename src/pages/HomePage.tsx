@@ -38,6 +38,9 @@ export function HomePage() {
               {last ? `Продолжить: ${last.meta.title}` : 'Начать с первого урока'}
             </Link>
           )}
+          <Link to="/roadmap" className="btn btn-lg">
+            С чего начать
+          </Link>
           <Link to="/map" className="btn btn-lg">
             Карта курса
           </Link>

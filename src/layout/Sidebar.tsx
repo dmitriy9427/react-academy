@@ -40,6 +40,10 @@ export function Sidebar({ open }: { open: boolean }) {
       ))}
       <div className="side-upcoming">
         <div className="side-heading">Скоро · {upcoming.length} модулей</div>
+        <NavLink to="/roadmap" className="side-map-link">
+          С чего начать →
+        </NavLink>
+        <br />
         <NavLink to="/map" className="side-map-link">
           Открыть карту курса →
         </NavLink>

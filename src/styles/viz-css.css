@@ -1,0 +1,177 @@
+/* ================= CSS: распределение места во flex (03/02) ================= */
+.flex-dist .fd-c0 {
+  --fd: var(--accent);
+}
+.flex-dist .fd-c1 {
+  --fd: var(--violet);
+}
+.flex-dist .fd-c2 {
+  --fd: var(--ok);
+}
+.fd-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.fd-presets .chip {
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+.fd-container,
+.fd-item label {
+  display: grid;
+  gap: 2px;
+  font-size: 0.82rem;
+  color: var(--text-2);
+}
+.fd-container {
+  margin-bottom: 10px;
+}
+.fd-container input,
+.fd-item input {
+  width: 100%;
+  min-width: 0;
+}
+.fd-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+.fd-item {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--fd);
+  border-radius: var(--radius-sm);
+}
+.fd-item legend {
+  padding: 0 4px;
+  font-weight: 600;
+  font-size: 0.82rem;
+  color: var(--fd);
+}
+.fd-selects {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.fd-selects select {
+  min-width: 0;
+  padding: 2px 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+}
+.fd-css {
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  color: var(--text-2);
+}
+.fd-sum {
+  margin: 14px 0 8px;
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+.fd-pos {
+  color: var(--ok);
+}
+.fd-neg {
+  color: var(--fail);
+}
+.fd-table-wrap {
+  overflow-x: auto;
+}
+.fd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 0.8rem var(--font-mono);
+}
+.fd-table th,
+.fd-table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+.fd-table th {
+  color: var(--text-2);
+  font-weight: 600;
+}
+.fd-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--fd);
+}
+.fd-changed {
+  color: var(--warn);
+}
+.fd-note {
+  color: var(--text-3);
+  font-size: 0.82rem;
+}
+.fd-rounds {
+  margin: 8px 0 0;
+  padding-left: 1.3em;
+  font-size: 0.85rem;
+  color: var(--warn);
+}
+.fd-stage-wrap {
+  position: relative;
+  margin-top: 14px;
+  overflow: hidden;
+}
+.fd-row-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+.fd-stage {
+  position: absolute;
+  top: 18px;
+  left: 0;
+  width: 720px;
+  height: 40px;
+  transform-origin: 0 0;
+}
+.fd-frame {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border: 2px dashed var(--text-3);
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 1;
+}
+.fd-bar,
+.fd-bar-real {
+  box-sizing: border-box;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-right: 1px solid var(--bg-elev);
+  background: var(--fd);
+  color: white;
+  font: 600 0.8rem var(--font-mono);
+}
+.fd-bar {
+  position: absolute;
+  top: 0;
+}
+.fd-real {
+  display: flex;
+  height: 40px;
+  outline: 2px dashed var(--text-3);
+  outline-offset: -2px;
+}
+.fd-bar-real {
+  padding: 0;
+}

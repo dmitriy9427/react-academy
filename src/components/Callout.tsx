@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { LEVEL_LABEL, type Level } from '../data/types';
 
-type CalloutType = 'note' | 'tip' | 'warn' | 'deep' | 'interview' | 'mistake';
+type CalloutType = 'note' | 'tip' | 'warn' | 'deep' | 'interview' | 'mistake' | 'work';
 
 const DEFAULTS: Record<CalloutType, { icon: string; title: string }> = {
   note: { icon: 'ℹ', title: 'Заметка' },
@@ -10,6 +10,8 @@ const DEFAULTS: Record<CalloutType, { icon: string; title: string }> = {
   deep: { icon: '⚙', title: 'Под капотом' },
   interview: { icon: '◎', title: 'На собеседовании' },
   mistake: { icon: '✕', title: 'Типичная ошибка' },
+  // Материал, который редко спрашивают на собеседовании, но он нужен в работе: при подготовке можно пропустить.
+  work: { icon: '⚒', title: 'Для работы — на собеседовании спрашивают редко' },
 };
 
 export function Callout({ type = 'note', title, children }: { type?: CalloutType; title?: string; children: ReactNode }) {

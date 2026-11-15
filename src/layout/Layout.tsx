@@ -38,7 +38,9 @@ export function Layout() {
           <span className="logo-text">React Academy</span>
         </Link>
         <nav className="topnav">
+          <NavLink to="/roadmap">С чего начать</NavLink>
           <NavLink to="/map">Карта курса</NavLink>
+          <NavLink to="/trainer">Тренажёр</NavLink>
         </nav>
         <button className="search-trigger" onClick={() => setSearchOpen(true)}>
           <span>Поиск по урокам…</span>

@@ -5,3 +5,11 @@ declare module 'virtual:lesson-meta' {
   const meta: Record<string, LessonFrontmatter>;
   export default meta;
 }
+
+declare module 'virtual:interview' {
+  import type { RawInterviewQuestion } from './data/interview';
+
+  /** Вопросы из разделов «На собеседовании»; текстовые поля — уже HTML. */
+  const questions: RawInterviewQuestion[];
+  export default questions;
+}

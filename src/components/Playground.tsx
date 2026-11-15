@@ -12,7 +12,7 @@ type Props = { data?: PlaygroundDef; code?: string; title?: string };
 export function Playground(props: Props) {
   const { data } = props;
   if (data?.env === 'glsl')
-    return <ShaderPlayground code={data.code} title={data.title ?? props.title} pixels={data.pixels} aspect={data.aspect} state={data.state} display={data.display} steps={data.steps} scene={data.scene} passes={data.passes} mesh={data.mesh} fragment={data.fragment} wireframe={data.wireframe} />;
+    return <ShaderPlayground code={data.code} title={data.title ?? props.title} pixels={data.pixels} aspect={data.aspect} state={data.state} display={data.display} steps={data.steps} scene={data.scene} passes={data.passes} textures={data.textures} mesh={data.mesh} fragment={data.fragment} wireframe={data.wireframe} />;
   return <CodePlayground {...props} />;
 }
 

@@ -7,6 +7,8 @@ import { LessonPage } from './pages/LessonPage';
 import { MapPage } from './pages/MapPage';
 import { ModulePage } from './pages/ModulePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { RoadmapPage } from './pages/RoadmapPage';
+import { TrainerPage } from './pages/TrainerPage';
 import './styles/global.css';
 import './styles/viz.css';
 import './styles/viz-testing.css';
@@ -19,8 +21,12 @@ import './styles/viz-ds.css';
 import './styles/viz-anim.css';
 import './styles/viz-ci.css';
 import './styles/viz-math.css';
+import './styles/viz-three.css';
 import './styles/viz-shader.css';
 import './styles/viz-net.css';
+import './styles/viz-js.css';
+import './styles/viz-css.css';
+import './styles/trainer.css';
 
 const router = createBrowserRouter([
   {
@@ -28,6 +34,8 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <HomePage /> },
       { path: 'map', element: <MapPage /> },
+      { path: 'roadmap', element: <RoadmapPage /> },
+      { path: 'trainer', element: <TrainerPage /> },
       { path: 'learn/:module', element: <ModulePage /> },
       { path: 'learn/:module/:lesson', element: <LessonPage /> },
       { path: '*', element: <NotFoundPage /> },

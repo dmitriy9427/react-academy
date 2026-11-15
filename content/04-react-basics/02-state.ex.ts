@@ -1,4 +1,4 @@
-import { exercise, playground, quiz } from '../../src/data/types';
+import { exercise, playground, predict, quiz } from '../../src/data/types';
 
 export const snapshot = playground({
   id: 'state-snapshot',
@@ -121,6 +121,19 @@ it('сброс', async () => {
   expect(value()).toBe('0');
 });
 `,
+  walkthrough: {
+    steps: [
+      { title: 'Два независимых значения', text: 'Счёт и шаг меняются по разным причинам, поэтому это два `useState`. Счёт стартует с `0`, а шаг хранится как **строка поля** `\'1\'` — пока пользователь стирает цифру, в поле должно быть пусто, а не `0`.', code: `const [count, setCount] = useState(0);\nconst [stepText, setStepText] = useState('1');` },
+      { title: 'Число — производное', text: 'Из строки поля число вычисляем прямо в рендере. `Number(\'\')` даёт `0`, а `0 || 1` даёт `1`: пустое поле считаем шагом 1. Это не state, потому что выводится из `stepText`.', code: `const step = Math.max(1, Number(stepText) || 1);` },
+      { title: 'Обновление через функцию', text: 'Новое значение зависит от прежнего — передаём функцию `c => c + step`.', code: `<button onClick={() => setCount((c) => c + step)}>+</button>` },
+      { title: 'disabled — тоже вычисляется', text: 'Кнопка «−» недоступна, когда результат ушёл бы в минус. Условие считаем в рендере, отдельный state не нужен.', code: `disabled={count - step < 0}` },
+    ],
+    mistakes: [
+      'Хранить шаг числом: `setStep(Number(e.target.value))` — стёртое поле превращается в `0`, и ввод «залипает».',
+      'Писать `onClick={setCount(count + step)}` (вызов вместо функции): обновление срабатывает при каждом рендере и React падает в бесконечный цикл.',
+      'Хранить `disabled` в отдельном state: он рассинхронизируется со счётом.',
+    ],
+  },
   hints: [
     'Нужно два состояния: значение и шаг.',
     'Значение из input — строка. Храни в state именно строку поля (пользователь может стереть всё), а число вычисляй: `Number(text) || 1`.',
@@ -226,8 +239,144 @@ it('добавить и удалить', async () => {
   expect(total()).toBe('Итого: 620 ₽');
 });
 `,
+  walkthrough: {
+    steps: [
+      { title: 'Найди два источника правды', text: 'Итог хранится в `total`, но он же однозначно следует из `items`. Два места для одного факта — значит рано или поздно они разойдутся: `remove` обновляет только `items`, `add` — оба.' },
+      { title: 'Удали лишний state', text: 'Строку `useState(550)` убираем целиком. Вместе с ней уходят все `setTotal(...)`.' },
+      { title: 'Посчитай в рендере', text: '`reduce` проходит по товарам и складывает цены. Компонент вызывается заново после каждого `setItems`, значит итог всегда свежий.', code: `const total = items.reduce((sum, i) => sum + i.price, 0);` },
+    ],
+    mistakes: [
+      'Оставить `total` в state и «аккуратно обновлять» его во всех обработчиках — это и есть исходный баг.',
+      'Решить проблему через `useEffect(() => setTotal(...), [items])`: лишний рендер и мерцание старого итога. Вычисляемое считают в рендере.',
+    ],
+  },
   hints: [
     'Итог полностью вычисляется из `items`. Всё, что можно вычислить из props и state, **не должно** быть отдельным state.',
     'Убери `total` из useState и считай его через `reduce` прямо в рендере.',
+  ],
+});
+
+export const queuePredict = predict({
+  id: 'state-queue-predict',
+  level: 'M',
+  title: 'Очередь обновлений',
+  code: `
+// Мини-модель того, что делает React с очередью set-вызовов в одном обработчике.
+// Элемент очереди: число — «замени на это», функция — «посчитай из предыдущего».
+function processQueue(initial, queue) {
+  let state = initial;
+  for (const item of queue) {
+    state = typeof item === 'function' ? item(state) : item;
+    console.log(state);
+  }
+  return state;
+}
+
+// setN(n + 5); setN(n => n + 1); setN(42);   при n = 0
+const result = processQueue(0, [0 + 5, (n) => n + 1, 42]);
+console.log('итог', result);
+`,
+  expected: ['5', '6', '42', 'итог 42'],
+});
+
+export const objectStateBug = exercise({
+  id: 'state-object-mutation-bug',
+  title: 'Профиль не обновляется',
+  kind: 'bug',
+  env: 'react',
+  level: 'M',
+  starter: `
+import { useState } from 'react';
+
+// Форма профиля: ввод в поле «Имя» должен сразу менять заголовок,
+// кнопка «Старше» — увеличивать возраст. Сейчас экран «застывает».
+export default function Profile() {
+  const [user, setUser] = useState({ name: 'Аня', age: 30 });
+
+  function changeName(e) {
+    user.name = e.target.value;
+    setUser(user);
+  }
+  function older() {
+    user.age += 1;
+    setUser(user);
+  }
+
+  return (
+    <div>
+      <h2>{user.name}, {user.age}</h2>
+      <label>
+        Имя
+        <input value={user.name} onChange={changeName} />
+      </label>
+      <button onClick={older}>Старше</button>
+    </div>
+  );
+}
+`,
+  solution: `
+import { useState } from 'react';
+
+export default function Profile() {
+  const [user, setUser] = useState({ name: 'Аня', age: 30 });
+
+  function changeName(e) {
+    // новый объект: копия старого + изменённое поле
+    setUser({ ...user, name: e.target.value });
+  }
+  function older() {
+    setUser((u) => ({ ...u, age: u.age + 1 }));
+  }
+
+  return (
+    <div>
+      <h2>{user.name}, {user.age}</h2>
+      <label>
+        Имя
+        <input value={user.name} onChange={changeName} />
+      </label>
+      <button onClick={older}>Старше</button>
+    </div>
+  );
+}
+`,
+  tests: `
+const title = () => screen.getByRole('heading').textContent;
+
+it('возраст растёт по клику', async () => {
+  const user = userEvent.setup();
+  render(<Profile />);
+  await user.click(screen.getByRole('button', { name: 'Старше' }));
+  expect(title()).toBe('Аня, 31');
+  await user.click(screen.getByRole('button', { name: 'Старше' }));
+  expect(title()).toBe('Аня, 32');
+});
+it('ввод имени меняет заголовок и не теряет возраст', async () => {
+  const user = userEvent.setup();
+  render(<Profile />);
+  await user.click(screen.getByRole('button', { name: 'Старше' }));
+  const input = screen.getByLabelText('Имя');
+  await user.clear(input);
+  await user.type(input, 'Борис');
+  expect(title()).toBe('Борис, 31');
+  expect(input.value).toBe('Борис');
+});
+`,
+  walkthrough: {
+    steps: [
+      { title: 'Что видит React', text: 'После `setUser(user)` React сравнивает новое значение со старым через `Object.is`. Ссылка на объект **та же самая** (мы поменяли его внутри), значит, «ничего не изменилось», и компонент не перерисовывается.' },
+      { title: 'Новый объект вместо правки старого', text: 'Копируем поля старого объекта оператором `...` и перезаписываем изменённое. Получается новая ссылка — React видит отличие.', code: `setUser({ ...user, name: e.target.value });` },
+      { title: 'Возраст — через функцию', text: 'Прибавляем к предыдущему значению, поэтому берём `u` из очереди, а не `user` из замыкания.', code: `setUser((u) => ({ ...u, age: u.age + 1 }));` },
+    ],
+    mistakes: [
+      'Копировать только часть полей: `setUser({ name })` — возраст исчезнет (`undefined`).',
+      'Поправить через `{ ...user }` уже после мутации: `user.name = ...; setUser({ ...user })` перерисует, но мутация прошлого снимка ломает memo и отладку.',
+      'Лечить `forceUpdate`-хаками или лишним счётчиком вместо корректного неизменяемого обновления.',
+    ],
+  },
+  hints: [
+    'React сравнивает старый и новый state по ссылке. Что вы передаёте в `setUser`?',
+    'Нужен новый объект: `{ ...user, name: ... }`.',
+    'Для возраста используй функциональное обновление: `setUser(u => ({ ...u, age: u.age + 1 }))`.',
   ],
 });

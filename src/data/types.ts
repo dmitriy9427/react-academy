@@ -14,6 +14,11 @@ export interface MeshOptions {
   /** 'points' — рисовать вершины точками (размер — gl_PointSize). По умолчанию треугольники. */
   primitive?: 'triangles' | 'points';
 }
+/** Текстуры uTexture/uTexture2 (урок 42/14): src/engine/glsl.ts, TextureConfig. */
+export type TextureImageName = 'grid' | 'photo' | 'noise' | 'checker';
+export type TextureConfig = Partial<
+  Record<'uTexture' | 'uTexture2' | 'uTexture3', TextureImageName | { image?: TextureImageName | { width: number; height: number; pixels: number[] }; filter?: 'nearest' | 'linear' | 'mipmap'; wrap?: 'repeat' | 'clamp' | 'mirror' }>
+>;
 export type Lang = 'js' | 'ts';
 
 export interface LessonFrontmatter {
@@ -72,6 +77,8 @@ export interface ExerciseDef {
   scene?: string;
   /** glsl, постпроцессинг: сколько проходов шейдера (uPass = 0..passes−1, uPrevious — выход прошлого). */
   passes?: number;
+  /** glsl, текстуры (шейдер объявил `uniform sampler2D uTexture;`/`uTexture2`): картинка или { image, filter, wrap }. */
+  textures?: TextureConfig;
   /** glsl: показывать картинку решения рядом («повтори картинку»), по умолчанию true. */
   target?: boolean;
   /** glsl, вершинный шейдер (пишет gl_Position): какую сетку рисовать — плоскость или сфера, сколько делений, треугольники или точки. */
@@ -131,6 +138,8 @@ export interface PlaygroundDef {
   scene?: string;
   /** glsl, постпроцессинг: сколько проходов шейдера (uPass = 0..passes−1, uPrevious — выход прошлого). */
   passes?: number;
+  /** glsl, текстуры (шейдер объявил `uniform sampler2D uTexture;`/`uTexture2`): картинка или { image, filter, wrap }. */
+  textures?: TextureConfig;
   /** glsl, вершинный шейдер (пишет gl_Position): сетка — плоскость или сфера, деления, треугольники или точки. */
   mesh?: MeshOptions;
   /** glsl, вершинный шейдер: свой фрагментный шейдер вместо подобранного по выходам. */
@@ -146,6 +155,10 @@ export interface EventLoopStep {
   macro: string[];
   out: string[];
   note: string;
+  /** Очередь колбэков requestAnimationFrame. Если есть хоть в одном шаге — показывается колонка rAF. */
+  raf?: string[];
+  /** Фаза оборота цикла: задача, микрозадачи, шаг рендера, ожидание. Если есть — показывается полоса фаз. */
+  phase?: 'task' | 'micro' | 'render' | 'idle';
 }
 
 /** Пошаговая визуализация event loop. */

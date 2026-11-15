@@ -237,3 +237,101 @@ void main() {
     await expect(fragmentTestGlobals(UV, chromeGpu).render({ scene: red })).rejects.toThrow(/uScene/);
   });
 });
+
+describe('текстуры uTexture / uTexture2 (урок 14)', () => {
+  const TEX = `#version 300 es
+precision highp float;
+uniform sampler2D uTexture;
+uniform vec2 uResolution;
+uniform vec2 uScale;
+uniform vec2 uOffset;
+out vec4 fragColor;
+void main() {
+  vec2 uv = gl_FragCoord.xy / uResolution;
+  fragColor = texture(uTexture, uv * uScale + uOffset);
+}`;
+  const S = { uScale: [1, 1], uOffset: [0, 0] };
+  it('usedTextures и resolveTextures', async () => {
+    const { usedTextures, resolveTextures } = await import('./glsl');
+    expect(usedTextures(TEX)).toEqual(['uTexture']);
+    expect(usedTextures('uniform sampler2D uTexture2;\nuniform highp sampler2D uTexture;')).toEqual(['uTexture', 'uTexture2']);
+    expect(resolveTextures({ uTexture: 'grid', uTexture2: { wrap: 'clamp' } })).toEqual({
+      uTexture: { image: 'grid', filter: 'mipmap', wrap: 'repeat' },
+      uTexture2: { image: 'noise', filter: 'mipmap', wrap: 'clamp' },
+      uTexture3: { image: 'grid', filter: 'mipmap', wrap: 'repeat' },
+    });
+    expect(usedTextures('uniform sampler2D uTexture3;')).toEqual(['uTexture3']);
+  });
+  it('встроенная картинка 1:1 — те же пиксели, что textureImage; строка 0 — низ', async () => {
+    const g = fragmentTestGlobals(TEX, chromeGpu);
+    for (const name of ['photo', 'grid', 'noise', 'checker'] as const) {
+      const img = await g.render({ size: [256, 256], uniforms: S, textures: { uTexture: name } });
+      const ref = (g.textureImage as (n: string) => import('./glsl').ShaderImage)(name);
+      expect(imageDiff(img, ref), name).toBeLessThan(1e-6);
+    }
+    const photo = await g.render({ size: [256, 256], uniforms: S });
+    expect(photo.at(0.5, 0.9)[2]).toBeGreaterThan(photo.at(0.5, 0.9)[0]); // вверху небо (синее)
+  });
+  it('свои пиксели: NEAREST, LINEAR, wrap repeat / clamp / mirror', async () => {
+    const g = fragmentTestGlobals(TEX, chromeGpu);
+    const ramp = (x: number) => [x / 3, 0, 0, 1]; // 4×1: 0, 1/3, 2/3, 1 (в 8 битах: 0, 85, 170, 255)
+    const opts = (filter: 'nearest' | 'linear', wrap: 'repeat' | 'clamp' | 'mirror', scale = 1, offset = 0) => ({
+      size: [8, 1] as [number, number],
+      uniforms: { uScale: [scale, 1], uOffset: [offset, 0] },
+      textures: { uTexture: { image: ramp, size: [4, 1] as [number, number], filter, wrap } },
+    });
+    // 8 пикселей на 4 texel: NEAREST повторяет каждый дважды
+    const near = await g.render(opts('nearest', 'repeat'));
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((x) => Math.round(near.px(x, 0)[0] * 255))).toEqual([0, 0, 85, 85, 170, 170, 255, 255]);
+    // LINEAR: центр пикселя 1 — u = 3/16, между texel 0 (1/8) и 1 (3/8) на четверти пути
+    const lin = await g.render(opts('linear', 'clamp'));
+    expect(lin.px(1, 0)[0]).toBeCloseTo((85 / 255) * 0.25, 2);
+    expect(lin.px(7, 0)[0]).toBeCloseTo(1, 5); // за последним центром — clamp, сам крайний
+    // uv от 1 до 2: repeat — то же, clamp — крайний, mirror — задом наперёд
+    const rep = await g.render(opts('nearest', 'repeat', 1, 1));
+    const cl = await g.render(opts('nearest', 'clamp', 1, 1));
+    const mir = await g.render(opts('nearest', 'mirror', 1, 1));
+    expect(rep.px(0, 0)[0]).toBe(0);
+    expect(cl.px(0, 0)[0]).toBe(1);
+    expect(mir.px(0, 0)[0]).toBe(1);
+    expect(mir.px(7, 0)[0]).toBe(0);
+    // LINEAR + repeat: левее первого центра смешивается с последним texel (шов не виден)
+    const wrapLin = await g.render(opts('linear', 'repeat'));
+    expect(wrapLin.px(0, 0)[0]).toBeCloseTo(0.25, 2);
+  });
+  it('mipmap: при сильном уменьшении шахматка усредняется в серый, без mipmap — рябь', async () => {
+    const g = fragmentTestGlobals(TEX, chromeGpu);
+    const small = { size: [32, 32] as [number, number], uniforms: { uScale: [7.3, 7.3], uOffset: [0, 0] } };
+    const mip = await g.render({ ...small, textures: { uTexture: { image: 'checker', filter: 'mipmap' } } });
+    const lin = await g.render({ ...small, textures: { uTexture: { image: 'checker', filter: 'linear' } } });
+    const spread = (img: import('./glsl').ShaderImage) => {
+      let lo = 1, hi = 0;
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const r = img.px(x, y)[0]; lo = Math.min(lo, r); hi = Math.max(hi, r); }
+      return hi - lo;
+    };
+    expect(spread(mip)).toBeLessThan(0.2);
+    expect(spread(lin)).toBeGreaterThan(0.6);
+  });
+  it('uTexture2, текстура в шейдере сцены и ошибки', async () => {
+    const TWO = TEX.replace('uniform sampler2D uTexture;', 'uniform sampler2D uTexture;\nuniform sampler2D uTexture2;')
+      .replace('fragColor = texture(uTexture, uv * uScale + uOffset);', 'fragColor = texture(uTexture2, uv) - texture(uTexture, uv);');
+    const g = fragmentTestGlobals(TWO, chromeGpu);
+    const img = await g.render({ size: [2, 2], textures: { uTexture: { image: (x) => [x * 0.2, 0, 0, 1], size: [2, 2] }, uTexture2: { image: () => [1, 1, 1, 1], size: [1, 1] } } });
+    expect(img.px(1, 0)[0]).toBeCloseTo(0.8, 2); // 1 − 0.2: размер текстуры = размеру картинки, без уменьшения
+    await expect(fragmentTestGlobals(UV, chromeGpu).render({ textures: { uTexture: 'grid' } })).rejects.toThrow(/uTexture/);
+    const POSTTEX = `#version 300 es
+precision highp float;
+uniform sampler2D uScene;
+uniform vec2 uResolution;
+out vec4 fragColor;
+void main() { fragColor = texture(uScene, gl_FragCoord.xy / uResolution); }`;
+    const scene = `#version 300 es
+precision highp float;
+uniform sampler2D uTexture;
+uniform vec2 uResolution;
+out vec4 fragColor;
+void main() { fragColor = texture(uTexture, gl_FragCoord.xy / uResolution); }`;
+    const viaScene = await fragmentTestGlobals(POSTTEX, chromeGpu).render({ size: [4, 4], scene, textures: { uTexture: { image: (x, y) => [x / 4, y / 4, 0, 1], filter: 'nearest' } } });
+    expect(viaScene.px(3, 2)[0]).toBeCloseTo(191 / 255, 2);
+  });
+});

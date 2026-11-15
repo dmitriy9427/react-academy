@@ -76,9 +76,9 @@ O(1)…O(n²), амортизация, константы. Массив vs Map/S
   `flattenDeep`, `permutations`, `subsets`, `generateParentheses`, `climbStairs` (мемо), `nestedSum`.
 - **06-dp-basics** ⬜: динамическое программирование на таблице чисел (заполнить таблицу целиком). Задачи:
   `coinChange`, `longestCommonSubsequence`, `houseRobber`, `editDistance` (S), `maxProfit`.
-- **07-strings-arrays** ⬜: частые задачи строк и массивов. Задачи: `isAnagram`, `groupAnagrams`, `validBrackets`,
+- **07-strings-arrays** ✅ (Opus проверил 2026-11-11: тесты, введение глазами джуна; Sonnet 2026-11-11; 5 задач + квиз: isAnagram/groupAnagrams, validBrackets, mergeIntervals, rotateMatrix, productExceptSelf; compressString и isPalindrome вынесены в ⚒-callout; всё проверено запуском, мутации 36/37, не сверено: нет): частые задачи строк и массивов. Задачи: `isAnagram`, `groupAnagrams`, `validBrackets`,
   `mergeIntervals`, `rotateMatrix`, `productExceptSelf`, `compressString`, `isPalindrome`.
-- **08-frontend-algorithms** ⬜: задачи, которые дают фронтендерам. Задачи: `diffObjects`, `flattenObject` /
+- **08-frontend-algorithms** ✅ (Opus проверил 2026-11-11: diffObjects — заготовка, тесты, разбор; Sonnet 2026-11-11; 5 задач + квиз: chunkArray/paginate, flattenObject/unflatten, listToTree/treeToList, findPathInTree, diffObjects 🔧S, квиз по listToTree; `highlightMatches` — в ⚒-callout; рекурсия объяснена в уроке заново; всё проверено запуском, мутации 45/46 → выживший закрыт тестом, не сверено: нет): задачи, которые дают фронтендерам. Задачи: `diffObjects`, `flattenObject` /
   `unflatten`, `treeToList` / `listToTree` (по `parentId`), `findPathInTree`, `highlightMatches` (поиск подстрок для
   автокомплита), `paginate`, `chunkArray`.
 Вопросы в каждом уроке: «оцени сложность», «можно ли быстрее», «что если вход огромный».

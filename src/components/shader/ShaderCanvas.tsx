@@ -12,6 +12,9 @@
 // сцены (`scene`, по умолчанию DEFAULT_SCENE) рисует в текстуру размером с холст, затем шейдер ученика проходит по ней
 // `passes` раз (uPass, uPrevious — выход прошлого прохода), последний проход — на экран. Переключатель над временем
 // показывает сцену до обработки или любой промежуточный проход.
+//
+// Текстуры (урок 42/14): `textures` — какие картинки и с какими фильтром/wrap лежат в uTexture (блок 3), uTexture2
+// (блок 4) и uTexture3 (блок 5). Смена настроек не пересоздаёт контекст: текстуры перезаливаются в следующем кадре.
 
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -22,10 +25,13 @@ import {
   STATE_COPY_FRAGMENT,
   gpuKit,
   parseInfoLog,
+  textureData,
   usesPost,
   usesState,
   type GlslError,
   type GpuResult,
+  type TextureSettings,
+  type TextureUniform,
   type UniformValues,
 } from '../../engine/glsl';
 
@@ -54,6 +60,8 @@ interface Props {
   scene?: string;
   /** Постпроцессинг: сколько проходов шейдера за кадр (uPass = 0..passes−1). */
   passes?: number;
+  /** Текстуры uTexture/uTexture2: картинка, фильтрация, wrap. */
+  textures?: Partial<Record<TextureUniform, TextureSettings>>;
   onStatus?: (status: ShaderStatus) => void;
 }
 
@@ -84,6 +92,7 @@ export function ShaderCanvas({
   steps = 1,
   scene,
   passes = 1,
+  textures,
   onStatus,
 }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -127,8 +136,14 @@ export function ShaderCanvas({
     stepOnce: 0,
     view: Infinity,
     passes: passCount,
+    textures: '',
     onStatus,
   });
+  const texKey = textures ? JSON.stringify(textures) : '';
+  if (live.current.textures !== texKey) {
+    live.current.textures = texKey;
+    live.current.dirty = true;
+  }
   if (live.current.view !== view || live.current.passes !== passCount) live.current.dirty = true;
   live.current.view = view;
   live.current.passes = passCount;
@@ -169,6 +184,15 @@ export function ShaderCanvas({
     let active: ReturnType<typeof kit.activeUniforms> = {};
     const fixed = pxKey ? (pxKey.split('x').map(Number) as [number, number]) : null;
     gl.bindVertexArray(gl.createVertexArray());
+    let texMade: WebGLTexture[] = [];
+    let texUploaded: string | null = null;
+    const syncTextures = () => {
+      if (texUploaded === st.textures) return;
+      texUploaded = st.textures;
+      for (const t of texMade) gl.deleteTexture(t);
+      const parsed = st.textures ? (JSON.parse(st.textures) as Record<string, TextureSettings>) : {};
+      texMade = kit.bindTextures(gl, Object.fromEntries(Object.entries(parsed).map(([k, t]) => [k, textureData(t)])));
+    };
 
     // ── ping-pong: две текстуры состояния и программа показа ──
     const [sw, sh] = stateSize;
@@ -296,7 +320,7 @@ export function ShaderCanvas({
     ro.observe(canvas);
     resize();
 
-    const builtins = () => ({ uTime: st.time, uMouseDown: st.down || st.pressed ? 1 : 0, uState: 0 });
+    const builtins = () => ({ uTime: st.time, uMouseDown: st.down || st.pressed ? 1 : 0, uState: 0, uTexture: 3, uTexture2: 4, uTexture3: 5 });
 
     /** Один шаг симуляции: читаем targets[cur], пишем в другую, меняемся. */
     const simStep = () => {
@@ -371,6 +395,7 @@ export function ShaderCanvas({
         st.dirty = true;
       }
       if (!program) return;
+      syncTextures();
 
       if (feedback) {
         if (st.reset) {

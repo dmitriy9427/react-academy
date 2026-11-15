@@ -6,7 +6,7 @@ import type { ExerciseDef } from '../../data/types';
 import { isVertexShader } from '../../engine/glsl';
 import { MeshCanvas } from './MeshCanvas';
 import { ShaderCanvas, type ShaderStatus } from './ShaderCanvas';
-import { ShaderErrors, UniformControls, useDebounced, useUniformState } from './ShaderPlayground';
+import { ShaderErrors, TextureControls, UniformControls, useDebounced, useTextureState, useUniformState } from './ShaderPlayground';
 
 /** Состояние редактора шейдерной задачи: отложенный исходник и ошибки для подсветки строк. */
 export function useShaderEditor(code: string | null) {
@@ -23,6 +23,7 @@ export function ShaderExercisePreview({ data, editor }: { data: ExerciseDef; edi
   // слайдеры — и для uniforms шейдера показа (ping-pong)
   const uniforms = useUniformState([data.solution, data.display !== 'points' && data.display, data.scene].filter(Boolean).join('\n'));
   const showTarget = data.target !== false;
+  const tex = useTextureState([data.solution, data.display !== 'points' && data.display, data.scene].filter(Boolean).join('\n'), data.textures);
   if (isVertexShader(data.solution)) {
     const common = { uniforms: uniforms.values, mesh: data.mesh, fragment: data.fragment, wireframe: data.wireframe, aspect: data.aspect ?? 1.3 };
     return (
@@ -50,12 +51,14 @@ export function ShaderExercisePreview({ data, editor }: { data: ExerciseDef; edi
           steps={data.steps}
           scene={data.scene}
           passes={data.passes}
+          textures={tex.active}
           onStatus={editor.setStatus}
         />
         {showTarget && (
-          <ShaderCanvas label="Цель — так должно получиться" source={data.solution.trim()} uniforms={uniforms.values} pixels={data.pixels} aspect={data.aspect} state={data.state} display={data.display} steps={data.steps} scene={data.scene} passes={data.passes} />
+          <ShaderCanvas label="Цель — так должно получиться" source={data.solution.trim()} uniforms={uniforms.values} pixels={data.pixels} aspect={data.aspect} state={data.state} display={data.display} steps={data.steps} scene={data.scene} passes={data.passes} textures={tex.active} />
         )}
       </div>
+      <TextureControls state={tex} />
       <UniformControls controls={uniforms.controls} values={uniforms.values} onChange={uniforms.set} />
       <ShaderErrors status={editor.status} />
     </div>

@@ -1,4 +1,4 @@
-import { exercise, quiz } from '../../src/data/types';
+import { exercise, predict, quiz } from '../../src/data/types';
 
 export const shallowEqual = exercise({
   id: 'perf-shallow-equal',
@@ -531,4 +531,331 @@ last = { args, thisArg: this, result };`,
     'Сравни длину аргументов и каждый через `isEqual`; не забудь `this`.',
     'Сбрасывай запись перед вызовом fn — тогда исключение не попадёт в кэш.',
   ],
+});
+
+export const profilerSummary = exercise({
+  id: 'perf-profiler-summary',
+  title: 'Свод по данным Profiler: кто тормозит',
+  level: 'M',
+  starter: `
+// Компонент <Profiler id onRender> вызывает onRender после каждого коммита (применения изменений к DOM).
+// Мы собрали вызовы в массив records. Каждая запись:
+//   { id, phase, actualDuration, baseDuration, startTime, commitTime }
+//   phase — 'mount' (первый показ), 'update' или 'nested-update' (все не-mount считаем обновлениями)
+//   actualDuration — мс, сколько заняла отрисовка этого раза; baseDuration — мс «без мемоизации»
+//
+// summarize(records) → массив по одному объекту на каждый id:
+//   { id, commits, mounts, updates, total, max, maxAt, saved }
+//   commits — число записей; mounts / updates — сколько из них mount / не-mount
+//   total — сумма actualDuration; max — наибольший actualDuration; maxAt — commitTime этой записи
+//   (если наибольших несколько — берётся самая ранняя из них)
+//   saved — доля сэкономленного: 1 - сумма(actual) / сумма(base), если сумма(base) > 0, иначе 0
+//   total и saved округли до 2 знаков (Math.round(x * 100) / 100)
+// Порядок: сначала самый большой total; при равенстве — по id по алфавиту.
+function summarize(records) {
+  return [];
+}
+`,
+  solution: `
+function summarize(records) {
+  const byId = new Map();
+  for (const r of records) {
+    let g = byId.get(r.id);
+    if (!g) {
+      g = { id: r.id, commits: 0, mounts: 0, updates: 0, total: 0, max: -Infinity, maxAt: 0, base: 0 };
+      byId.set(r.id, g);
+    }
+    g.commits++;
+    if (r.phase === 'mount') g.mounts++;
+    else g.updates++;
+    g.total += r.actualDuration;
+    g.base += r.baseDuration;
+    if (r.actualDuration > g.max) {
+      g.max = r.actualDuration;
+      g.maxAt = r.commitTime;
+    }
+  }
+  const round2 = (x) => Math.round(x * 100) / 100;
+  return [...byId.values()]
+    .map((g) => ({
+      id: g.id,
+      commits: g.commits,
+      mounts: g.mounts,
+      updates: g.updates,
+      total: round2(g.total),
+      max: g.max,
+      maxAt: g.maxAt,
+      saved: g.base > 0 ? round2(1 - g.total / g.base) : 0,
+    }))
+    .sort((a, b) => b.total - a.total || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+`,
+  tests: `
+const rec = (id, phase, actualDuration, baseDuration, commitTime) => ({
+  id, phase, actualDuration, baseDuration, startTime: commitTime - actualDuration, commitTime,
+});
+
+it('пустой массив — пустой свод', () => {
+  expect(summarize([])).toEqual([]);
+});
+it('считает коммиты, mount и update', () => {
+  const [row] = summarize([
+    rec('list', 'mount', 10, 10, 100),
+    rec('list', 'update', 4, 10, 200),
+    rec('list', 'nested-update', 2, 10, 300),
+  ]);
+  expect(row.commits).toBe(3);
+  expect(row.mounts).toBe(1);
+  expect(row.updates).toBe(2);
+});
+it('сумма, максимум и момент максимума', () => {
+  const [row] = summarize([
+    rec('chart', 'mount', 5, 5, 100),
+    rec('chart', 'update', 30, 30, 250),
+    rec('chart', 'update', 12.5, 30, 400),
+  ]);
+  expect(row.total).toBe(47.5);
+  expect(row.max).toBe(30);
+  expect(row.maxAt).toBe(250);
+});
+it('при равных максимумах maxAt — самая ранняя запись', () => {
+  const [row] = summarize([
+    rec('x', 'update', 7, 7, 100),
+    rec('x', 'update', 7, 7, 200),
+  ]);
+  expect(row.maxAt).toBe(100);
+});
+it('saved: доля сэкономленного мемоизацией', () => {
+  const [row] = summarize([
+    rec('list', 'mount', 10, 10, 1),
+    rec('list', 'update', 2, 10, 2),
+  ]);
+  // 1 - 12/20 = 0.4
+  expect(row.saved).toBe(0.4);
+});
+it('saved = 0, если базовое время нулевое', () => {
+  const [row] = summarize([rec('x', 'mount', 0, 0, 1)]);
+  expect(row.saved).toBe(0);
+});
+it('сортировка по total по убыванию, затем по id', () => {
+  const out = summarize([
+    rec('b', 'mount', 5, 5, 1),
+    rec('a', 'mount', 5, 5, 2),
+    rec('c', 'mount', 9, 9, 3),
+  ]);
+  expect(out.map((r) => r.id)).toEqual(['c', 'a', 'b']);
+});
+it('округление total до двух знаков', () => {
+  const [row] = summarize([
+    rec('x', 'mount', 0.1, 1, 1),
+    rec('x', 'update', 0.2, 1, 2),
+  ]);
+  expect(row.total).toBe(0.3);
+});
+it('не меняет входной массив', () => {
+  const input = [rec('b', 'mount', 1, 1, 1), rec('a', 'mount', 2, 2, 2)];
+  const copy = JSON.parse(JSON.stringify(input));
+  summarize(input);
+  expect(input).toEqual(copy);
+});
+`,
+  walkthrough: {
+    steps: [
+      {
+        title: 'Что приходит от Profiler',
+        text: 'Каждый вызов `onRender` — одна запись про один коммит. Сам по себе поток записей бесполезен: нужен свод «какой компонент съел больше времени». Это и есть `summarize`: сгруппировать по `id` и посчитать.',
+      },
+      {
+        title: 'Группировка через Map',
+        text: 'Для каждого `id` заводим накопитель. Первая запись создаёт его, остальные дополняют. `Map` помнит порядок вставки и ищет по ключу за O(1).',
+        code: `let g = byId.get(r.id);
+if (!g) { g = { id: r.id, commits: 0, /* … */ }; byId.set(r.id, g); }`,
+      },
+      {
+        title: 'Максимум и момент максимума',
+        text: 'Начинаем с `-Infinity`, чтобы любая запись (даже с 0 мс) стала первым максимумом. Вместе с `max` запоминаем `commitTime`: по нему в Performance-панели находят тот самый медленный коммит.',
+        code: `if (r.actualDuration > g.max) { g.max = r.actualDuration; g.maxAt = r.commitTime; }`,
+      },
+      {
+        title: 'Доля сэкономленного',
+        text: '`baseDuration` — оценка «сколько заняло бы без мемоизации». Если сумма actual = 12, а сумма base = 20, мемоизация убрала 40 %: `1 - 12/20 = 0.4`. Делить на ноль нельзя — отдельная ветка.',
+        code: `saved: g.base > 0 ? round2(1 - g.total / g.base) : 0`,
+      },
+      {
+        title: 'Сортировка',
+        text: 'Сначала дороже, при равенстве — по алфавиту, чтобы результат не зависел от порядка записей. `sort` меняет массив на месте, но мы сортируем свежий массив из `map`, а не входные данные.',
+      },
+    ],
+    mistakes: [
+      'Сортировать `records` напрямую — тесты проверяют, что входные данные не изменились.',
+      'Начинать `max` с 0 — запись с отрицательным или нулевым временем тогда не «победит»; `-Infinity` честнее.',
+      'Не округлять сумму: `0.1 + 0.2` в JS даёт `0.30000000000000004`, а не `0.3`.',
+    ],
+  },
+  hints: [
+    'Сгруппируй записи в `Map` по `id`, накапливая счётчики и суммы.',
+    '`saved = 1 - сумма(actual) / сумма(base)` — но только когда сумма base больше нуля.',
+    'Компаратор сортировки: `b.total - a.total || сравнение id`.',
+  ],
+});
+
+export const contextMemoBug = exercise({
+  id: 'perf-context-memo-bug',
+  title: 'memo не спасает от контекста',
+  kind: 'bug',
+  env: 'react',
+  level: 'M',
+  starter: `
+import { createContext, memo, useContext, useState } from 'react';
+
+let rowRenders = 0; // не удаляй — по нему тесты считают рендеры строк
+
+const ThemeContext = createContext(null);
+
+// Row в memo и без пропсов — но читает контекст.
+const Row = memo(function Row({ label }) {
+  const { theme } = useContext(ThemeContext);
+  rowRenders++;
+  return <li data-testid="row">{label}: {theme}</li>;
+});
+
+// Ввод в поле «Заметка» перерисовывает все строки, хотя тема не менялась.
+// Переключение темы должно перерисовывать каждую строку ровно один раз.
+export default function App() {
+  const [theme, setTheme] = useState('light');
+  const [note, setNote] = useState('');
+
+  return (
+    <ThemeContext.Provider value={{ theme, setTheme }}>
+      <input aria-label="Заметка" value={note} onChange={(e) => setNote(e.target.value)} />
+      <button onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>Тема</button>
+      <ul>
+        <Row label="A" />
+        <Row label="B" />
+        <Row label="C" />
+      </ul>
+    </ThemeContext.Provider>
+  );
+}
+`,
+  solution: `
+import { createContext, memo, useContext, useMemo, useState } from 'react';
+
+let rowRenders = 0;
+
+const ThemeContext = createContext(null);
+
+const Row = memo(function Row({ label }) {
+  const { theme } = useContext(ThemeContext);
+  rowRenders++;
+  return <li data-testid="row">{label}: {theme}</li>;
+});
+
+export default function App() {
+  const [theme, setTheme] = useState('light');
+  const [note, setNote] = useState('');
+
+  // значение контекста пересоздаётся только при смене темы
+  const value = useMemo(() => ({ theme, setTheme }), [theme]);
+
+  return (
+    <ThemeContext.Provider value={value}>
+      <input aria-label="Заметка" value={note} onChange={(e) => setNote(e.target.value)} />
+      <button onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>Тема</button>
+      <ul>
+        <Row label="A" />
+        <Row label="B" />
+        <Row label="C" />
+      </ul>
+    </ThemeContext.Provider>
+  );
+}
+`,
+  tests: `
+it('ввод в заметку не перерисовывает строки', () => {
+  render(<App />);
+  rowRenders = 0;
+  fireEvent.change(screen.getByLabelText('Заметка'), { target: { value: 'x' } });
+  fireEvent.change(screen.getByLabelText('Заметка'), { target: { value: 'xy' } });
+  expect(rowRenders).toBe(0);
+});
+it('смена темы перерисовывает каждую строку один раз и обновляет текст', () => {
+  render(<App />);
+  rowRenders = 0;
+  fireEvent.click(screen.getByText('Тема'));
+  expect(rowRenders).toBe(3);
+  expect(screen.getAllByTestId('row').map((r) => r.textContent)).toEqual(['A: dark', 'B: dark', 'C: dark']);
+});
+it('тема переключается туда и обратно', () => {
+  render(<App />);
+  fireEvent.click(screen.getByText('Тема'));
+  fireEvent.click(screen.getByText('Тема'));
+  expect(screen.getAllByTestId('row')[0].textContent).toBe('A: light');
+});
+it('поле заметки сохраняет введённый текст', () => {
+  render(<App />);
+  fireEvent.change(screen.getByLabelText('Заметка'), { target: { value: 'привет' } });
+  expect(screen.getByLabelText('Заметка').value).toBe('привет');
+});
+`,
+  walkthrough: {
+    steps: [
+      {
+        title: 'Кто читает контекст',
+        text: '`memo` защищает от **пропсов**, но не от контекста. Компонент, вызвавший `useContext`, подписан на значение провайдера и перерисуется, как только оно сменится — какие бы пропсы ни были.',
+      },
+      {
+        title: 'Откуда новое значение',
+        text: '`value={{ theme, setTheme }}` — литерал объекта в JSX. App рендерится при каждом вводе в поле, значит каждый раз создаётся новый объект. React сравнивает значение контекста через `Object.is`, видит другую ссылку и считает, что контекст изменился.',
+      },
+      {
+        title: 'Стабилизируем значение',
+        text: '`useMemo` с deps `[theme]` возвращает тот же объект, пока тема не менялась. `setTheme` — функция из `useState`, её ссылка стабильна всегда, в deps она не нужна.',
+        code: `const value = useMemo(() => ({ theme, setTheme }), [theme]);`,
+      },
+      {
+        title: 'Проверка',
+        text: 'Ввод в поле: App рендерится, но `value` — та же ссылка, подписчики не будят, а Row в `memo` без новых пропсов пропускается. Смена темы: `value` новое, все три Row обновляются один раз — так и должно быть.',
+      },
+    ],
+    mistakes: [
+      'Решать проблему ещё одним `memo` вокруг Row — он уже есть и не помогает: причина не в пропсах.',
+      'Класть в deps `setTheme` — безвредно, но лишнее: сеттеры из `useState` стабильны.',
+      'Забыть `useMemo` и вынести объект в константу вне компонента — тема станет неизменяемой.',
+    ],
+  },
+  hints: [
+    'Row без пропсов-объектов, а перерисовывается. Что ещё может его разбудить?',
+    'Посмотри, что передаётся в `value` провайдера — создаётся ли оно заново на каждом рендере App?',
+    'Оберни значение в `useMemo` с deps `[theme]`.',
+  ],
+});
+
+export const profilerQuiz = quiz({
+  id: 'perf-profiler-reading',
+  level: 'M',
+  question: 'В Profiler у списка `actualDuration` = 2 мс, а `baseDuration` = 40 мс. Что это значит?',
+  options: [
+    { text: 'Мемоизация сработала: большая часть потомков в этом коммите не рендерилась', correct: true, explain: '`baseDuration` — оценка «сколько заняло бы без оптимизаций», `actualDuration` — сколько заняло на самом деле. Разрыв 2 против 40 — это и есть выигрыш от `memo`/`useMemo`.' },
+    { text: 'Список тормозит: 40 мс — время, которое пользователь ждал', explain: 'Ждал он `actualDuration` (2 мс). 40 мс — гипотетическое худшее время.' },
+    { text: 'Профайлер ошибся: base не может быть больше actual', explain: 'Может. После первого показа base почти всегда больше actual, если часть дерева пропущена.' },
+    { text: 'Нужно добавить memo — иначе будет 40 мс', explain: 'Если memo уже есть, 2 мс как раз его результат. 40 мс — что было бы без него.' },
+  ],
+});
+
+export const interviewPredict = predict({
+  id: 'perf-memo-render-count',
+  level: 'M',
+  code: `// React.memo, Object.is на каждом пропсе
+const calls = [];
+const a = { id: 1 };
+const sameProps = (p, q) => Object.keys(p).length === Object.keys(q).length
+  && Object.keys(p).every((k) => Object.is(p[k], q[k]));
+
+calls.push(sameProps({ item: a, n: 1 }, { item: a, n: 1 }));
+calls.push(sameProps({ item: a }, { item: { id: 1 } }));
+calls.push(sameProps({ n: NaN }, { n: NaN }));
+calls.push(sameProps({ f: () => 1 }, { f: () => 1 }));
+console.log(calls.join(' '));`,
+  expected: ['true false true false'],
 });

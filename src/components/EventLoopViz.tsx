@@ -13,12 +13,37 @@ function Column({ title, items, kind }: { title: string; items: string[]; kind: 
   );
 }
 
+const PHASES = [
+  { key: 'task', label: 'Задача', sub: 'одна' },
+  { key: 'micro', label: 'Микрозадачи', sub: 'все' },
+  { key: 'render', label: 'Рендер', sub: 'rAF → style → layout → paint' },
+] as const;
+
+function PhaseStrip({ phase }: { phase: string }) {
+  return (
+    <ol className="el-phases" aria-label="Фаза оборота цикла">
+      {PHASES.map((p) => (
+        <li key={p.key} className={phase === p.key ? 'el-phase active' : 'el-phase'} aria-current={phase === p.key ? 'step' : undefined}>
+          <b>{p.label}</b>
+          <span>{p.sub}</span>
+        </li>
+      ))}
+      <li className={phase === 'idle' ? 'el-phase active' : 'el-phase'} aria-current={phase === 'idle' ? 'step' : undefined}>
+        <b>↻</b>
+        <span>{phase === 'idle' ? 'ждём' : 'снова'}</span>
+      </li>
+    </ol>
+  );
+}
+
 export function EventLoopViz({ data }: { data: EventLoopDef }) {
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
   const last = data.steps.length - 1;
   const s = data.steps[step];
   const lines = data.code.trim().split('\n');
+  const hasRaf = data.steps.some((x) => x.raf);
+  const hasPhase = data.steps.some((x) => x.phase);
 
   useEffect(() => {
     if (!playing) return;
@@ -39,6 +64,7 @@ export function EventLoopViz({ data }: { data: EventLoopDef }) {
           шаг {step + 1} / {data.steps.length}
         </span>
       </header>
+      {hasPhase && <PhaseStrip phase={s.phase ?? ''} />}
       <div className="el-grid">
         <pre className="el-code" aria-label="Код">
           {lines.map((line, i) => (
@@ -48,10 +74,11 @@ export function EventLoopViz({ data }: { data: EventLoopDef }) {
             </div>
           ))}
         </pre>
-        <div className="el-state">
+        <div className={hasRaf ? 'el-state el-state-raf' : 'el-state'}>
           <Column title="Call stack" items={[...s.stack].reverse()} kind="stack" />
           <Column title="Microtasks" items={s.micro} kind="micro" />
           <Column title="Macrotasks" items={s.macro} kind="macro" />
+          {hasRaf && <Column title="rAF" items={s.raf ?? []} kind="raf" />}
           <Column title="Консоль" items={s.out} kind="out" />
         </div>
       </div>

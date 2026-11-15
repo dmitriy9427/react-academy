@@ -38,11 +38,14 @@ export function Plane({
   handles,
   children,
   label,
+  axes = ['x', 'y'],
 }: {
   geom: PlaneGeom;
   handles: Handle[];
   children: ReactNode;
   label: string;
+  /** Подписи осей: по умолчанию x и y. */
+  axes?: [string, string];
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<Handle | null>(null);
@@ -96,8 +99,8 @@ export function Plane({
         ))}
       </defs>
       {ticks}
-      <text x={x(range) - 4} y={y(0) - 5} textAnchor="end" className="mp-tick">x</text>
-      <text x={x(0) + 6} y={y(range) + 12} className="mp-tick">y</text>
+      <text x={x(range) - 4} y={y(0) - 5} textAnchor="end" className="mp-tick">{axes[0]}</text>
+      <text x={x(0) + 6} y={y(range) + 12} className="mp-tick">{axes[1]}</text>
       <text x={x(1)} y={y(0) + 13} textAnchor="middle" className="mp-tick">1</text>
       {children}
       {handles.map((h) => (
