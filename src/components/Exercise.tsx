@@ -12,6 +12,7 @@ import { WalkthroughPanel } from './WalkthroughPanel';
 import { ReactPreview } from './ReactPreview';
 import { useLessonId } from './LessonContext';
 import { ShaderExercisePreview, useShaderEditor } from './shader/ShaderExercisePreview';
+import { GameExercisePreview } from './game/GameExercisePreview';
 
 type Panel = 'none' | 'solution' | 'diff' | 'tests' | 'preview' | 'walkthrough';
 
@@ -98,6 +99,7 @@ export function Exercise({ data, children }: { data: ExerciseDef; children?: Rea
         diagnostics={shader.diagnostics}
       />
       {data.env === 'glsl' && <ShaderExercisePreview data={data} editor={shader} />}
+      {data.env === 'game' && <GameExercisePreview data={data} code={code} />}
 
       <div className="toolbar">
         <button className="btn btn-primary" onClick={check} disabled={running}>

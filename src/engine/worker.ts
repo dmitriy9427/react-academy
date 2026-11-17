@@ -2,6 +2,7 @@ import { reportUnhandled, runCode, runTests, type RunResult } from './harness';
 import type { WorkerRequest } from './runner';
 import { formatTranspileError, transpile } from './transpile';
 import { FULLSCREEN_VERTEX, gpuRender, shaderTestGlobals } from './glsl';
+import { gameTestGlobals } from './game';
 
 const scope = self as unknown as {
   onmessage: ((e: MessageEvent<WorkerRequest>) => void) | null;
@@ -37,7 +38,7 @@ scope.onmessage = async ({ data }) => {
     result =
       data.kind === 'run'
         ? await runCode(prepare(data.code))
-        : await runTests(prepare(data.code), prepare(data.tests));
+        : await runTests(prepare(data.code), prepare(data.tests), data.env === 'game' ? { extraGlobals: gameTestGlobals() } : {});
   } catch (error) {
     result = compileFailure(error);
   }

@@ -10,6 +10,7 @@ import { parse as parseYaml } from 'yaml';
 import { runCode, runTests } from '../src/engine/harness';
 import { checkLabOutput } from '../src/engine/lab';
 import { transpile } from '../src/engine/transpile';
+import { gameTestGlobals, runGameHeadless } from '../src/engine/game';
 import { typecheck } from '../src/engine/typecheck';
 import { ALL_MODULES } from '../src/data/curriculum';
 import type { ContentDef, ExerciseDef, LessonFrontmatter } from '../src/data/types';
@@ -20,11 +21,11 @@ const loadLib = async (name: string) => readFileSync(new URL(`../node_modules/ty
 function check(def: ExerciseDef, code: string) {
   if (def.env === 'types') return typecheck(code, def.tests, loadLib);
   const prepare = (src: string) => (def.lang === 'ts' ? transpile(src, { modules: false }) : src);
-  return runTests(prepare(code), prepare(def.tests));
+  return runTests(prepare(code), prepare(def.tests), def.env === 'game' ? { extraGlobals: gameTestGlobals() } : {});
 }
 
 /** Модули, где у каждой задачи обязателен разбор. Список растёт по мере того, как разборы пишутся для старых модулей. */
-const WALKTHROUGH_REQUIRED = /^\.\/(00|09|1[0-6]|2[2-9]|3[0-47]|4[024-9]|5[0-3])-/;
+const WALKTHROUGH_REQUIRED = /^\.\/(00|09|1[0-6]|2[2-9]|3[0-47]|4[02-9]|5[0-3])-/;
 
 const files = import.meta.glob<Record<string, ContentDef>>('./*/*.ex.ts', { eager: true });
 const lessons = import.meta.glob<string>('./*/*.mdx', { query: '?raw', import: 'default', eager: true });
@@ -94,7 +95,17 @@ for (const [path, defs] of Object.entries(files)) {
         });
       }
 
-      if (def.type === 'playground' && def.env !== 'react' && def.env !== 'glsl') {
+      if ((def.type === 'playground' || def.type === 'exercise') && def.env === 'game') {
+        const scenes = def.type === 'playground' ? [def.code] : def.demo ? [`${def.solution}\n;\n${def.demo}`] : [];
+        for (const scene of scenes)
+          it(`${name}: игра работает 3 секунды без ошибок`, () => {
+            const res = runGameHeadless(scene, { size: def.size });
+            expect(res.error).toBeUndefined();
+            expect(res.drawCalls).toBeGreaterThan(0);
+          });
+      }
+
+      if (def.type === 'playground' && def.env !== 'react' && def.env !== 'glsl' && def.env !== 'game') {
         it(`${name}: песочница выполняется без ошибок`, async () => {
           const res = await runCode(def.lang === 'ts' ? transpile(def.code, { modules: false }) : def.code);
           expect(res.error).toBeUndefined();

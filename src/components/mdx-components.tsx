@@ -13,6 +13,13 @@ import { BlurKernelViz } from './viz/shader/BlurKernelViz';
 import { FunctionPlot } from './viz/shader/FunctionPlot';
 import { SdfViz } from './viz/shader/SdfViz';
 import { NoiseViz } from './viz/shader/NoiseViz';
+import { FixedStepViz } from './viz/game/FixedStepViz';
+import { EcsViz } from './viz/game/EcsViz';
+import { SatViz } from './viz/game/SatViz';
+import { BroadPhaseViz } from './viz/game/BroadPhaseViz';
+import { PathfindViz } from './viz/game/PathfindViz';
+import { ProcgenViz } from './viz/game/ProcgenViz';
+import { NetcodeViz } from './viz/game/NetcodeViz';
 import { Predict } from './Predict';
 import { Quiz } from './Quiz';
 import { CacheTimeline } from './viz/CacheTimeline';
@@ -239,6 +246,13 @@ export const mdxComponents: MDXComponents = {
   FunctionPlot,
   SdfViz,
   NoiseViz,
+  FixedStepViz,
+  EcsViz,
+  SatViz,
+  BroadPhaseViz,
+  PathfindViz,
+  ProcgenViz,
+  NetcodeViz,
   Predict,
   Quiz,
   a: ({ href = '', children, ...rest }) =>

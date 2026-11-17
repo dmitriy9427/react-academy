@@ -23,6 +23,7 @@ import './styles/viz-ci.css';
 import './styles/viz-math.css';
 import './styles/viz-three.css';
 import './styles/viz-shader.css';
+import './styles/viz-game.css';
 import './styles/viz-net.css';
 import './styles/viz-js.css';
 import './styles/viz-css.css';

@@ -6,6 +6,7 @@ import { CodeEditor } from './CodeEditor';
 import { ConsoleOutput } from './ConsoleOutput';
 import { ReactPreview } from './ReactPreview';
 import { ShaderPlayground } from './shader/ShaderPlayground';
+import { GamePlayground } from './game/GamePlayground';
 
 type Props = { data?: PlaygroundDef; code?: string; title?: string };
 
@@ -13,6 +14,8 @@ export function Playground(props: Props) {
   const { data } = props;
   if (data?.env === 'glsl')
     return <ShaderPlayground code={data.code} title={data.title ?? props.title} pixels={data.pixels} aspect={data.aspect} state={data.state} display={data.display} steps={data.steps} scene={data.scene} passes={data.passes} textures={data.textures} mesh={data.mesh} fragment={data.fragment} wireframe={data.wireframe} />;
+  if (data?.env === 'game')
+    return <GamePlayground code={data.code} title={data.title ?? props.title} size={data.size} pixelated={data.pixelated} fps={data.fps} />;
   return <CodePlayground {...props} />;
 }
 

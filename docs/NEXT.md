@@ -1,47 +1,59 @@
 # Следующая сессия — начинать отсюда
 
-Модуль 42 закончен: все 20 уроков ✅ (последний — 42/14 textures, Opus 2026-11-15: среда текстур + урок). Модули 40 и 42
-готовы целиком, не закоммичены. Очередь Sonnet пуста: новых уроков нет; хвост этапа 5 и «Самодостаточность 22–53» —
-только по команде пользователя. Блокирующих «Запросов от Sonnet» нет.
+**Очередь Sonnet пуста.** Модуль 43 (игры) готов целиком: 20 уроков ✅, проверка уроков Sonnet — раздел в конце
+[modules/43-gamedev.md](modules/43-gamedev.md), закоммичен (2026-11-17, Opus).
 
-## Что дальше (решает пользователь)
+Дальше — **решение пользователя**: какой модуль начинать. Кандидаты из очереди Opus ([OPUS-TASKS.md](OPUS-TASKS.md), «Очередь»):
+35 Motion, 36 Canvas/SVG, планы 38 (растеризатор), 39 (WebGL), 41 (R3F); либо лабы 26 (Docker) и 27/02–03 — ждут ответа
+пользователя про установку Docker и создание репозиториев. Новый модуль начинает Opus: среда (если нужна), план
+`docs/modules/<NN-slug>.md`, урок-образец, затем задачи Sonnet в SONNET-TASKS.md. Не забыть сессию 3D-трека
+([3D-TRACK.md](3D-TRACK.md)) — каждая пятая.
 
-- **Коммит модулей 40 и 42** (и остального незакоммиченного) — по решению пользователя: перед ним `npm test`,
-  `npm run typecheck`, `npx vite build`.
-- Лабы 26 (Docker) и 27 (CI/CD) в OPUS-TASKS ждут решений пользователя (установка Docker, создание репозиториев).
-- Следующая задача очереди Opus — **43 Разработка игр**; по CLAUDE.md новые уроки 34–43 до оффера не писать — брать только
-  по прямой команде.
+Находка этой сессии: **WebFetch и WebSearch работают напрямую** (запрещён был только запуск через субагента) — факты
+сверять по документации, а не помечать «не сверено».
 
-## Находки (для будущих уроков three)
+## Важное про среду `game` (подробно — в плане модуля)
 
-- **Не создавать в панели браузера много `WebGLRenderer` для проверок**: больше ~16 контекстов — Chrome гасит старые (в том числе песочницу), а после нескольких потерь блокирует WebGL во всём приложении до перезапуска. Проверочный рендерер — один, и в конце `renderer.dispose(); renderer.forceContextLoss()`. В панели `three` грузится так: `await import('/node_modules/three/build/three.module.js')`.
-- `three/webgpu`, `three/tsl` и `three/addons` **не в `LAZY_MODULES`** (`src/engine/react-env.ts`): в песочнице и тестах их не подключить. В Node их можно запустить `node x.mjs` с абсолютным путём к `build/three.*.js`.
-- Поведение шейдеров three сверять по `node_modules/three/src/renderers/shaders/ShaderChunk/*.glsl.js` и `src/renderers/webgl/*.js`.
-- Холст в песочнице: `renderer.domElement.style.cssText = 'display:block;width:100%;height:100%'` + `setSize(w, h, false)`.
-- Для скриптов правок документов с кириллицей: `python3` через heredoc с `# -*- coding: utf-8 -*-` и `io.open(..., encoding='utf-8')`; числа для текста урока — `npx tsx` скрипт в scratchpad, импортируя модель визуализации.
-- Тесты в happy-dom без вёрстки и WebGL; в `.ex.ts` внутри обычных строк `'…'` кавычка `\'`; `env: 'js'` — без `export` в заготовке; задачи `env: 'react'` проверяет `content/react.test.ts`.
+- Код ученика — обычный JS с глобалами: `ctx`, `width`, `height`, `keys` (Set по `KeyboardEvent.code`), `mouse`,
+  `addEventListener('keydown' | 'keyup' | 'mousedown' | 'mouseup' | 'mousemove' | 'blur', fn)`, `requestAnimationFrame`
+  (виртуальное время), `performance.now`, `runGame({ update(dt), draw(alpha), step, maxFrame })`.
+- Тесты задачи `env: 'game'`: те же глобалы, холст — самописец (`ctx.calls`, `ctx.callsOf('fillRect')`), помощники
+  `advance(ms, frames)` / `advance([..])`, `press(code)`, `release(code)`, `pointer(type, x, y)`, `stats()`, `createRecorder(w, h)`.
+  `demo` в тестах не выполняется.
+- Тест контента прогоняет каждую игровую песочницу и `solution + demo` 180 кадров с нажатиями и рывком 300 мс — без ошибок и с
+  рисованием. В headless нет `OffscreenCanvas` (в 43/18 для слоя сделан запасной вариант на `ctx`).
+- Модуль 43 в `WALKTHROUGH_REQUIRED`: у каждой задачи — разбор.
+- Мутации: скопировать `docs/snippets/mutate.mts` во временный файл в корне проекта и запустить
+  `OUT=<scratchpad>/mut.txt MODS='43-gamedev/20' npx vite-node mutate.tmp.mts`; после — удалить `mutate.tmp.mts`. Выжившие `>=`/`<=` на
+  границах часто эквивалентны. Задача с BFS-очередью может уронить скрипт по памяти (мутант с бесконечной очередью) — перезапуск
+  с тем же `OUT` пропускает её. Для `env: 'react'` — прогон `NO_COLOR=1 npx vitest run content/react.test.ts -t "<slug>"`.
+- MDX-проверка без запуска сайта: временный `.mjs` с `compile` из `@mdx-js/mdx` и плагинами `remark-frontmatter`, `remark-mdx-frontmatter`
+  (см. историю этой сессии — 10 строк), потом удалить.
+- Браузер — только если делаешь новую визуализацию.
 
-- Мутанты шейдерных задач: ошибка, которая проявляется только на отрицательных координатах (`uvec2(p)` вместо `uvec2(ivec2(floor(p)))`), выживает, если холст задачи целиком в положительной четверти, — центрировать сетку задачи. Замеры на GPU для текста (сколько разных значений, гистограмма) — тем же временным тестом: `render` большого размера и `throw new Error(JSON.stringify(...))`, ошибку теста писать в scratchpad.
-- Панель браузера: клик по `ref` прокручивает страницу к элементу; скриншот сразу после клика может показать кадр до перерисовки — проверять состояние через `aria-selected`/текст, потом смотреть. Кадр скриншота 800×600 при окне 1024×768 — координаты для `hover` переводить множителем 0.78.
-- Текстуры в песочнице (42/14): `textures` задачи **не** попадает в тесты — `render({ textures: … })` передавать явно
-  (своя картинка — тем же объектом через `${JSON.stringify(...)}`). Сетка задачи с `fract`/скачками координат: шов от
-  mipmap виден в тесте, только если скачок попадает **внутрь** квадрата 2×2 (на 100×100 при 3 копиях — да, на 96×96 —
-  нет: границы на чётных столбцах). Выборку с NEAREST в тестах ставить там, где точки не попадают на границы texel.
+## Находки
 
+- Полный `npm test` иногда роняет React-тесты `52-interviews/05-live-coding-react` (тайминги под нагрузкой); по отдельности они
+  проходят: `npx vitest run content/react.test.ts -t "52-interviews"`.
+- Для скриптов правок документов с кириллицей: `python3` через heredoc с `# -*- coding: utf-8 -*-` и `io.open(..., encoding='utf-8')`;
+  числа для текста урока — `node -e` / `npx tsx` скрипт.
+- Раньше в этом файле лежали находки по three и шейдерам — они в плане модулей 40 и 42 и в истории git (коммит 46544f3).
 
 ## Состояние рабочего дерева
 
-Не закоммичено: урок 42/14 (`14-textures.*`), среда текстур (`src/engine/glsl.ts`: `TEXTURE_UNIFORMS`, `textureImage`,
-`uploadTexture`, `bindTextures`, `textureRequests`; `ShaderCanvas.tsx` — `textures`; `ShaderPlayground.tsx` —
-`useTextureState`, `TextureControls`; `ShaderExercisePreview.tsx`, `Playground.tsx`, `src/data/types.ts` —
-`TextureConfig`; CSS в `viz-shader.css`; тест среды в `glsl.test.ts`), уроки 42/10, 42/07, 42/03, проверка модулей 40 и
-42, уроки волн 1–5, визуализации, тренажёр, правки docs, модули 34, 40, 42. Модули 02 и 03 после этапа 5 не целиком ✅ —
-коммит модуля невозможен; коммит — по решению пользователя.
+Последний коммит — модуль 43 (среда `game`, визуализации `src/components/viz/game/`, уроки 01–20, план). Рабочее дерево чистое.
 
 ## Проверка
 
 ```bash
-NO_COLOR=1 npx vitest run content/shader.test.ts content/content.test.ts content/react.test.ts -t "42-" --reporter=dot 2>&1 | tail -5
-NO_COLOR=1 npx vitest run content/content.test.ts src/data src/components/viz/shader src/engine/glsl.test.ts --reporter=dot 2>&1 | tail -4
+NO_COLOR=1 npx vitest run content/content.test.ts -t "43-" --reporter=dot 2>&1 | tail -4
 npm run typecheck 2>&1 | tail -5
 ```
+
+## Находки
+
+- Полный `npm test` иногда роняет React-тесты `52-interviews/05-live-coding-react` (тайминги под нагрузкой); по отдельности они
+  проходят: `npx vitest run content/react.test.ts -t "52-interviews"`.
+- Скрипты правок документов с кириллицей: `python3` через heredoc с `# -*- coding: utf-8 -*-` и `io.open(..., encoding='utf-8')`.
+- Скрытая панель браузера: скриншоты пустые — игру можно пройти сценарием на `createGameRuntime` + `createRecorder` (надписи
+  `fillText` по кадрам) через временный `.mts` и `npx vite-node`.

@@ -2,8 +2,8 @@
 
 export type Level = 'J' | 'M' | 'S' | 'S+';
 
-/** Где выполняется код: Web Worker, iframe с React и DOM, компилятор TypeScript или GPU (GLSL через WebGL2). */
-export type Env = 'js' | 'react' | 'types' | 'glsl';
+/** Где выполняется код: Web Worker, iframe с React и DOM, компилятор TypeScript, GPU (GLSL через WebGL2) или игровая среда (холст 2D, модуль 43). */
+export type Env = 'js' | 'react' | 'types' | 'glsl' | 'game';
 
 /** Сетка для вершинного шейдера (урок 42/12): src/engine/glsl.ts. */
 export interface MeshOptions {
@@ -87,6 +87,15 @@ export interface ExerciseDef {
   fragment?: string;
   /** glsl, вершинный шейдер: каркас (рёбра треугольников) поверх заливки; по умолчанию — когда нет vNormal. */
   wireframe?: boolean;
+  /**
+   * game: сцена для живого превью — дописывается к коду ученика и к решению («Твой код» и «Цель»).
+   * Без demo превью нет. Тесты demo не видят: в них глобалы gameTestGlobals (src/engine/game.ts).
+   */
+  demo?: string;
+  /** game: размер холста превью [w, h], по умолчанию 480×270. */
+  size?: [number, number];
+  /** game: частота «экрана» превью при запуске (0 — как у монитора). */
+  fps?: number;
 }
 
 /** 🔮 Предскажи вывод. expected проверяется автотестом контента — он обязан совпадать с реальным выводом. */
@@ -120,8 +129,14 @@ export interface PlaygroundDef {
   type: 'playground';
   id: string;
   title?: string;
-  /** 'react' — живое превью компонента (export default); 'glsl' — шейдерная песочница (фрагментный шейдер). */
-  env?: 'js' | 'react' | 'glsl';
+  /** 'react' — живое превью компонента (export default); 'glsl' — шейдерная песочница (фрагментный шейдер); 'game' — игровая песочница (холст 2D). */
+  env?: 'js' | 'react' | 'glsl' | 'game';
+  /** game: размер холста [w, h], по умолчанию 480×270. */
+  size?: [number, number];
+  /** game: крупные пиксели без сглаживания (пиксель-арт). */
+  pixelated?: boolean;
+  /** game: частота «экрана» при запуске (0 — как у монитора). */
+  fps?: number;
   lang?: Lang;
   code: string;
   /** glsl: рисовать в маленьком разрешении [ширина, высота] и показывать крупные пиксели с сеткой. */
