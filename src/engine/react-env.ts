@@ -7,6 +7,7 @@ import * as ReactDOMClient from 'react-dom/client';
 import * as jsxRuntime from 'react/jsx-runtime';
 import * as RTL from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { cleanupR3F, renderR3F } from './r3f-test';
 import { runCode, runTests, type LogEntry, type RunResult } from './harness';
 import { formatTranspileError, transpile } from './transpile';
 
@@ -33,6 +34,23 @@ const LAZY_MODULES: Record<string, () => Promise<object>> = {
   three: () => import('three'),
   '@react-three/fiber': () => import('@react-three/fiber'),
   '@react-three/drei': () => import('@react-three/drei'),
+  // Экосистема R3F (модуль 41). r3f-perf не установлен: 7.2.3 тянет drei 9 под React 18.
+  '@react-three/postprocessing': () => import('@react-three/postprocessing'),
+  postprocessing: () => import('postprocessing'),
+  '@react-three/rapier': () => import('@react-three/rapier'),
+  '@react-spring/three': () => import('@react-spring/three'),
+  zustand: () => import('zustand'),
+  'zustand/vanilla': () => import('zustand/vanilla'),
+  'zustand/middleware': () => import('zustand/middleware'),
+  'zustand/shallow': () => import('zustand/shallow'),
+  'zustand/react/shallow': () => import('zustand/react/shallow'),
+  leva: () => import('leva'),
+  maath: () => import('maath'),
+  'maath/easing': () => import('maath/easing'),
+  'maath/random': () => import('maath/random'),
+  // Свой рендерер (41/06): тот же reconciler, что встроен в R3F, отдельным пакетом.
+  'react-reconciler': () => import('react-reconciler'),
+  'react-reconciler/constants': () => import('react-reconciler/constants'),
   gsap: () => import('gsap'),
   'gsap/CustomEase': () => import('gsap/CustomEase'),
   'gsap/Draggable': () => import('gsap/Draggable'),
@@ -61,13 +79,12 @@ const withDefaultInterop = (mod: object) => ('default' in mod ? { __esModule: tr
 /** Подгрузить ленивые модули, которые требует скомпилированный код. */
 export async function loadLazyModules(compiled: string): Promise<void> {
   const names = new Set([...compiled.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1]));
-  await Promise.all(
-    [...names]
-      .filter((name) => !(name in MODULES) && name in LAZY_MODULES)
-      .map(async (name) => {
-        MODULES[name] = withDefaultInterop(await LAZY_MODULES[name]());
-      }),
-  );
+  // По очереди, а не Promise.all: @react-three/fiber и drei сами требуют three, и параллельный import() одного
+  // модуля в Node (vitest) даёт гонку «Cannot require() ES Module … not yet fully loaded».
+  for (const name of names) {
+    if (name in MODULES || !(name in LAZY_MODULES)) continue;
+    MODULES[name] = withDefaultInterop(await LAZY_MODULES[name]());
+  }
 }
 
 const availableModules = () => [...new Set([...Object.keys(MODULES), ...Object.keys(LAZY_MODULES)])].join(', ');
@@ -90,7 +107,19 @@ export function createModuleScope(): ModuleScope {
   };
 }
 
+/**
+ * renderR3F + часы @react-spring/three. Пружины шагают в `addEffect` R3F, но время берут из `raf.now()`
+ * (performance.now): в тестах они шли бы по настенным часам. Если задача импортирует пакет — подставляем часы R3F.
+ */
+const renderR3FWithSpring: typeof renderR3F = async (element, options) => {
+  const handle = await renderR3F(element, options);
+  const spring = MODULES['@react-spring/three'] as { Globals?: { assign: (g: { now: () => number }) => void } };
+  spring?.Globals?.assign({ now: () => handle.time() * 1000 });
+  return handle;
+};
+
 const testGlobals = () => ({
+  renderR3F: renderR3FWithSpring,
   render: RTL.render,
   renderHook: RTL.renderHook,
   screen: RTL.screen,
@@ -126,7 +155,10 @@ export async function runReactTests(code: string, tests: string): Promise<RunRes
   const scope = createModuleScope();
   return runTests(compiled.code, '', {
     extraGlobals: { ...scope, ...testGlobals() },
-    afterEachTest: RTL.cleanup,
+    afterEachTest: async () => {
+      await cleanupR3F();
+      RTL.cleanup();
+    },
   });
 }
 

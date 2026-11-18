@@ -118,6 +118,12 @@ import { MatrixViz } from './viz/math/MatrixViz';
 import { SpacesViz } from './viz/math/SpacesViz';
 import { CurveViz } from './viz/math/CurveViz';
 import { SceneGraphViz } from './viz/three/SceneGraphViz';
+import { JsxSceneViz } from './viz/r3f/JsxSceneViz';
+import { FrameLoopViz } from './viz/r3f/FrameLoopViz';
+import { R3fEventsViz } from './viz/r3f/R3fEventsViz';
+import { HostConfigViz } from './viz/r3f/HostConfigViz';
+import { RenderCostViz } from './viz/r3f/RenderCostViz';
+import { DampViz } from './viz/r3f/DampViz';
 import { TextureSamplingViz } from './viz/three/TextureSamplingViz';
 import { ComposerBuffersViz } from './viz/three/ComposerBuffersViz';
 import { CameraOrbitViz } from './viz/three/CameraOrbitViz';
@@ -229,6 +235,12 @@ export const mdxComponents: MDXComponents = {
   SpacesViz,
   CurveViz,
   SceneGraphViz,
+  JsxSceneViz,
+  FrameLoopViz,
+  R3fEventsViz,
+  HostConfigViz,
+  RenderCostViz,
+  DampViz,
   TextureSamplingViz,
   ComposerBuffersViz,
   CameraOrbitViz,
