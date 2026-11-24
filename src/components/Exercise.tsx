@@ -13,6 +13,7 @@ import { ReactPreview } from './ReactPreview';
 import { useLessonId } from './LessonContext';
 import { ShaderExercisePreview, useShaderEditor } from './shader/ShaderExercisePreview';
 import { GameExercisePreview } from './game/GameExercisePreview';
+import { WebglExercisePreview } from './webgl/WebglExercisePreview';
 
 type Panel = 'none' | 'solution' | 'diff' | 'tests' | 'preview' | 'walkthrough';
 
@@ -48,7 +49,7 @@ export function Exercise({ data, children }: { data: ExerciseDef; children?: Rea
 
   const check = useCallback(async () => {
     setRunning(true);
-    const res = await execute({ kind: 'test', code, tests: data.tests, env: data.env, lang: data.lang });
+    const res = await execute({ kind: 'test', code, tests: data.tests, env: data.env, lang: data.lang, size: data.size });
     setResult(res);
     setRunning(false);
     setAttempts((n) => n + 1);
@@ -100,6 +101,7 @@ export function Exercise({ data, children }: { data: ExerciseDef; children?: Rea
       />
       {data.env === 'glsl' && <ShaderExercisePreview data={data} editor={shader} />}
       {data.env === 'game' && <GameExercisePreview data={data} code={code} />}
+      {data.env === 'webgl' && <WebglExercisePreview data={data} code={code} />}
 
       <div className="toolbar">
         <button className="btn btn-primary" onClick={check} disabled={running}>

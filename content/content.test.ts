@@ -17,7 +17,7 @@ import type { ContentDef, ExerciseDef, LessonFrontmatter } from '../src/data/typ
 
 const loadLib = async (name: string) => readFileSync(new URL(`../node_modules/typescript-api/lib/${name}`, import.meta.url), 'utf8');
 
-/** Выполнить задачу так же, как в приложении (кроме env 'react' — react.test.ts, и 'glsl' — shader.test.ts). */
+/** Выполнить задачу так же, как в приложении (кроме env 'react' — react.test.ts, 'glsl' — shader.test.ts, 'webgl' — webgl.test.ts). */
 function check(def: ExerciseDef, code: string) {
   if (def.env === 'types') return typecheck(code, def.tests, loadLib);
   const prepare = (src: string) => (def.lang === 'ts' ? transpile(src, { modules: false }) : src);
@@ -25,7 +25,7 @@ function check(def: ExerciseDef, code: string) {
 }
 
 /** Модули, где у каждой задачи обязателен разбор. Список растёт по мере того, как разборы пишутся для старых модулей. */
-const WALKTHROUGH_REQUIRED = /^\.\/(00|09|1[0-6]|2[2-9]|3[0-47]|4[0-9]|5[0-3])-/;
+const WALKTHROUGH_REQUIRED = /^\.\/(00|09|1[0-6]|2[2-9]|3[0-479]|4[0-9]|5[0-3])-/;
 
 const files = import.meta.glob<Record<string, ContentDef>>('./*/*.ex.ts', { eager: true });
 const lessons = import.meta.glob<string>('./*/*.mdx', { query: '?raw', import: 'default', eager: true });
@@ -47,7 +47,7 @@ for (const [path, defs] of Object.entries(files)) {
         });
       }
 
-      if (def.type === 'exercise' && def.env !== 'react' && def.env !== 'glsl') {
+      if (def.type === 'exercise' && def.env !== 'react' && def.env !== 'glsl' && def.env !== 'webgl') {
         it(`${name}: решение проходит все тесты`, async () => {
           const res = await check(def, def.solution);
           const failed = res.tests?.filter((t) => !t.passed) ?? [];
@@ -105,7 +105,7 @@ for (const [path, defs] of Object.entries(files)) {
           });
       }
 
-      if (def.type === 'playground' && def.env !== 'react' && def.env !== 'glsl' && def.env !== 'game') {
+      if (def.type === 'playground' && def.env !== 'react' && def.env !== 'glsl' && def.env !== 'game' && def.env !== 'webgl') {
         it(`${name}: песочница выполняется без ошибок`, async () => {
           const res = await runCode(def.lang === 'ts' ? transpile(def.code, { modules: false }) : def.code);
           expect(res.error).toBeUndefined();

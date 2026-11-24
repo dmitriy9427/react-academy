@@ -3,6 +3,7 @@ import type { WorkerRequest } from './runner';
 import { formatTranspileError, transpile } from './transpile';
 import { FULLSCREEN_VERTEX, gpuRender, shaderTestGlobals } from './glsl';
 import { gameTestGlobals } from './game';
+import { webglTestGlobals } from './webgl';
 
 const scope = self as unknown as {
   onmessage: ((e: MessageEvent<WorkerRequest>) => void) | null;
@@ -33,6 +34,11 @@ scope.onmessage = async ({ data }) => {
     if (data.kind === 'test' && data.env === 'glsl') {
       const globals = shaderTestGlobals(data.code, async (req) => gpuRender(req, FULLSCREEN_VERTEX));
       scope.postMessage(await runTests('', data.tests, { extraGlobals: globals, testTimeoutMs: 5000 }));
+      return;
+    }
+    if (data.kind === 'test' && data.env === 'webgl') {
+      const globals = webglTestGlobals({ size: data.size });
+      scope.postMessage(await runTests(data.code, data.tests, { extraGlobals: globals, testTimeoutMs: 5000 }));
       return;
     }
     result =

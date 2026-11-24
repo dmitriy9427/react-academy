@@ -3,7 +3,7 @@
 export type Level = 'J' | 'M' | 'S' | 'S+';
 
 /** Где выполняется код: Web Worker, iframe с React и DOM, компилятор TypeScript, GPU (GLSL через WebGL2) или игровая среда (холст 2D, модуль 43). */
-export type Env = 'js' | 'react' | 'types' | 'glsl' | 'game';
+export type Env = 'js' | 'react' | 'types' | 'glsl' | 'game' | 'webgl';
 
 /** Сетка для вершинного шейдера (урок 42/12): src/engine/glsl.ts. */
 export interface MeshOptions {
@@ -90,9 +90,11 @@ export interface ExerciseDef {
   /**
    * game: сцена для живого превью — дописывается к коду ученика и к решению («Твой код» и «Цель»).
    * Без demo превью нет. Тесты demo не видят: в них глобалы gameTestGlobals (src/engine/game.ts).
+   * webgl: то же для задач, где ученик пишет только функцию: demo вызывает её и рисует / печатает результат, иначе
+   * «Твой код» и «Цель» пустые. Обёртка — блок { … }, чтобы имена не столкнулись с кодом ученика.
    */
   demo?: string;
-  /** game: размер холста превью [w, h], по умолчанию 480×270. */
+  /** game: размер холста превью [w, h], по умолчанию 480×270. webgl: размер холста превью и тестов, по умолчанию 64×64. */
   size?: [number, number];
   /** game: частота «экрана» превью при запуске (0 — как у монитора). */
   fps?: number;
@@ -130,11 +132,13 @@ export interface PlaygroundDef {
   id: string;
   title?: string;
   /** 'react' — живое превью компонента (export default); 'glsl' — шейдерная песочница (фрагментный шейдер); 'game' — игровая песочница (холст 2D). */
-  env?: 'js' | 'react' | 'glsl' | 'game';
+  env?: 'js' | 'react' | 'glsl' | 'game' | 'webgl';
   /** game: размер холста [w, h], по умолчанию 480×270. */
   size?: [number, number];
-  /** game: крупные пиксели без сглаживания (пиксель-арт). */
+  /** game, webgl: крупные пиксели без сглаживания (пиксель-арт, маленький холст). */
   pixelated?: boolean;
+  /** webgl: песочница нарочно вызывает ошибки WebGL (показать журнал) — тест контента их не считает поломкой. */
+  errors?: boolean;
   /** game: частота «экрана» при запуске (0 — как у монитора). */
   fps?: number;
   lang?: Lang;

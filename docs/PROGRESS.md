@@ -71,6 +71,10 @@
   Playground c `env: 'react'` — живое превью `export default`.
 - `types`: компилятор TS 5.9 (`typescript-api` — npm-алиас, у TS 7 нет JS API) в воркере; тесты — type-challenges стиль,
   хелперы `TYPE_HELPERS` из `content/02-ts/helpers.ts` ставятся **в конец** тестов; без import/export.
+- `webgl` (модуль 39): JS ученика сам берёт `canvas.getContext('webgl2')` (OffscreenCanvas в воркере), контекст с
+  журналом вызовов и проверкой `getError` после каждого вызова; тесты — `pixel(x, y)` (байты, y снизу), `image()`,
+  `frames(n, dt)`, `glCalls`, `drawCalls`, `glErrors`. Тесты Node — в настоящем Chrome (`content/webgl.test.ts`).
+  Подробно — [modules/39-webgl.md](modules/39-webgl.md), раздел «Среда».
 
 ## Подводные камни (уже наступали)
 

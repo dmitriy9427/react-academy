@@ -130,6 +130,13 @@ import { CameraOrbitViz } from './viz/three/CameraOrbitViz';
 import { GltfInspectViz } from './viz/three/GltfInspectViz';
 import { LightingViz } from './viz/three/LightingViz';
 import { DrawCallViz } from './viz/three/DrawCallViz';
+import { GlStateViz } from './viz/webgl/GlStateViz';
+import { ShaderCompileViz } from './viz/webgl/ShaderCompileViz';
+import { AttribLayoutViz } from './viz/webgl/AttribLayoutViz';
+import { PrimitiveAssemblyViz } from './viz/webgl/PrimitiveAssemblyViz';
+import { MvpViz } from './viz/webgl/MvpViz';
+import { FramebufferViz } from './viz/webgl/FramebufferViz';
+import { MiniThreeViz } from './viz/webgl/MiniThreeViz';
 
 export const mdxComponents: MDXComponents = {
   Callout,
@@ -247,6 +254,13 @@ export const mdxComponents: MDXComponents = {
   GltfInspectViz,
   LightingViz,
   DrawCallViz,
+  GlStateViz,
+  ShaderCompileViz,
+  AttribLayoutViz,
+  PrimitiveAssemblyViz,
+  MvpViz,
+  FramebufferViz,
+  MiniThreeViz,
   Exercise,
   Lab,
   Playground,
