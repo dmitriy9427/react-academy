@@ -1,0 +1,859 @@
+---
+title: "Практикум: Redux Toolkit и RTK Query"
+summary: "Админка заказов на настоящем Redux Toolkit 2: configureStore, createSlice, entity adapter, createAsyncThunk, listener middleware, react-redux и RTK Query с тегами и оптимистичным обновлением."
+level: S
+minutes: 90
+---
+
+import * as ex from './06-redux-toolkit-practice.ex'
+
+## О чём урок и зачем
+
+Ты пришёл в команду, где фронтенд — админка интернет-магазина на Redux Toolkit. Первая задача из трекера: «в таблице
+заказов после смены статуса показывается старый статус, пока не обновишь страницу». Вторая: «таблица тормозит, когда
+приходит много уведомлений». Обе — не про устройство Redux, а про то, как в проекте разложены `createSlice`,
+`createAsyncThunk`, `useSelector` и RTK Query, и что каждый из них делает с данными. Чтобы такие баги находить за
+минуты, нужно один раз собрать фичу целиком на настоящей библиотеке и разобрать каждое свойство.
+
+В уроке [10/02 Redux](/learn/10-state/02-redux) мы написали `createStore`, `combineReducers` и middleware сами и
+поняли, **как Redux устроен**: одно хранилище, чистые редьюсеры, подписка через `useSyncExternalStore`, Immer под
+«мутациями». В [10/04](/learn/10-state/04-server-state) — почему ответ сервера — это кэш, а не «состояние приложения».
+Здесь те же идеи в виде, в котором они живут в проектах: Redux Toolkit 2.15 и react-redux 9.3 (версии, установленные
+в песочнице), фейковый сервер `@academy/api` с задержкой и ошибками.
+
+**В этом уроке:**
+- как ставят задачу «админка заказов» и как раскладывают фичу по папкам `features/*`;
+- хранилище: `configureStore` со всеми опциями, типы `RootState` и `AppDispatch`, хуки `withTypes`;
+- `createSlice` (reducers, `prepare`, `extraReducers`, `selectors`), `createEntityAdapter`, `createSelector`;
+- асинхронность: `createAsyncThunk` (`rejectWithValue`, `condition`, `signal`) и `createListenerMiddleware`;
+- react-redux: `Provider`, `useSelector` и его сравнение, `useDispatch`, `useStore`, `connect` ⚒;
+- RTK Query: `createApi`, теги, поля хуков (`isLoading` против `isFetching`), оптимистичное обновление с откатом;
+- сам напишешь: слайс заказов, thunk смены статуса, 🔧 оптимистичный статус, и починишь два бага из тикетов.
+
+**Нужно знать:** [10/02 Redux](/learn/10-state/02-redux) (store, dispatch, редьюсер, middleware, Immer),
+[10/04 Серверное состояние](/learn/10-state/04-server-state) (кэш, инвалидация, оптимистичные обновления),
+[06/05 Контекст](/learn/06-hooks/05-context), промисы и `AbortController`
+([01/07 Промисы](/learn/01-js/07-promises)).
+
+## Задача из практики
+
+Так задачу формулируют в трекере (сокращённо):
+
+> **ADM-112. Раздел «Заказы» в админке.**
+> 1. Таблица заказов: номер, покупатель, статус, сумма. Фильтр по статусу (вкладки), по 6 заказов на странице.
+> 2. Клик по строке открывает карточку: состав заказа и кнопки смены статуса.
+> 3. Смена статуса — сразу видна в карточке; если сервер отказал — вернуть как было и показать ошибку.
+> 4. После каждой смены статуса — всплывающее уведомление «Заказ A-1030: Доставлен», исчезает через 2,5 с.
+> 5. Таблица и счётчики после смены статуса — актуальные без перезагрузки.
+
+Экран выглядит так:
+
+```text
+┌ Заказы ─────────────────────────────────────────────────────────┐
+│ [Все] [Новый] [Оплачен] [Отправлен] [Доставлен] [Отменён]       │
+│ A-1030  Жанна Волкова     Новый        7 689 ₽   ← выбран       │
+│ A-1029  Егор Попов        Отправлен  290 425 ₽                  │
+│ A-1028  Дарья Кузнецова   Отменён    299 951 ₽                  │
+│ …                                                               │
+│ [←] стр. 1 из 5 · всего 30 [→]                                  │
+├ Карточка ───────────────────────────────────────────────────────┤
+│ A-1030 · Жанна Волкова · Новый                                  │
+│  • Kvant Classic × 1   • Luna Buds Pro × 2                      │
+│ [Оплачен] [Отправлен] [Доставлен] [Отменён]                     │
+├─────────────────────────────────────────────────────────────────┤
+│ 🔔 Заказ A-1030: Доставлен                                      │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+Данные приходят с сервера. В песочнице сервер — модуль `@academy/api`: 30 заказов, по 6 в каждом из пяти статусов,
+задержка ответа 300 мс в превью и 0 в тестах. Заказ выглядит так:
+
+```ts
+type OrderStatus = 'new' | 'paid' | 'shipped' | 'delivered' | 'cancelled';
+interface Order {
+  id: number;          // 30
+  number: string;      // 'A-1030'
+  customer: string;    // 'Жанна Волкова'
+  status: OrderStatus; // 'new'
+  items: { productId: number; title: string; price: number; qty: number }[];
+  total: number;       // 7689
+  createdAt: string;   // '2026-11-12T06:00:00.000Z'
+}
+```
+
+Сервер отвечает на `GET /api/orders?status=&page=&pageSize=` страницей `{ items, total, page, pageSize, pageCount }`,
+на `GET /api/orders/:id` — заказом, на `PATCH /api/orders/:id` — обновлённым заказом. Ошибки: `409`, если отменённый
+заказ пытаются вернуть в работу, и любая ошибка по кнопке «Сломать следующий запрос» (`api.failNext()`).
+
+### Где что лежит
+
+Первое решение на работе — какие данные чьи. В фиче три вида данных, и у каждого своё место:
+
+| Данные | Чьи | Где храним | Почему |
+| --- | --- | --- | --- |
+| Список заказов, карточка | сервера | кэш RTK Query (`shopApi`) | их меняют другие менеджеры; нужна загрузка, кэш, перезапрос |
+| Фильтр, страница, выбранный заказ | интерфейса | слайс `ordersUi` | живут только в браузере, синхронно |
+| Уведомления | интерфейса | слайс `toasts` + listener | появляются в ответ на действия, не на клики |
+
+Дерево файлов фичи — так раскладывают в проектах на RTK (рекомендация из документации Redux: «папки по фичам, слайс
+в одном файле»):
+
+```text
+src/
+  app/
+    store.ts          ← configureStore, RootState, AppDispatch
+    hooks.ts          ← useAppSelector, useAppDispatch (withTypes)
+    listeners.ts      ← createListenerMiddleware и startListening
+  features/
+    orders/
+      api.ts          ← shopApi = createApi({...}): getOrders, getOrder, updateStatus
+      model.ts        ← ordersUi = createSlice({...}): фильтр, страница, выбранный
+      ui/
+        OrdersTable.tsx  Filters.tsx  OrderCard.tsx
+    notifications/
+      toastsSlice.ts  ← toasts = createSlice + createEntityAdapter
+      Toasts.tsx
+  main.tsx            ← <Provider store={store}><App /></Provider>
+```
+
+<Flow
+  title="Путь клика «Доставлен» через приложение"
+  steps={[
+    { label: 'OrderCard', sub: 'updateStatus({ id, status })', tone: 'js', note: 'Хук мутации RTK Query диспатчит thunk.' },
+    { label: 'onQueryStarted', sub: 'updateQueryData', tone: 'js', note: 'Кэш карточки правится сразу — статус виден до ответа.' },
+    { label: 'PATCH /api/orders/30', sub: '300 мс', tone: 'net', note: 'Запрос к серверу через fetchBaseQuery.' },
+    { label: 'fulfilled', sub: 'invalidatesTags', tone: 'cpu', note: 'Теги Order:30 и Order:LIST устарели — таблица перезапрошена.' },
+    { label: 'listener', sub: 'toastAdded → delay → toastRemoved', tone: 'muted', note: 'Уведомление появилось и исчезло без кода в компонентах.' },
+  ]}
+/>
+
+Ниже — фича слоями, в том порядке, в каком её пишут: хранилище → подключение к React → использование в компонентах →
+асинхронность и ошибки → RTK Query → тесты. В конце — живой пример целиком.
+
+## Слой 1. Хранилище: configureStore
+
+**Почему не `createStore`.** Ручной `createStore` из 10/02 работает, но в проекте к нему каждый раз прикручивают одно и
+то же: thunk для асинхронных действий, Redux DevTools, проверку, что редьюсер не мутирует state, и что в state не
+попали несериализуемые значения (промисы, классы, функции). `configureStore` делает это одной строкой и включает
+проверки только в режиме разработки.
+
+```ts
+// app/store.ts
+import { configureStore } from '@reduxjs/toolkit';
+import { shopApi } from '../features/orders/api';
+import { ordersUi } from '../features/orders/model';
+import { toasts } from '../features/notifications/toastsSlice';
+import { listener } from './listeners';
+
+export const store = configureStore({
+  reducer: {
+    [shopApi.reducerPath]: shopApi.reducer,   // 'shopApi': кэш запросов
+    ordersUi: ordersUi.reducer,
+    toasts: toasts.reducer,
+  },
+  middleware: (getDefaultMiddleware) =>
+    getDefaultMiddleware().prepend(listener.middleware).concat(shopApi.middleware),
+});
+
+export type RootState = ReturnType<typeof store.getState>;
+export type AppDispatch = typeof store.dispatch;
+```
+
+По строкам:
+
+- `reducer` — объект срезов. `configureStore` сам вызывает `combineReducers` (тот, что мы писали в 10/02). Ключ
+  `[shopApi.reducerPath]` — имя среза, под которым RTK Query хранит кэш (по умолчанию `'api'`, у нас — `'shopApi'`).
+- `middleware` — колбэк, получает `getDefaultMiddleware` и возвращает итоговый массив. Готовый набор — thunk и в
+  dev-режиме три проверки. `prepend` ставит listener **перед** остальными, чтобы он видел действия первым; `concat`
+  добавляет middleware RTK Query в конец. Массив, а не колбэк, сотрёт стандартный набор — частая ошибка.
+- `RootState` выводится из `getState` — тип state меняется вместе с редьюсерами, руками его не пишут.
+  `AppDispatch` — тип `dispatch`, который знает о thunk (обычный `Dispatch` не принимает функции).
+
+Все опции `configureStore`:
+
+| Опция | Что делает | Когда нужна | Пример |
+| --- | --- | --- | --- |
+| `reducer` | корневой редьюсер или объект срезов | всегда | `reducer: { orders: ordersReducer }` |
+| `middleware` | колбэк `(getDefault) => массив` | свои middleware, RTK Query, listener | `(g) => g().concat(api.middleware)` |
+| `devTools` | подключить Redux DevTools (по умолчанию `true`) | выключить в проде, задать имя и лимит истории | `devTools: process.env.NODE_ENV !== 'production'` |
+| `preloadedState` | начальный state | SSR, тесты, восстановление из localStorage | `preloadedState: { ordersUi: { status: 'new', page: 1 } }` |
+| `enhancers` | колбэк `(getDefault) => массив` усилителей стора | редко: `autoBatchEnhancer` настраивается тут | `(g) => g({ autoBatch: false })` |
+
+И опции стандартного набора — `getDefaultMiddleware({ … })`:
+
+| Опция | По умолчанию | Что делает | Когда трогать |
+| --- | --- | --- | --- |
+| `thunk` | `true` | разрешает `dispatch(функция)`; `{ extraArgument }` — третий аргумент thunk | передать API-клиент: `thunk: { extraArgument: { api } }` |
+| `immutableCheck` | `true` в dev | бросает ошибку, если state мутировали между dispatch | огромный state тормозит dev — `{ warnAfter: 128 }` или `ignoredPaths` |
+| `serializableCheck` | `true` в dev | предупреждает о `Date`, `Map`, промисах в state и action | библиотеки с несериализуемым payload (redux-persist) — `ignoredActions` |
+| `actionCreatorCheck` | `true` в dev | предупреждает, если в `dispatch` передали сам action creator, а не его вызов | почти никогда |
+
+<Callout type="mistake">
+`middleware: [thunk, logger]` массивом — в RTK 2 это ошибка типов и потеря проверок. Всегда колбэк:
+`middleware: (g) => g().concat(logger)`. И порядок: RTK Query и listener — в один `configureStore`, иначе кэш не
+работает (в консоли — «Warning: Middleware for RTK-Query API at reducerPath "shopApi" has not been added to the store»).
+</Callout>
+
+### Типизированные хуки: withTypes
+
+Обычный `useSelector` не знает `RootState`: в каждом компоненте пришлось бы писать `useSelector((s: RootState) => …)`.
+С react-redux 9.1 хуки получают типы один раз:
+
+```ts
+// app/hooks.ts
+import { useDispatch, useSelector, useStore } from 'react-redux';
+import type { AppDispatch, RootState, AppStore } from './store';
+
+export const useAppDispatch = useDispatch.withTypes<AppDispatch>();
+export const useAppSelector = useSelector.withTypes<RootState>();
+export const useAppStore = useStore.withTypes<AppStore>();       // AppStore = typeof store
+```
+
+Так же есть `createAsyncThunk.withTypes<{ state: RootState; dispatch: AppDispatch }>()` — чтобы `getState()` внутри
+thunk не был `unknown`. В песочнице код транспилируется без проверки типов, поэтому в примерах ниже типы опущены; в
+проекте они — первое, что попросят на ревью.
+
+## Слой 2. Срезы: createSlice
+
+**Почему.** В ручном Redux одно действие — это константа типа, action creator и ветка `switch`. `createSlice` собирает
+всё из одного объекта: каждый ключ `reducers` — и редьюсер, и action creator с типом `имяСлайса/ключ`. Внутри — Immer,
+поэтому «мутация» черновика превращается в неизменное обновление (разобрано в 10/02).
+
+```ts
+// features/orders/model.ts
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+
+type StatusFilter = 'all' | OrderStatus;
+interface OrdersUiState { status: StatusFilter; page: number; selectedId: number | null }
+
+const initialState: OrdersUiState = { status: 'all', page: 1, selectedId: null };
+
+export const ordersUi = createSlice({
+  name: 'ordersUi',
+  initialState,
+  reducers: {
+    statusFiltered(state, action: PayloadAction<StatusFilter>) {
+      state.status = action.payload;
+      state.page = 1;                 // сменили фильтр — на первую страницу
+    },
+    pageChanged(state, action: PayloadAction<number>) {
+      state.page = action.payload;
+    },
+    orderSelected(state, action: PayloadAction<number | null>) {
+      state.selectedId = action.payload;
+    },
+  },
+  selectors: {
+    selectUi: (state) => state,
+    selectPage: (state) => state.page,
+  },
+});
+
+export const { statusFiltered, pageChanged, orderSelected } = ordersUi.actions;
+export const { selectUi, selectPage } = ordersUi.selectors;
+```
+
+- `name` — префикс типов: `statusFiltered('new')` создаёт `{ type: 'ordersUi/statusFiltered', payload: 'new' }`.
+- `initialState` — начальное значение; можно функцию `() => ({ … })` — тогда `ordersUi.getInitialState()` вычисляет
+  его заново (удобно для сброса и чтения из localStorage).
+- `reducers` — «свои» действия среза. Редьюсер либо мутирует `state`, либо **возвращает** новое значение
+  (`return initialState` — сброс), но не то и другое сразу.
+- `selectors` (RTK 2) — селекторы, которые получают **срез**. `ordersUi.selectors.selectUi` уже обёрнут и принимает
+  **корневой** state: внутри он берёт `state.ordersUi` по имени среза. Путь среза меняется — меняется одно место.
+
+### prepare: когда payload собирают из нескольких аргументов
+
+Action creator принимает один аргумент — он и становится `payload`. Если нужно два аргумента, id, дата или `meta` —
+редьюсер записывают объектом `{ reducer, prepare }`:
+
+```ts
+toastAdded: {
+  reducer: toastsAdapter.addOne,
+  prepare: (text: string, tone: 'ok' | 'fail' = 'ok') => ({
+    payload: { id: nanoid(), text, tone },
+  }),
+},
+// toastAdded('Заказ A-1030: Доставлен') → { type: 'toasts/toastAdded', payload: { id: 'V1StGXR8…', text, tone: 'ok' } }
+```
+
+`nanoid()` — генератор id из RTK. Случайность в `prepare`, а не в редьюсере: редьюсер должен оставаться чистым — тот
+же state и action дают тот же результат, на этом стоит отмотка времени в DevTools.
+
+### extraReducers: реакция на чужие действия
+
+`reducers` создают свои действия. Реагировать на чужие — `changeStatus.fulfilled` из thunk, сброс при выходе из
+аккаунта — нужно в `extraReducers` через builder:
+
+```ts
+extraReducers: (builder) => {
+  builder
+    .addCase(changeStatus.pending, (state, action) => { state.saving[action.meta.arg.id] = true; })
+    .addCase(loggedOut, () => initialState)
+    .addMatcher(isRejectedWithValue, (state, action) => { state.lastError = action.payload; })
+    .addDefaultCase(() => {});
+},
+```
+
+| Метод builder | Что делает | Когда нужен | Пример |
+| --- | --- | --- | --- |
+| `addCase(actionCreator, reducer)` | одно конкретное действие | статусы thunk, чужой слайс | `.addCase(fetchOrders.fulfilled, …)` |
+| `addMatcher(matcher, reducer)` | все действия, для которых `matcher(action)` истинно | «любая ошибка», «все pending» | `.addMatcher(isPending(a, b), …)` |
+| `addDefaultCase(reducer)` | всё остальное | редко: логирование | `.addDefaultCase((s, a) => {})` |
+
+Порядок вызовов строгий: сначала все `addCase`, потом `addMatcher`, в конце `addDefaultCase` — иначе ошибка при
+создании слайса. Матчеры из RTK: `isAnyOf`, `isAllOf`, `isPending`, `isFulfilled`, `isRejected`,
+`isRejectedWithValue`, `isAsyncThunkAction`; у RTK Query — `api.endpoints.x.matchFulfilled` и соседи.
+
+<Callout type="work">
+Ещё у `createSlice`: `reducerPath` (ключ среза, если не совпадает с `name`), `slice.selectSlice`, `slice.injectInto`
+для подключения среза в ленивом модуле (`combineSlices` вместо `combineReducers`), и `reducers: (create) => ({ … })`
+с `create.asyncThunk` — thunk прямо внутри слайса (нужен `buildCreateSlice`). Встречается в новых проектах.
+</Callout>
+
+## Слой 2½. Коллекции: createEntityAdapter
+
+**Почему.** Заказы, товары, уведомления — коллекции с id. Массив неудобен: найти по id — `find` за O(n), обновить —
+`map` с копированием, порядок и уникальность держать руками. Нормализованная форма `{ ids: [...], entities: { id:
+объект } }` (была в 10/02, «нормализация») решает это, а `createEntityAdapter` даёт к ней готовые редьюсеры и селекторы.
+
+```ts
+const toastsAdapter = createEntityAdapter<Toast>();                     // id берётся из toast.id
+const ordersAdapter = createEntityAdapter({
+  selectId: (o: Order) => o.number,                                     // если ключ не id
+  sortComparer: (a, b) => b.createdAt.localeCompare(a.createdAt),       // ids всегда отсортированы
+});
+
+ordersAdapter.getInitialState({ statusFilter: 'all' });
+// → { ids: [], entities: {}, statusFilter: 'all' }
+```
+
+| Метод | Что делает | Пример |
+| --- | --- | --- |
+| `addOne` / `addMany` | добавить; существующие id **не** трогает | `addMany(state, orders)` |
+| `setOne` / `setMany` | добавить или **заменить** целиком | `setOne(state, order)` |
+| `setAll` | заменить всю коллекцию | `setAll(state, page.items)` |
+| `upsertOne` / `upsertMany` | добавить или **слить поля** со старыми | `upsertMany(state, fresh)` |
+| `updateOne` / `updateMany` | поменять поля по `{ id, changes }` | `updateOne(state, { id: 3, changes: { status } })` |
+| `removeOne` / `removeMany` / `removeAll` | удалить | `removeOne(state, id)` |
+| `getSelectors(selectSlice?)` | `selectIds`, `selectEntities`, `selectAll`, `selectTotal`, `selectById` | `getSelectors((s) => s.orders)` |
+
+Каждый метод работает и как «мутатор» внутри редьюсера (`ordersAdapter.setAll(state, items)`), и как редьюсер целиком
+(`received: ordersAdapter.setAll` — возьмёт `action.payload`).
+
+<Exercise data={ex.ordersSlice}>
+Собери слайс заказов «как без RTK Query»: адаптер с сортировкой, `prepare` для `statusChanged(id, status)` и
+мемоизированный селектор под фильтр.
+</Exercise>
+
+## Слой 3. Подключение и использование в компонентах
+
+### Provider, useSelector, useDispatch, useStore
+
+```tsx
+// main.tsx
+createRoot(document.getElementById('root')!).render(
+  <Provider store={store}>
+    <App />
+  </Provider>,
+);
+```
+
+`Provider` кладёт стор в контекст. Контекст передаёт **ссылку на стор**, а не state: когда state меняется, значение
+контекста то же самое, и дерево не перерисовывается целиком (в отличие от «стейт-менеджера на `useContext`» из 06/05).
+Перерисовываются только компоненты, чей `useSelector` вернул новое значение.
+
+```tsx
+function Filters() {
+  const { status } = useAppSelector(selectUi);
+  const dispatch = useAppDispatch();
+  return STATUSES.map((s) => (
+    <button key={s} aria-pressed={s === status} onClick={() => dispatch(statusFiltered(s))}>
+      {s === 'all' ? 'Все' : ORDER_STATUS_LABELS[s]}
+    </button>
+  ));
+}
+```
+
+| API | Что делает | Когда нужен | Пример |
+| --- | --- | --- | --- |
+| `<Provider store>` | кладёт стор в контекст | один раз у корня; в тестах — вокруг компонента | `<Provider store={makeStore()}>` |
+| `useSelector(fn, equalityFn?)` | читает и подписывает; перерисовка, если `!equalityFn(старое, новое)` (по умолчанию `===`) | каждое чтение state | `useSelector(selectUi)` |
+| `shallowEqual` | сравнение по полям первого уровня | селектор возвращает объект из нескольких полей | `useSelector((s) => ({ a: s.a, b: s.b }), shallowEqual)` |
+| `useDispatch()` | функция `dispatch` (стабильная ссылка) | любое изменение | `dispatch(pageChanged(2))` |
+| `useStore()` | сам стор | редко: прочитать state в обработчике без подписки | `useStore().getState().ordersUi.page` |
+| `connect(mapState, mapDispatch)(C)` ⚒ | HOC-подписка до хуков | старый код, классовые компоненты | `export default connect(mapState)(Table)` |
+
+Как `useSelector` решает, перерисовать ли компонент, показано по шагам:
+
+<CodeSteps
+  title="useSelector после каждого dispatch"
+  code={`const visible = useSelector((s) => s.orders.items.filter((o) => o.status === s.orders.filter));
+dispatch(pushed('Новый заказ'));   // уведомление, заказы не менялись
+// react-redux: selector(newState) → новый массив
+// [] !== []  → перерисовать`}
+  outTitle="что видит react-redux"
+  steps={[
+    { lines: [1], out: ['рендер 1: visible = [A-1001, A-1003]'], phase: 'подписка', note: 'useSelector запомнил результат селектора.' },
+    { lines: [2], out: ['dispatch → все подписчики уведомлены'], phase: 'dispatch', note: 'Стор не знает, кому какое действие интересно — зовёт всех.' },
+    { lines: [3], out: ['selector → новый массив [A-1001, A-1003]'], phase: 'сравнение', note: 'filter всегда возвращает новый массив, даже с теми же элементами.' },
+    { lines: [4], out: ['=== ложно → рендер 2'], phase: 'итог', tone: 'fail', note: 'Лишняя перерисовка на каждое уведомление. Лечится createSelector.' },
+  ]}
+/>
+
+**createSelector** (из reselect, реэкспортирован в RTK) запоминает входы и результат. Входы те же (`===`) — вернёт тот
+же результат без пересчёта:
+
+```ts
+export const selectVisibleOrders = createSelector(
+  [(state: RootState) => state.orders.items, (state: RootState) => state.orders.filter],   // входные селекторы
+  (items, filter) => items.filter((o) => o.status === filter),                             // результат
+);
+```
+
+Правила: входные селекторы — дешёвые и возвращают части state как есть; вся работа — в последней функции; селектор
+объявляют на уровне модуля, а не в теле компонента. Селектор с параметром («заказы клиента X») для нескольких
+экземпляров компонента — фабрика `makeSelectByCustomer()` и `useMemo` в компоненте: у `createSelector` кэш на один
+последний набор аргументов.
+
+<Exercise data={ex.selectorRerenderBug}>
+Профилировщик говорит: таблица перерисовывается на каждое уведомление. Найди причину и почини, не трогая слайсы.
+</Exercise>
+
+## Слой 4. Асинхронность и ошибки
+
+### createAsyncThunk
+
+**Почему.** Запрос к серверу — это три момента: начали (показать загрузку), получили (положить данные), упали (показать
+ошибку). `createAsyncThunk` превращает асинхронную функцию в thunk, который сам диспатчит три действия.
+
+```ts
+export const changeStatus = createAsyncThunk(
+  'orders/changeStatus',
+  async ({ id, status }: { id: number; status: OrderStatus }, { rejectWithValue, signal }) => {
+    try {
+      return await api.orders.update(id, { status }, { signal });
+    } catch (error) {
+      return rejectWithValue((error as ApiError).data?.message ?? 'Сеть недоступна');
+    }
+  },
+  { condition: ({ id }, { getState }) => !(getState() as RootState).orders.saving[id] },
+);
+```
+
+<Flow
+  title="dispatch(changeStatus({ id: 2, status: 'shipped' }))"
+  steps={[
+    { label: 'condition', sub: 'saving[2]?', tone: 'muted', note: 'false → thunk не запускается вовсе: ни pending, ни запроса.' },
+    { label: 'pending', sub: 'meta.arg = { id: 2, … }', tone: 'js', note: 'Слайс ставит saving[2] = true.' },
+    { label: 'payloadCreator', sub: 'await api…', tone: 'net', note: 'Твоя функция; signal — свой AbortController на вызов.' },
+    { label: 'fulfilled', sub: 'payload = заказ', tone: 'cpu', note: 'Вернула значение.' },
+    { label: 'rejected', sub: 'payload = текст', tone: 'fail', note: 'Бросила или вернула rejectWithValue.' },
+  ]}
+/>
+
+Второй аргумент `payloadCreator` — **thunkAPI**:
+
+| Поле | Что это | Когда нужно | Пример |
+| --- | --- | --- | --- |
+| `dispatch` | dispatch стора | запустить другое действие по ходу | `dispatch(toastAdded('Сохраняю…'))` |
+| `getState` | текущий state | прочитать токен, проверить кэш | `getState().auth.token` |
+| `extra` | `thunk.extraArgument` из `configureStore` | API-клиент без импорта — удобно подменять в тестах | `extra.api.orders.update(…)` |
+| `signal` | `AbortSignal` этого вызова | отмена fetch | `fetch(url, { signal })` |
+| `rejectWithValue(v)` | завершить `rejected` с `payload = v` | ошибки сервера с полями и статусом | `return rejectWithValue(err.data)` |
+| `fulfillWithValue(v, meta)` | завершить `fulfilled` с `meta` | редко | — |
+| `requestId` | уникальный id вызова | отличить «свой» ответ от старого | `state.lastRequestId === action.meta.requestId` |
+
+Третий аргумент — опции: `condition(arg, { getState, extra })` — вернуть `false`, чтобы не запускать (дубль, данные
+уже есть); `dispatchConditionRejection: true` — всё же диспатчить `rejected` при отказе `condition`; `idGenerator`,
+`serializeError`, `getPendingMeta` ⚒ — редко.
+
+Что возвращает `dispatch(thunk)`: промис с итоговым действием (он **не** отклоняется при ошибке — смотри
+`action.type` или `isRejected(action)`), у промиса есть `.abort()` и `.unwrap()`. `unwrap()` превращает итог в обычный
+промис: `fulfilled` → `payload`, `rejected` → бросает `payload` (или `error`). Так удобно в обработчике формы:
+
+```ts
+try {
+  await dispatch(changeStatus({ id, status })).unwrap();
+  close();
+} catch (message) {
+  setError(String(message));
+}
+```
+
+<Exercise data={ex.statusThunk}>
+Напиши thunk смены статуса: текст ошибки сервера в `payload`, защита от двойного запроса через `condition` и отмена
+через `signal`. Слайс хранит `saving` и `errors` по id заказа.
+</Exercise>
+
+### createListenerMiddleware: «после X сделать Y»
+
+**Почему.** Требование 4 из ТЗ — уведомление после **любой** смены статуса: из карточки, из массового действия, из
+горячей клавиши. Писать `dispatch(toastAdded(…))` в каждом месте — забудут в одном. Раньше такие сценарии писали на
+redux-saga (генераторы) или redux-observable (RxJS). В RTK есть встроенный и гораздо более простой ответ — listener
+middleware: «когда пришло такое действие — выполни эффект».
+
+```ts
+// app/listeners.ts
+export const listener = createListenerMiddleware();
+
+listener.startListening({
+  matcher: isAnyOf(shopApi.endpoints.updateStatus.matchFulfilled, shopApi.endpoints.updateStatus.matchRejected),
+  effect: async (action, listenerApi) => {
+    const ok = shopApi.endpoints.updateStatus.matchFulfilled(action);
+    const text = ok ? `Заказ ${action.payload.number}: ${ORDER_STATUS_LABELS[action.payload.status]}` : 'Ошибка';
+    const { payload } = listenerApi.dispatch(toastAdded(text, ok ? 'ok' : 'fail'));
+    await listenerApi.delay(2500);                    // отменяемая пауза
+    listenerApi.dispatch(toastRemoved(payload.id));
+  },
+});
+```
+
+Чем отбирать действия (одно из):
+
+| Ключ | Что ловит | Пример |
+| --- | --- | --- |
+| `actionCreator` | одно действие, с выводом типа payload | `actionCreator: orderSelected` |
+| `type` | строку типа | `type: 'ordersUi/orderSelected'` |
+| `matcher` | матчер (`isAnyOf` и т. п.) | `matcher: isAnyOf(a, b)` |
+| `predicate(action, state, prevState)` | любое условие, в том числе по изменению state | `predicate: (a, s, p) => s.cart.total !== p.cart.total` |
+
+Что есть у второго аргумента эффекта (`listenerApi`):
+
+| Поле | Что делает | Пример |
+| --- | --- | --- |
+| `dispatch`, `getState`, `getOriginalState` | как в thunk; `getOriginalState` — state до действия | `getOriginalState().ordersUi.page` |
+| `delay(ms)` | пауза, которая прервётся при отмене эффекта | `await delay(300)` — debounce |
+| `cancelActiveListeners()` | отменить предыдущие запуски этого же слушателя | «берём последний» поиск, как `takeLatest` в сагах |
+| `condition(predicate, timeout?)` | ждать, пока state станет каким-то | `await condition((a, s) => s.auth.ready)` |
+| `take(predicate, timeout?)` | ждать следующее подходящее действие | «ждём подтверждения» |
+| `fork(fn)` | дочерняя задача, отменяется вместе с эффектом | параллельные шаги |
+| `signal`, `unsubscribe()`, `subscribe()` | отмена и включение/выключение слушателя | одноразовый слушатель |
+
+Debounce поиска, который на сагах занимает файл, здесь — три строки: `cancelActiveListeners(); await delay(300);
+dispatch(search(...))`.
+
+## Слой 5. RTK Query: серверные данные без слайсов
+
+**Почему.** Посмотри на `statusThunk`: ради одного запроса — thunk, три `addCase`, поля `saving` и `errors`. А ещё
+загрузка списка, страницы, кэш карточки, перезапрос после изменения, отмена дублей, сброс неиспользуемого. Это задача
+кэша серверных данных из 10/04, и RTK Query решает её так же, как TanStack Query, только кэш лежит в Redux. В новых
+проектах на RTK `createAsyncThunk` для запросов почти не пишут: thunk остаётся для сценариев, которые не про кэш
+(«отправить и забыть», многошаговые процессы).
+
+```ts
+// features/orders/api.ts
+import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+
+export const shopApi = createApi({
+  reducerPath: 'shopApi',
+  baseQuery: fetchBaseQuery({ baseUrl: '/api' }),          // в песочнице: + fetchFn: api.fetch
+  tagTypes: ['Order'],
+  endpoints: (build) => ({
+    getOrders: build.query<Page<Order>, { status: StatusFilter; page: number }>({
+      query: ({ status, page }) => ({
+        url: '/orders',
+        params: { status: status === 'all' ? undefined : status, page, pageSize: 6 },
+      }),
+      providesTags: (result) => [
+        ...(result?.items ?? []).map((o) => ({ type: 'Order' as const, id: o.id })),
+        { type: 'Order', id: 'LIST' },
+      ],
+    }),
+    getOrder: build.query<Order, number>({
+      query: (id) => `/orders/${id}`,
+      providesTags: (result, error, id) => [{ type: 'Order', id }],
+    }),
+    updateStatus: build.mutation<Order, { id: number; status: OrderStatus }>({
+      query: ({ id, status }) => ({ url: `/orders/${id}`, method: 'PATCH', body: { status } }),
+      invalidatesTags: (result, error, { id }) => [{ type: 'Order', id }, { type: 'Order', id: 'LIST' }],
+    }),
+  }),
+});
+
+export const { useGetOrdersQuery, useGetOrderQuery, useUpdateStatusMutation } = shopApi;
+```
+
+- `baseQuery` — как ходить в сеть. `fetchBaseQuery` — тонкая обёртка над `fetch`: `baseUrl`, `prepareHeaders` (токен в
+  заголовок), `params` превращает в строку запроса и выкидывает `undefined`, тело-объект сериализует в JSON. Ошибка
+  возвращается как `{ status, data }` — `data` это JSON ответа сервера.
+- `endpoints` — описания запросов. `build.query` — чтение, `build.mutation` — изменение. Из имени генерируются хуки:
+  `getOrders` → `useGetOrdersQuery`, `updateStatus` → `useUpdateStatusMutation`.
+- Кэш — по паре «эндпоинт + сериализованный аргумент»: `getOrders({ status: 'new', page: 1 })` и
+  `getOrders({ status: 'new', page: 2 })` — разные записи, а два компонента с одним аргументом делят одну запись и один
+  запрос.
+- `tagTypes` + `providesTags` + `invalidatesTags` — как кэш узнаёт, что устарел. Запрос говорит «я содержу
+  Order:30, Order:29, …, Order:LIST». Мутация говорит «Order:30 и Order:LIST устарели». RTK Query находит активные
+  запросы с этими тегами и перезапрашивает. Неактивные просто помечает — перезапросят при следующем использовании.
+
+<Flow
+  title="Теги: как PATCH обновляет таблицу"
+  steps={[
+    { label: 'getOrders(new, 1)', sub: 'Order:30, Order:25 … LIST', tone: 'js', note: 'Запрос объявил, какие данные содержит.' },
+    { label: 'getOrder(30)', sub: 'Order:30', tone: 'js', note: 'Карточка — тоже.' },
+    { label: 'updateStatus(30)', sub: 'invalidates Order:30, LIST', tone: 'net', note: 'Мутация закончилась (успехом или ошибкой с ответом).' },
+    { label: 'перезапрос', sub: 'getOrders + getOrder', tone: 'cpu', note: 'Оба запроса содержат устаревшие теги — RTK Query сам зовёт сервер.' },
+  ]}
+/>
+
+Опции `createApi`:
+
+| Опция | Что делает | Когда нужна | Пример |
+| --- | --- | --- | --- |
+| `reducerPath` | ключ среза в сторе (по умолчанию `'api'`) | несколько API в одном сторе | `reducerPath: 'shopApi'` |
+| `baseQuery` | функция запроса | всегда; своя — для axios, GraphQL, повторов | `retry(fetchBaseQuery(…), { maxRetries: 3 })` |
+| `tagTypes` | список типов тегов | инвалидация | `tagTypes: ['Order', 'Product']` |
+| `endpoints` | описания запросов | всегда | `(build) => ({ … })` |
+| `keepUnusedDataFor` | сколько секунд держать запись без подписчиков (по умолчанию 60) | редко меняющиеся справочники — дольше | `keepUnusedDataFor: 300` |
+| `refetchOnMountOrArgChange` | перезапрашивать при монтировании: `true` или «если старше N секунд» | данные часто меняются | `refetchOnMountOrArgChange: 30` |
+| `refetchOnFocus` / `refetchOnReconnect` | перезапрос при возврате во вкладку / в сеть | дашборды; нужен `setupListeners(store.dispatch)` | `refetchOnFocus: true` |
+
+Опции эндпоинта: `query` (или `queryFn` — своя функция без baseQuery), `transformResponse(response, meta, arg)` —
+привести ответ к нужному виду до записи в кэш, `transformErrorResponse`, `providesTags` / `invalidatesTags`,
+`keepUnusedDataFor`, `onQueryStarted`, `onCacheEntryAdded` ⚒ (веб-сокеты: держать соединение, пока запись в кэше).
+
+### Хук запроса: что в результате и какие опции
+
+```tsx
+function OrdersTable() {
+  const { status, page } = useAppSelector(selectUi);
+  const { data, isLoading, isFetching, isError, error, refetch } = useGetOrdersQuery({ status, page });
+  if (isLoading) return <p>Загрузка заказов…</p>;
+  if (isError) return <p>Не загрузилось. <button onClick={refetch}>Повторить</button></p>;
+  return <Table rows={data.items} dimmed={isFetching} />;
+}
+```
+
+| Поле | Что значит | Пример использования |
+| --- | --- | --- |
+| `data` | последний **успешный** результат хука (может быть от прошлого аргумента) | таблица не мигает при смене страницы |
+| `currentData` | результат для **текущего** аргумента или `undefined` | показать скелет при смене фильтра |
+| `isUninitialized` | запроса ещё не было (`skip`) | — |
+| `isLoading` | первая загрузка: данных у хука ещё **никогда** не было | большой спиннер вместо таблицы |
+| `isFetching` | идёт **любой** запрос (первый, смена аргумента, перезапрос) | полупрозрачная таблица |
+| `isSuccess` / `isError` / `error` | итог последнего запроса | сообщение и «Повторить» |
+| `refetch()` | перезапросить вручную | кнопка «Обновить» |
+
+| Опция хука | Что делает | Пример |
+| --- | --- | --- |
+| `skip` / `skipToken` | не запрашивать (аргумента ещё нет) | `useGetOrderQuery(selectedId ?? skipToken)` |
+| `pollingInterval` | перезапрашивать каждые N мс, пока компонент на экране | `{ pollingInterval: 10_000 }` — новые заказы |
+| `selectFromResult` | выбрать часть результата; перерисовка только при её изменении | `selectFromResult: ({ data }) => ({ count: data?.total })` |
+| `refetchOnMountOrArgChange` | как в `createApi`, но для этого хука | `{ refetchOnMountOrArgChange: true }` |
+
+Хук мутации возвращает пару `[trigger, result]`: `trigger(arg)` запускает запрос и возвращает промис с `.unwrap()`,
+`result` — `{ isLoading, isSuccess, isError, error, data, reset }`.
+
+<Quiz data={ex.loadingQuiz} />
+
+<Exercise data={ex.staleOrdersBug}>
+Тикет: «нажимаю "Оплачен" — запрос уходит (200 OK), а заказ остаётся в списке новых, пока не перезагрузишь страницу».
+</Exercise>
+
+### Оптимистичное обновление: onQueryStarted + updateQueryData
+
+Требование 3 из ТЗ: статус в карточке меняется сразу. Механика та же, что в 10/04 (снимок → правка кэша → откат), а
+инструменты RTK Query такие:
+
+<CodeSteps
+  title="Оптимистичная смена статуса и откат"
+  code={`async onQueryStarted({ id, status }, { dispatch, queryFulfilled }) {
+  const patch = dispatch(shopApi.util.updateQueryData('getOrder', id, (d) => { d.status = status; }));
+  try {
+    await queryFulfilled;
+  } catch {
+    patch.undo();
+  }
+}`}
+  outTitle="кэш getOrder(30)"
+  steps={[
+    { lines: [1], out: ['status: new'], phase: 'клик', note: 'Мутация стартовала, запрос ушёл, onQueryStarted вызван сразу.' },
+    { lines: [2], out: ['status: delivered  ← черновик Immer', 'patch = { patches, inversePatches, undo }'], phase: 'оптимистично', note: 'Кэш поправлен до ответа: карточка уже показывает «Доставлен».' },
+    { lines: [3, 4], out: ['…ждём 300 мс…'], phase: 'сеть', note: 'queryFulfilled — промис ответа мутации.' },
+    { lines: [5, 6], out: ['status: new  ← inversePatches'], phase: 'ошибка', tone: 'fail', note: 'Сервер ответил 500 — undo() применил обратные патчи.' },
+  ]}
+/>
+
+`updateQueryData(эндпоинт, аргумент, рецепт)` правит запись кэша через Immer; аргумент должен **совпасть** с тем, с
+которым компонент вызвал хук. Есть и соседи: `upsertQueryData` — создать запись (положить данные из ответа мутации,
+не делая GET), `prefetch(эндпоинт, аргумент, { ifOlderThan })` — загрузить заранее (по наведению на строку) и хук
+`usePrefetch`, `invalidateTags([…])` — инвалидировать вручную (например, по сообщению из веб-сокета),
+`resetApiState()` — очистить весь кэш при выходе из аккаунта.
+
+<Exercise data={ex.optimisticStatus}>
+🔧 Сделай оптимистичную смену статуса в таблице: статус меняется до ответа, при ошибке возвращается, и показано
+сообщение сервера.
+</Exercise>
+
+<Callout type="work">
+**Code splitting API ⚒.** В большом приложении эндпоинты раскладывают по фичам: базовый
+`emptyApi = createApi({ baseQuery, tagTypes, endpoints: () => ({}) })`, а в каждой фиче
+`export const ordersApi = emptyApi.injectEndpoints({ endpoints: (build) => ({ … }) })`. Эндпоинты добавляются в
+тот же кэш, когда модуль фичи загружен. Генерацию API по OpenAPI-схеме делает `@rtk-query/codegen-openapi`.
+</Callout>
+
+## Живой пример: админка целиком
+
+Все слои вместе: RTK Query для заказов и карточки, слайс `ordersUi` для фильтра и страницы, `toasts` на entity
+adapter, listener для уведомлений. Попробуй: переключить вкладки и страницы (таблица полупрозрачная, пока идёт
+`isFetching`, и не мигает), открыть заказ, поменять статус; нажать «Сломать следующий запрос» и снова поменять статус
+— карточка вернёт прежний статус, придёт красное уведомление. Отменённый заказ вернуть в работу сервер не даст (409).
+
+<Playground data={ex.adminDemo} />
+
+Что посмотреть в коде:
+- `getDefault().prepend(listener.middleware).concat(shopApi.middleware)` — порядок middleware;
+- `useGetOrderQuery(selectedId ?? 0, { skip: selectedId === null })` — пока заказ не выбран, запроса нет (то же
+  самое — `selectedId ?? skipToken`);
+- в `updateStatus` и оптимистичная правка карточки, и `invalidatesTags` — после ответа таблица перезапрашивается и
+  получает истину с сервера;
+- уведомления не знают о кнопках: listener ловит `matchFulfilled`/`matchRejected` мутации.
+
+## Тестирование ⚒
+
+<Callout type="work">
+Как тестируют фичи на RTK. На собеседовании спрашивают редко, на ревью — всегда.
+</Callout>
+
+**Слайс и селекторы** — без React: редьюсер — чистая функция, проверяется вызовом.
+
+```ts
+it('statusFiltered сбрасывает страницу', () => {
+  const state = ordersUi.reducer({ status: 'all', page: 3, selectedId: null }, statusFiltered('new'));
+  expect(state).toEqual({ status: 'new', page: 1, selectedId: null });
+});
+```
+
+**Компонент со стором** — настоящий стор, а не мок `useSelector`: свежий на каждый тест (фабрика `makeStore`, как в
+задачах урока), `preloadedState` — для нужного начального состояния. Сеть подменяют на уровне `fetch` (в проекте —
+MSW, Mock Service Worker; в песочнице — `@academy/api`), чтобы RTK Query работал как в бою.
+
+```tsx
+export const makeStore = (preloadedState?: Partial<RootState>) =>
+  configureStore({ reducer: rootReducer, preloadedState, middleware: (g) => g().concat(shopApi.middleware) });
+
+function renderWithStore(ui: ReactElement, { store = makeStore() } = {}) {
+  return { store, ...render(<Provider store={store}>{ui}</Provider>) };
+}
+
+it('фильтр «Новые» показывает 6 заказов', async () => {
+  renderWithStore(<OrdersPage />, { store: makeStore({ ordersUi: { status: 'new', page: 1, selectedId: null } }) });
+  expect(await screen.findAllByRole('row')).toHaveLength(6);
+});
+```
+
+Почему стор свежий: и state, и кэш RTK Query живут в сторе — общий стор между тестами переносит данные из одного теста
+в другой, и тесты начинают зависеть от порядка. Если стор всё же один — `store.dispatch(shopApi.util.resetApiState())`
+в `afterEach`.
+
+## Частые ошибки в проектах
+
+- **Серверные данные в слайсах.** Список заказов в `ordersSlice` через thunk + своё `isLoading`: дубли запросов,
+  устаревшие данные, ручная инвалидация. Серверное — в RTK Query, в слайсах — то, что принадлежит интерфейсу.
+- **Нет тегов** (`providesTags` без `invalidatesTags` или наоборот) — «статус обновился только после F5».
+- **Селектор возвращает новый объект или массив** без `createSelector` / `shallowEqual` — перерисовка на каждый
+  dispatch во всём приложении.
+- **Несериализуемое в state:** `Date`, `Map`, экземпляры классов, промисы. Ломает DevTools и `serializableCheck`
+  ругается. Даты — строкой ISO или числом.
+- **`middleware: [...]` массивом** — пропадают thunk и проверки; **забытый `api.middleware`** — не работают кэш,
+  `pollingInterval` и инвалидация.
+- **`throw` в `createAsyncThunk`** вместо `rejectWithValue` — теряются `status` и `fieldErrors` ответа.
+- **Логика в компонентах вместо listener:** уведомление, аналитика, запись в localStorage после действия дублируются
+  в каждом обработчике.
+- **Один стор на все тесты** — тесты зависят от порядка запуска.
+
+## Сравнение с соседями
+
+| Задача | Redux Toolkit + RTK Query | Zustand ([10/03](/learn/10-state/03-zustand-atoms)) | TanStack Query ([10/04](/learn/10-state/04-server-state)) | Context + useReducer |
+| --- | --- | --- | --- | --- |
+| Клиентское состояние | слайсы, строгий однонаправленный поток | хранилище-хук, минимум кода | не для этого | маленькие деревья |
+| Серверные данные | RTK Query, кэш в Redux, теги | — (берут TanStack Query) | основная задача, ключи вместо тегов | — |
+| DevTools, отмотка | из коробки | middleware `devtools` | свои DevTools запросов | нет |
+| Сценарии «после X сделать Y» | listener middleware | `subscribe` | колбэки мутаций | эффекты |
+| Порог входа и объём кода | выше; зато единые правила в большой команде | минимальный | средний | минимальный |
+| Когда брать | большая команда и фронт, уже на Redux; нужны DevTools и строгость | малое и среднее приложение | серверные данные в любом стеке | тема, язык, мелочи |
+
+## На собеседовании
+
+### «Зачем Redux Toolkit, если есть обычный Redux?»
+
+**Сильный ответ.** RTK — официальный способ писать на Redux, сам Redux под ним тот же. Он убирает рутину: `createSlice`
+делает action creators и типы из одного объекта, Immer позволяет «мутировать» черновик и сохраняет неизменность.
+`configureStore` одной строкой даёт thunk, DevTools и dev-проверки мутаций и сериализуемости — классы ошибок, которые
+раньше ловили неделями. Плюс готовые решения для типовых задач: `createEntityAdapter` для коллекций,
+`createAsyncThunk` для запросов, listener вместо саг и RTK Query для серверного кэша.
+
+**Слабый ответ, который часто дают:** «RTK — это новый Redux, старый устарел». Неточно: это обёртка над тем же
+`redux`; без понимания store, dispatch и редьюсеров RTK кажется магией.
+
+**Уточнения интервьюера:** «как Immer делает мутацию неизменной?» — Proxy-черновик записывает изменения и копирует
+только изменённый путь, остальное переиспользуется (структурное разделение). «Можно ли возвращать новый state из
+редьюсера в createSlice?» — да, но либо мутировать, либо вернуть, не то и другое сразу.
+
+### «RTK Query или TanStack Query?»
+
+**Сильный ответ.** Решают одну задачу — кэш серверных данных с дедупликацией, перезапросом и оптимистичными
+обновлениями. RTK Query хранит кэш в Redux: видно в Redux DevTools, можно реагировать на запросы в слайсах и
+listener'ах, инвалидация — через теги, описанные декларативно у эндпоинтов. TanStack Query не зависит от Redux, ключи
+— массивы, инвалидация — по префиксу ключа, богаче возможности бесконечных списков и Suspense. Проект уже на Redux —
+RTK Query (одна библиотека, один стор); Redux нет — TanStack Query.
+
+**Слабый ответ, который часто дают:** «TanStack Query лучше, потому что популярнее». Без критериев: интервьюер ждёт
+«где лежит кэш, как инвалидировать, что уже есть в проекте».
+
+**Уточнения интервьюера:** «как в RTK Query сделать бесконечный список?» — `build.infiniteQuery` в новых версиях или
+`merge` + `serializeQueryArgs` + `forceRefetch` у обычного запроса. «Как обновить кэш без запроса?» —
+`updateQueryData` / `upsertQueryData`.
+
+### «Где хранить статус загрузки и ошибку?»
+
+**Сильный ответ.** Для серверных данных — нигде руками: это часть кэша (`isLoading`, `isFetching`, `error` у хука RTK
+Query). Если запрос всё-таки через thunk — в слайсе рядом с данными, по ключу сущности (`saving[id]`), чтобы два
+параллельных запроса не затирали друг другу флаг; `pending` ставит, `fulfilled`/`rejected` снимают. Ошибку — текстом
+или сериализуемым объектом из `rejectWithValue`, не `Error`. Локальный «отправляется ли форма» — в состоянии формы.
+
+**Слабый ответ, который часто дают:** «один `isLoading` в корне стора». Два запроса одновременно — первый закончился,
+флаг снят, второй ещё идёт.
+
+**Уточнения интервьюера:** «`isLoading` и `isFetching` — в чём разница?» — первая загрузка хука против любого запроса;
+по `isLoading` показывают скелет, по `isFetching` — индикатор поверх старых данных.
+
+### «Listener middleware против redux-saga»
+
+**Сильный ответ.** Оба — для побочных эффектов «после действия X сделать Y». Саги — генераторы и свой язык эффектов
+(`takeLatest`, `call`, `put`), отдельная библиотека и порог входа. Listener встроен в RTK и пишется на `async/await`:
+`startListening({ actionCreator, effect })`, отмена (`cancelActiveListeners`), ожидание (`take`, `condition`), пауза
+(`delay`) — аналоги `takeLatest`, `take`, `race`. Для новых проектов — listener; саги остаются в легаси и в очень
+сложных сценариях с долгими процессами.
+
+**Слабый ответ, который часто дают:** «саги не нужны, всё делается в thunk». Thunk запускает тот, кто его вызвал;
+реагировать на чужие действия он не умеет.
+
+**Уточнения интервьюера:** «как сделать debounce поиска?» — в эффекте `cancelActiveListeners(); await delay(300);`
+затем запрос — предыдущий запуск отменится на `delay`.
+
+### «Почему компонент на useSelector перерисовывается, хотя данные не менялись?»
+
+**Сильный ответ.** `useSelector` после каждого dispatch вызывает селектор и сравнивает результат с прошлым через `===`.
+Селектор, который строит новый массив или объект (`filter`, `map`, `{ a, b }`), всегда даёт новую ссылку. Лечится
+`createSelector` (результат пересчитывается только при смене входов), `shallowEqual` вторым аргументом или
+разбиением на несколько `useSelector` с примитивами. Найти — React DevTools Profiler, «why did this render», и
+предупреждение react-redux в dev-режиме о селекторе, который возвращает разные значения.
+
+**Слабый ответ, который часто дают:** «обернуть компонент в `memo`». `memo` защищает от перерисовки из-за родителя, а
+подписка `useSelector` перерисовывает компонент изнутри.
+
+**Уточнения интервьюера:** «а если селектору нужен параметр?» — фабрика селектора и `useMemo` в компоненте, потому что
+у `createSelector` кэш на один последний набор аргументов.
+
+<Cheatsheet>
+- `configureStore({ reducer, middleware: (g) => g().concat(api.middleware) })` — thunk, DevTools, dev-проверки; `RootState = ReturnType<typeof store.getState>`, `AppDispatch = typeof store.dispatch`; хуки `useSelector.withTypes<RootState>()`.
+- `createSlice({ name, initialState, reducers, extraReducers, selectors })`; `prepare` — payload из нескольких аргументов; builder: `addCase` → `addMatcher` → `addDefaultCase`.
+- `createEntityAdapter({ selectId, sortComparer })`: `setAll`, `upsertMany`, `updateOne({ id, changes })`, `removeOne`; `getSelectors((s) => s.slice)`.
+- `createSelector([входы], результат)` — та же ссылка при тех же входах; объявлять вне компонента.
+- `createAsyncThunk(type, (arg, { rejectWithValue, signal, getState }) => …, { condition })`; `dispatch(t).unwrap()`, `.abort()`.
+- `createListenerMiddleware().startListening({ matcher | actionCreator | predicate, effect })`; `delay`, `cancelActiveListeners`, `take`, `condition`.
+- RTK Query: `createApi({ baseQuery: fetchBaseQuery({ baseUrl }), tagTypes, endpoints })`; `providesTags` у query, `invalidatesTags` у mutation; `keepUnusedDataFor` 60 с.
+- Хук: `isLoading` — первая загрузка, `isFetching` — любой запрос; `data` — последний успешный, `currentData` — для текущего аргумента; `skip`/`skipToken`, `pollingInterval`, `selectFromResult`.
+- Оптимистично: `onQueryStarted` → `dispatch(api.util.updateQueryData(ep, arg, draft => …))` → `await queryFulfilled` → `catch` → `patch.undo()`.
+- Тесты: свежий стор на тест (`makeStore(preloadedState)`), сеть — подменой `fetch` (MSW), не мок `useSelector`.
+</Cheatsheet>

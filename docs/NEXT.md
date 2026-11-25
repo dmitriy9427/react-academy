@@ -1,41 +1,119 @@
 # Следующая сессия — начинать отсюда
 
-**Очередь Sonnet пуста** (SONNET-TASKS: «Хвост этапа 5» и «Отложено» — только по команде пользователя).
-**Модуль 39 проверен и закоммичен** (Opus, 2026-11-24). Следующая задача — **Opus, «Запросы от Sonnet»** ([OPUS-TASKS.md](OPUS-TASKS.md)),
-первая невыполненная: визуализация **`UniformLayoutViz`** для 39/14 (строка 10, «не блокирует»). Дальше по порядку там же: 39/13
-(`BlendOrderViz`, `GpuMemoryViz`), 39/08 (`BlendViz`, `DepthPrecisionViz`), 39/06 (`TextureUnitsViz`, `TexelSamplingViz`), 39/05 (`UniformStateViz`).
+**Практикумы LIST.md (модули 10–12) готовы, проверены Opus и закоммичены (2026-11-25).** Очередь Sonnet пуста.
+Следующая задача — **Opus**, неблокирующие «Запросы от Sonnet» в [OPUS-TASKS.md](OPUS-TASKS.md), в таком порядке:
+
+1. Среда тестов `react`: `use(promise)` (и `useAtomValue` на асинхронном атоме Jotai) в happy-dom не возобновляется
+   после выполнения промиса — найти причину, по возможности починить (тогда вернуть асинхронный атом в задачи 10/09).
+2. Визуализации модуля 10 (`src/components/viz/app/`): `AtomGraph` (10/09), `StateChartViz` (10/10),
+   `ContextRerenderViz` (10/11), `MobxTrackingViz` (10/12), `EffectorGraphViz` (10/13), `StateMapViz` (10/14).
+3. Визуализации модуля 39 (`src/components/viz/webgl/`): 39/05, 39/06, 39/08, 39/13, 39/14.
 
 Начни новую сессию в папке react-academy на модели **Opus** и напиши: `работай по OPUS-TASKS`.
 
-## Прочитать (для Opus, `UniformLayoutViz`)
+## Прочитать
 
-- [OPUS-TASKS.md](OPUS-TASKS.md), строка 10 — что заказано и числа проверки.
-- `content/39-webgl/14-webgl-webgpu.mdx`: раздел «Платим вниманием: раскладка структуры» (`grep -n "раскладка структуры"`), таблица
-  измеренных структур; решение `layoutStruct` в `14-webgl-webgpu.ex.ts` — модель визуализации должна совпасть с ним.
-- Образец визуализации модуля со сверкой в Chrome: `src/components/viz/webgl/PrimitiveAssemblyViz.tsx` и его тест; стили — `src/styles/viz-webgl.css`.
-- WebGPU в Chrome без окна: `navigator.gpu` есть только на защищённой странице
-  (`page.route('https://example.test/', r => r.fulfill({ contentType: 'text/html', body: '<html></html>' }))`, потом `page.goto`); `evaluate` — строкой.
+- [OPUS-TASKS.md](OPUS-TASKS.md), «Запросы от Sonnet» (строки 6–60) — текст нужного запроса.
+- Для п. 1: статус 10/09 в [modules/10-state.md](modules/10-state.md) (строки 259–298, «Не сверено»),
+  `src/engine/react-env.ts`.
+- Для визуализаций: соответствующий урок (раздел, на который ссылается запрос) и любая готовая визуализация из
+  `src/components/viz/app/` как образец.
 
 ## Состояние рабочего дерева
 
-Модуль 39 закоммичен. Не закоммичено: правки модуля 43 (`content/43-gamedev/02, 05`, `src/engine/game*`, `GameCanvas.tsx`,
-`viz-game.css`) — незаконченная задача автопилота из «Находок» ниже; в коммит визуализаций не класть.
+Закоммичено: практикумы (песочница, уроки 10/06–14, 11/04–08, 12/03–05, docs).
+**Не закоммичено и не трогать без задачи:** правки модуля 43 (`content/43-gamedev/02, 05`, `src/engine/game*`,
+`GameCanvas.tsx`, `viz-game.css`) и `content/39-webgl/*.ex.ts`, `content/webgl.test.ts` — незаконченная задача
+автопилота из «Находок». Файл `content/zz-exp.test.ts` (чужой) не трогать.
 
 ## Проверка
 
 ```bash
-NO_COLOR=1 npx vitest run src/components/viz/webgl --no-file-parallelism 2>&1 | grep -E "Tests|×"
-NO_COLOR=1 npx vitest run content/webgl.test.ts --no-file-parallelism -t "14-webgl-webgpu" 2>&1 | grep -E "Tests|×"
-NO_COLOR=1 npx vitest run content/content.test.ts src/data 2>&1 | grep -E "Tests|×"
-NO_COLOR=1 npm test 2>&1 | grep -E "^ +(Tests|Test Files)|FAIL"
+NO_COLOR=1 npx vitest run content/react.test.ts -t "<NN-slug>" 2>&1 | grep -E "Tests |×"
 npm run typecheck 2>&1 | tail -5
-npx vite build 2>&1 | grep -E "built in|error"
+npx vite build 2>&1 | grep -E "built in|error during"
 ```
 
-В полном `npm test` под нагрузкой иногда падают 4 теста `content/react.test.ts` (52/05 live-coding) и тесты с Chrome (`mvp.test.ts`) по времени —
-отдельно проходят.
+`npm test` целиком под нагрузкой иногда роняет таймерные тесты 52/05 и GPU-тесты в Chrome — перепроверять их
+отдельно (`-t "05-live-coding-react"`, `src/components/viz/webgl --no-file-parallelism`). В тестах с `findBy` и
+запросом к `api` ставить `timeout` ≥ 1500 мс (задержка внутри `findBy` — 300 мс).
 
 ## Находки
+
+- Практикумы (12/05, TanStack Router 1.170 + Query 5.108): **значения адреса разбираются как JSON** — `?q=123` приходит числом, `z.string().catch('')` молча превращает его в пустой поиск (нужен `z.coerce.string()`); роутер, строя адрес из строки `'123'`, ставит кавычки (`?q=%22123%22`). Схема zod 4 передаётся в `validateSearch` напрямую (Standard Schema). Валидированный `search` — в `router.state.matches.at(-1).search` (`router.state.location.search` — сырой разбор), нормализованный адрес — `location.href` после первого рендера (до `RouterProvider` через `router.load()` адрес не переписан); в тестах параметры адреса — `Object.fromEntries(new URLSearchParams(router.state.location.searchStr))`. `router.history.length` растёт на `push`, не растёт на `replace` — так проверяется «не засорять историю»; `router.history.back()` работает в тестах. `ensureQueryData` + `useSuspenseQuery` в happy-dom **работают** (проблема `use()` из 10/09 их не касается). `mask` в тестах: `router.state.location.pathname` — настоящий адрес, `.maskedLocation?.href` — маска, `AddressBar` показывает маску; `__tempLocation` лежит в `history.state`. Баг `loaderDeps` воспроизводится только при `staleTime` > 0 (при 0 данные просто догружаются). Тесты с `findBy…` на неисполнимое в заготовке — тайм-аут 350–400 мс (заготовки задач 2.5–3 с из лимита 5 с). Мутации: временный `content/zz-mut.test.ts`, список `[задача, метка, from, to]`, `runReactTests(def.solution.replace(from, to), def.tests)`; из 35 выжили 3 эквивалентных (`fetchQuery` при `staleTime` 60 с, приведение id к числу — `api` приводит сам, ключ с `page: 1` — закрыт тестом «страница 2»).
+
+- Практикумы (12/04, TanStack Router 1.170): **активность `Link` — по таблице в уроке:** ссылка без `search` горит на всех подстраницах (включая `/settings`), `exact: true` сравнивает ещё и `search` — без `search` не горит на `/projects/2`, потому что `validateSearch` дописал `?status=todo`. **Бросок из `params.parse` → статус маршрута `error` и английский стандартный `errorComponent`** — для нечислового id возвращать `NaN` и в loader `notFound()`. `staleTime` 0: возврат на открытый адрес снова вызывает loader; `defaultStaleTime: 60_000` в `createRouter` меняет счёт 3 → 2. `notFound()` рисует ближайший вверх `notFoundComponent` (в нём нет данных loader — `useParams`), `reset` не перезагружает данные — `router.invalidate()`. `router.state.cachedMatches` в этой версии нет (кэш — в сторах). Вход в тестах: `useRouter().history.push(...)` после `api.users.login`; `createRootRouteWithContext()({...})` — две пары скобок. Мутации: временный `content/zz-mut.test.ts`, список `[задача, метка, from, to]`, `runReactTests(def.solution.replace(from, to), def.tests)`; из 36 выжили 3 — `exact` у ссылок с `search` и `stringify` для чисел эквивалентны, третий был пробелом: сбой 500 нельзя превращать в «не найден» (добавлен тест). Тесты с `findBy…` на неисполнимое в заготовке — тайм-аут 250–300 мс, иначе заготовка не укладывается в 5 с.
+
+- Практикумы (12/03, React Router 8.5): **в `env: 'react'` `api.delay` «по умолчанию» зависит от места, где стартовал запрос:** внутри `findBy…`/`waitFor` (Testing Library выключает `IS_REACT_ACT_ENVIRONMENT`) он 300 мс, вне — 0. Тест, где запрос стартует после клика, а `findBy` уже ждёт, получает 300 мс неожиданно — в тестах роутера `beforeEach(() => { api.delay = 20; })`. Запрос, не завершённый к концу теста, портит следующий (его ответ запускает перезапрос loaders и съедает `api.failNext`). **`findByText` на тексте ошибки может поймать страницу ошибки роутера** («Unexpected Application Error!» печатает `error.message`) — проверять `getByRole('alert')` и что форма на месте. В 8.x у `useMatches()` поле **`loaderData`** (`data` — `undefined`); `useLoaderData()` в дочернем маршруте даёт данные **своего** маршрута (родительские — `useRouteLoaderData('id')`). `fetcher.formData` живёт и в `loading` — откат оптимистичной кнопки после ошибки приходит после появления `fetcher.data`. Action и loader, вернувшие `undefined`, в клиентском режиме ошибкой не считаются. Loader родителя с `throw redirect` не останавливает уже стартовавший loader ребёнка; `middleware` — останавливает. Опыты без React: `createMemoryRouter` + `await router.navigate(...)` + `router.subscribe` (последовательность `navigation.state`). Мутации: из 48 выжил один эквивалентный (`return redirect` вместо `throw` из хелпера, который отдаёт loader).
+
+- Практикумы (11/08, приёмы форм): **`required` у native `select` в RHF 7.92 читает DOM** — чужой регион после смены страны ловит случайно; без `required` в `onSubmit` уходит стейл-значение (на этом сделана задача-баг, поле необязательное). `shouldUnregister: true` без `key` у условных `input` на одном месте дерева ничего не убирает (узел переиспользуется). `userEvent` отсеивает файлы по `accept` — `userEvent.setup({ applyAccept: false })`; `URL.createObjectURL/revokeObjectURL`, `File`, `XMLHttpRequest` в happy-dom есть (в тестах подменять счётчиками, возвращать в `finally`). Подмена `api.geo.regions` с `delay` на страну — способ воспроизвести гонку ответов. Мутации: из 40 выжили 4 эквивалентных (см. статус 11/08).
+
+- Практикумы (11/07, Actions React 19.3.1): **в `env: 'react'` имена кода задачи и тестов — одна область** (`wait` в коде → тест называет `tw`, иначе «Identifier has already been declared»). Форма сбрасывается после action даже при возвращённой ошибке; `userEvent.type` после программного сброса поля продолжает со «старым» значением — перед вводом `user.clear`. Подмену `api.comments.create` в тесте возвращать в `finally`. Кадры страницы (мигание дубля) ловит `MutationObserver` на `document.body` в тесте. Тела запросов в `api.log` нет — смотреть подменой метода. Мутации: временный `content/zz-mut.test.ts`, список `[задача, метка, from, to]`, `runReactTests(def.solution.replace(from, to), def.tests)`; из 32 первый прогон оставил 6 выживших — все пробелы данных тестов (сервер обрезал пробелы за код).
+
+- Практикумы (11/06, мастер на RHF 7.92): **без `key` у компонента шага React переиспользует `<input>`** (одинаковое место и тип в дереве) — значения «переезжают» между шагами; в задачах `key={STEPS[step].id}`. **Enter в форме без кнопки submit и с ≥ 2 полями ничего не отправляет** (в happy-dom так же) — «Далее» делать `type="submit"` и один `onSubmit`; отмену отправки проверять `expect(fireEvent.submit(form)).toBe(false)`.
+  `trigger(имена)` с общим `zodResolver` пишет в `errors` только названные поля; `shouldUnregister: true` стирает значения закрытых шагов; `watch(cb)` на `reset` приходит с `name === undefined`. Мутации: **тест «ждущее сохранение после отправки» делать с `delay` ≥ 800 мс** — при 250 мс
+  таймер успевал сработать до `reset` (отправка в тестах ~300 мс) и мутант выживал. Подмену `api.applications.create` в тесте возвращать в `finally`; два `render` в одном тесте — `view.unmount()` между ними (иначе «Found multiple elements»). Фокус на `<h2 tabIndex={-1}>` в happy-dom работает (и без `tabIndex` — тоже).
+
+- Практикумы (11/05, zod 4.6.7): **zod в `env: 'js'` недоступен — все задачи `env: 'react'`** (там `import { z } from 'zod'` и `export` в коде задачи); чистые схемы тестируются `safeParse` + `z.flattenError(error).fieldErrors` или `error.issues.map(i => [i.path.join('.'), i.message])`.
+  Проверено запуском (подробнее — в статусе 11/05 [modules/11-forms.md](modules/11-forms.md)): `refine` пропускается только при `invalid_type`, при `too_small` запускается; `superRefine` запускается и при `invalid_format`; `Date.parse('2025-02-30')` — не `NaN`, а 2 марта; `pick`/`omit` после `refine` бросают;
+  `z.coerce.number()` на `''` и `null` — `0`. Мутации (53) — тот же способ, что в 11/04; из первого прогона 4 пробела тестов (граница длины пароля, дробный `id`, лишнее поле верхнего уровня, `default([])`) и 2 ошибки в строке «из» самой мутации.
+
+- Практикумы (11/04, React Hook Form 7.92): **проверка асинхронная** — после `click` по «Отправить» сообщение появляется через микрозадачи, в тестах `await screen.findByText(текст, {}, { timeout: 500 })`; `getByText` сразу — ложное падение. В заготовке проверку «падает сразу» держать короткой (`timeout: 300–500`), иначе 5 с на файл. **`<fieldset>` — это `role="group"`**: группы строк массива искать `getAllByRole('group', { name: /^Место/ })`. Поведение, проверенное запуском (всё в тексте урока): `isValid` в 7.92 пересчитывается и в режиме по умолчанию; `valueAsNumber` на пустом поле — `NaN`; `z.coerce.number()` на `''` — `0`; `minLength` у `useFieldArray` молчит на пустом массиве (работают `required` и `validate`); ошибка массива — `errors.x.root`; `register` игнорирует свои правила при заданном `resolver`; `setFocus` — через `setTimeout` (в happy-dom фокус не переезжает); `append`/`prepend` переводят фокус на новую строку; `key={index}` ломает не поля RHF, а локальное состояние и `defaultValue` без `register`; `root.serverError` снимает следующая отправка, а не правка поля; `useFormState({ control, name })` не перерисовывает корень, а `formState.errors` из контекста — перерисовывает один раз при появлении ошибки. `window.__x = …` в теле компонента при рендере обнуляется каждым рендером — писать в обработчик.
+  Мутации: из 49 первый прогон оставил 12 выживших — 6 пробелов тестов (граница `max`, 13 цифр, удаление средней/последней строки, «root-ошибку правка поля не снимает», устаревшее «Анкета отправлена») закрыты, 6 эквивалентных.
+  `api.employees.create` в тесте подменяется обёрткой и возвращается в `finally` (подмена методов `api` общий сброс не откатывает).
+
+- Практикумы (10/14, архитектура состояния): **в `env: 'react'` задача `env: 'js'` без `export`, а `react` — с `export`**; тесты задач с zustand `persist`: `useCart.setState({ lines: {} })` и `localStorage.clear()` в `beforeEach`; формат записи `{"state":{…},"version":0}`. Адрес в живом примере: у `AddressBar` есть кнопки `←`/`→` — в тестах кнопки страниц называть через `aria-label`, иначе `getByText('→')` находит две. Опыты с роутером без React: `createMemoryRouter([...])` + `await router.navigate(...)` в `it`, `router.state.location.search`. Мутации: из 37 первый прогон оставил 7 выживших — 3 пробела тестов (нет теста «запрос не уходит без выбора», «Убрать» при количестве больше 1, позиция вне каталога), 4 эквивалентных (`staleTime: Infinity` при ручной инвалидации; `partialize`, пока поле одно; `sort` целочисленных ключей объекта; `rows.length ? total : 0`).
+  Не удалось открыть сайт FSD из подагента (отклонено классификатором) — слои в уроке помечены как «сверять с документацией»; Opus при проверке практикумов может сверить.
+
+- Практикумы (10/13, Effector 23): **каждому тесту `env: 'react'` — свежая модель** (`createSearchModel()` в тесте или `beforeEach(() => filtersReset())` для модуля с глобальными сторами). Гонку запросов в тестах воспроизводят **явной задержкой в обработчике эффекта** (`api.products.list(q, { delay })`), а не `api.delay` (он общий на все запросы). Последним тестам с таймерами нужно дожидаться всех запросов: хвост запроса попадает в `api.log` следующего теста. `sample` читает хранилища **после** `.on` того же события; `.on(…, () => undefined)` — пропуск + `console.error`; `fx.done` приходит в порядке завершения; событие после `await` внутри эффекта теряет `scope` (нужен `scopeBind`); `serialize(scope)` без `sid` (плагин Babel/SWC) пуст. `createStore(undefined)` бросает исключение. В `useUnit` объект-форма удобнее всего; события возвращаются стабильными функциями. `await fx()` бросает ошибку, `fx` через `sample` — нет (в Node нет `unhandledRejection`).
+  Мутации: из 50 первый прогон оставил 4 выживших — все были пробелами **данных** теста (медленный запрос страницы, проверка «Ничего не найдено» во время загрузки), код тут ни при чём.
+
+- Практикумы (10/12, MobX 7): **в 7.1 нет `observable.ref` / `observable.shallow`** — аннотации экспортируются отдельно (`observableRef`, `observableShallow`, `observableDeep`, `observableStruct`), компараторы — `compareShallow`,
+  `compareStructural`, `compareDefault`, `compareIdentity` (записи `comparer.shallow` из старых статей нет); `isObservable(obj, 'prop')` с двумя аргументами бросает — для свойства `isObservableProp` / `isComputedProp`.
+  `reaction` с `delay` — окно от **первого** изменения (не debounce); `dispose()` отменяет ожидающий эффект. Отмена `flow` (`promise.cancel()`) отклоняет промис `FlowCancellationError` — в тесте `promise.catch(() => {})`.
+  `reaction(() => store.draft, …)` не видит правок вложенных полей. Геттер вне реакции не кэшируется (3 чтения — 3 вычисления). В тестах `observer` обновляется внутри `fireEvent`/`act` как в браузере; счётчики
+  перерисовок — `export const renders = { … }` в коде задачи, тест обнуляет в `beforeEach`. Свежий `RootStore`/стор — на каждый тест. Задача с таймерами (`delay`) — реальные таймеры, `delay: 20` и ожидание `delay * 3` дают ~1 с на файл.
+  Мутации: из 46 первый прогон оставил 11 выживших — пять были пустыми или недостижимыми (мутант не менял поведение), остальные — пробелы данных тестов (граница `>=` ровно 3000, `Math.round(99.5)`, граница в 10 цифр телефона).
+
+- Практикумы (10/11, Context + useReducer): в тестах `env: 'react'` ошибку «хук вне провайдера» ловит `expect(() => renderHook(() => useX())).toThrow('текст')` — React 19 пробрасывает исключение из `renderHook`;
+  `console.error` на время теста заглушить (`const original = console.error; console.error = () => {}` и `finally`). Контекстные провайдеры в тестах — `renderHook(…, { wrapper: CartProvider })`.
+  Различие «читает только dispatch» против «читает весь объект» ловится счётчиком перерисовок в компоненте, объявленном **в тестах** (префикс `T…`, чтобы не конфликтовать с именами из кода ученика). Дети провайдера,
+  созданные тестом (`<CartProvider><TBadge/></CartProvider>`), не перерисовываются без подписки — это нужно для теста «не просыпается». Вызов `reducer` в `StrictMode` — 2 раза на действие; без него — 1.
+  Возврат того же состояния из `useReducer`: функция провайдера вызывается ещё 1 раз, потребители контекста — 0. Тестовое хранилище вместо `localStorage` — пропс `storage` у провайдера (`getItem`/`setItem` с счётчиками).
+  Фиктивный «выживший» мутант говорит о пробеле **данных** теста, а не кода: ветка (скидка не больше суммы корзины) была недостижима при исходной таблице промокодов — добавили код `GIFT1500`.
+
+- Практикумы (10/10, XState 5): **в таблице markdown `|` внутри кода (`!a || !b`) рвёт строку таблицы** — сборка падает «Unexpected end of file in expression» (ошибка видна только в `npx vite build`,
+  тесты контента её не ловят): в ячейках писать `&&` или без `||`. **Цель перехода внутри вложенного состояния ищется среди соседей** (`'done'` в `payment.paying` = `payment.done`; опечатка — исключение при
+  создании автомата), наружу — `'#id.состояние'`. Переход в себя (`target` = то же состояние) в XState 5 не запускает `exit`/`entry` — нужен `reenter: true`. `invoke` без `onError` → статус снимка `'error'`.
+  Тесты автомата в `env: 'react'` не требуют React: `createActor(machine.provide({ actors: { pay: fromPromise(...) }, delays: { payTimeout: 40 } }), { input })`, ждать `await new Promise(r => setTimeout(r, 20))`
+  (реальные таймеры); тайм-аут одного теста 2 с — укладываться в 300 мс на тест. Мутации 46 штук прогоняются за ~25 с тем же способом, что в 10/09 (`runReactTests(def.solution.replace(from, to), def.tests)`,
+  результат в файл); мутант «from не найден» — ошибка в списке, а не выживший.
+
+- Практикумы (10/09, Jotai 3): **`use(promise)` в тестовой среде `react` (happy-dom) не возобновляется** — компонент в `<Suspense>` остаётся на запасном виде даже после
+  выполнения промиса (проверено на голом `use` без Jotai; `throw promise` работает). Поэтому в задачах не использовать Suspense-сценарии с `use()` (`useAtomValue` на промис-атоме,
+  `React.use`, `useSuspenseQuery` в версии, где он на `use`) — вместо них `unwrap` / свой `loadable` / состояние машины. Запрос на разбор — в OPUS-TASKS. Ещё: `atomWithStorage` с
+  `getOnInit: true` читает хранилище при **создании атома** (загрузка модуля), поэтому в тестах стор нужно подписать (`store.sub`), иначе значение — «на момент загрузки»; стор по
+  умолчанию без `Provider` общий между тестами — в задачах стор создаётся на тест (`createStore()`) и подаётся пропсом. Мутации задач — временный `zz-*.test.ts` со списком
+  `[задача, метка, что, на что]` и `runReactTests(def.solution.replace(…), def.tests)` (43 мутанта прогоняются за ~30 с); перед записью «выжил» проверять, что `from` нашёлся в решении.
+
+- Практикумы (10/08, TanStack Query): в тестах `env: 'react'` тайм-аут одного теста 2 с, а проверка «заготовка не виснет» — 5 с на весь файл: в начале каждого
+  теста ставить быструю проверку, которая в заготовке падает сразу (иначе `waitFor` на 1–2 с набегает до 5 с). Мутация, которой помешал перезапрос
+  (`onSettled` возвращает промис → мутация `pending`, пока идёт перезапрос), ловится тестом «`api.failNext(2, 500)`: упали и мутация, и перезапрос». Запрос
+  в полёте, не завершённый к концу теста, портит следующий (данные `api` сбрасываются, а его ответ ещё применится): в тесты — `afterEach(() =>
+  waitFor(() => expect(api.log.every((r) => r.end !== -1)).toBe(true)))`. `fireEvent.click` по `fetchNextPage` два раза подряд не успевает увидеть
+  `disabled` (обновление идёт асинхронно) — двойной клик в тесте: дождаться «Загружаем…» и кликнуть ещё раз. Результаты временных тестов — в файл.
+
+- Практикумы (10/07, Zustand): стор на уровне модуля живёт между тестами — в тестах `beforeEach(() => store.setState(store.getInitialState(), true))`,
+  `localStorage.clear()` для persist (харнесс его **не** чистит, а `api` сбрасывает сам). Мутации react-задач — временный `content/zz-*.test.ts`
+  (`// @vitest-environment happy-dom`, список `[задача, что, на что]`, `runReactTests(def.solution.replace(…), def.tests)` с `Promise.race` 15 с);
+  выжившие мутанты показали пробелы тестов (индекс −1, `nextId` по длине вместо максимума, `redo` не кладёт в `past`) — выдумывать данные теста так,
+  чтобы «длина» и «максимум» различались. Опыты с библиотекой — тот же файл: код в строке, `run()` и `expect(JSON.stringify(OUT)).toBe('x')`, результат
+  в тексте падения. Рендер с селектором, возвращающим новый объект, падает с «Maximum update depth exceeded» (тест ловит `render` как ошибку).
+
+- Практикумы (10/06): код задачи и тестов — одна область видимости, но повторный `import { api } from '@academy/api'`
+  в тестах допустим (Sucrase даёт разные имена модулей). `toHaveTextContent('Оплачен')` ловит и текст кнопки в той же
+  строке — проверять «A-1030: Оплачен». Текст, разбитый тегами (`<b>`), — через `document.body.textContent`.
+  Теги RTK Query инвалидируются и после ошибки мутации (проверено).
 
 - WebGL (39/13): опыты с библиотекой — `lib.mts` в scratchpad (как `run.mts`, но в коде уже `MINI_THREE_13`; тело опыта из файла, результат `JSON.stringify(OUT)` в тексте падения), мутации — `mut.mts` со списком
   `[задача, метка, что, на что]`. **`String.replace` берёт первое вхождение:** в сборке `MT_BASE_12` (ядро 12 под именем `BaseRenderer`) лежит раньше `MT_RENDERER_13`, и мутация строки, общей для обоих, попадает в

@@ -112,7 +112,7 @@ export const ROADMAP: RoadmapStage[] = [
       {
         title: 'Приложение целиком',
         why: 'Остальное про состояние (где его хранить, Zustand и атомы, автоматы и URL), свои хуки, паттерны, формы, роутинг — из этого состоит любой проект.',
-        lessons: range('10-state', ['01-where-state', '03-zustand-atoms', '05-machines-url']),
+        lessons: range('10-state', ['01-where-state', '03-zustand-atoms', '05-machines-url', '06-redux-toolkit-practice', '07-zustand-practice', '08-tanstack-query-practice', '09-jotai-practice', '10-xstate-practice', '11-context-reducer-practice', '12-mobx-practice', '13-effector-practice', '14-state-architecture']),
         modules: ['08-custom-hooks', '09-patterns', '11-forms', '12-routing'],
       },
       {

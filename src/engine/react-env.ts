@@ -68,6 +68,31 @@ const LAZY_MODULES: Record<string, () => Promise<object>> = {
   '@gsap/react': () => import('@gsap/react'),
   motion: () => import('motion'),
   'motion/react': () => import('motion/react'),
+  // Практикумы модулей 10–12 (LIST.md): настоящие библиотеки состояния, форм и роутинга.
+  '@reduxjs/toolkit': () => import('@reduxjs/toolkit'),
+  '@reduxjs/toolkit/query': () => import('@reduxjs/toolkit/query'),
+  '@reduxjs/toolkit/query/react': () => import('@reduxjs/toolkit/query/react'),
+  redux: () => import('redux'),
+  'react-redux': () => import('react-redux'),
+  '@tanstack/react-query': () => import('@tanstack/react-query'),
+  jotai: () => import('jotai'),
+  'jotai/utils': () => import('jotai/utils'),
+  'jotai/vanilla': () => import('jotai/vanilla'),
+  xstate: () => import('xstate'),
+  '@xstate/react': () => import('@xstate/react'),
+  mobx: () => import('mobx'),
+  'mobx-react-lite': () => import('mobx-react-lite'),
+  effector: () => import('effector'),
+  'effector-react': () => import('effector-react'),
+  'react-hook-form': () => import('react-hook-form'),
+  '@hookform/resolvers/zod': () => import('@hookform/resolvers/zod'),
+  zod: () => import('zod'),
+  'zod/mini': () => import('zod/mini'),
+  'react-router': () => import('react-router'),
+  '@tanstack/react-router': () => import('@tanstack/react-router'),
+  // Свои модули песочницы: фейковый API и адресная строка для превью роутеров.
+  '@academy/api': () => import('./academy-api'),
+  '@academy/address-bar': () => import('./academy-address-bar'),
 };
 
 /**
@@ -158,6 +183,8 @@ export async function runReactTests(code: string, tests: string): Promise<RunRes
     afterEachTest: async () => {
       await cleanupR3F();
       RTL.cleanup();
+      // Общий фейковый API: каждый тест начинает с исходных данных, без хвоста failNext и журнала.
+      (MODULES['@academy/api'] as { api?: { reset(): void } } | undefined)?.api?.reset();
     },
   });
 }

@@ -25,3 +25,16 @@ describe('roadmap', () => {
     expect(lessons.filter((id) => mods.has(id.split('/')[0]))).toEqual([]);
   });
 });
+
+describe('roadmap покрывает курс', () => {
+  it('каждый урок есть в дорожной карте — уроком или модулем целиком', async () => {
+    const { readdirSync } = await import('node:fs');
+    const mods = new Set(modules);
+    const listed = new Set(lessons);
+    const missing = readdirSync(root, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .flatMap((d) => readdirSync(`${root}/${d.name}`).filter((f) => f.endsWith('.mdx')).map((f) => `${d.name}/${f.slice(0, -4)}`))
+      .filter((id) => !mods.has(id.split('/')[0]) && !listed.has(id));
+    expect(missing).toEqual([]);
+  });
+});
