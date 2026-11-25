@@ -1968,3 +1968,75 @@ button {
 .wt-dots span.on {
   background: var(--accent);
 }
+
+/* ================= Backend / Practice ================= */
+.be-base {
+  margin: 8px -8px 0;
+}
+.be-table-wrap {
+  overflow-x: auto;
+  margin: 8px 0 14px;
+}
+.be-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.be-table th,
+.be-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.be-table thead th {
+  color: var(--text-3);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.be-table tbody th {
+  width: 140px;
+  color: var(--text-2);
+  font-weight: 600;
+}
+.be-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 28px 0 8px;
+}
+.be-tab {
+  padding: 8px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  color: var(--text-2);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.be-tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+.be-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.9rem;
+  color: var(--text-2);
+}
+.be-list li + li {
+  margin-top: 4px;
+}
+.be-note {
+  color: var(--text-3);
+}
+.road-step h3.be-sub {
+  margin-top: 12px;
+}
+.be-interview {
+  max-width: 760px;
+  font-size: 0.95rem;
+}

@@ -1,11 +1,15 @@
 // @vitest-environment happy-dom
 // React-задачи и React-песочницы: те же проверки, что в content.test.ts, но в DOM-окружении.
 
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { evaluateModule, runReactTests } from '../src/engine/react-env';
 import type { ContentDef } from '../src/data/types';
 
 const files = import.meta.glob<Record<string, ContentDef>>('./*/*.ex.ts', { eager: true });
+
+// Задачи не должны видеть DOM чужих задач: RTL.cleanup убирает только свои контейнеры, а тесты, которые сами кладут
+// элементы в body (34/14 — строки <li>), иначе попадают в screen.queryAllByRole следующих задач (52/05).
+beforeEach(() => document.body.replaceChildren());
 
 for (const [path, defs] of Object.entries(files)) {
   const reactDefs = Object.entries(defs).filter(

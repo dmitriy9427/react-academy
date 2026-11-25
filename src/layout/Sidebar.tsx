@@ -47,6 +47,14 @@ export function Sidebar({ open }: { open: boolean }) {
         <NavLink to="/map" className="side-map-link">
           Открыть карту курса →
         </NavLink>
+        <br />
+        <NavLink to="/practice" className="side-map-link">
+          Проекты для практики →
+        </NavLink>
+        <br />
+        <NavLink to="/backend" className="side-map-link">
+          Бэкенд: Go и Python →
+        </NavLink>
       </div>
     </aside>
   );

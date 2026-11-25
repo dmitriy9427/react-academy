@@ -41,6 +41,8 @@ export function Layout() {
           <NavLink to="/roadmap">С чего начать</NavLink>
           <NavLink to="/map">Карта курса</NavLink>
           <NavLink to="/trainer">Тренажёр</NavLink>
+          <NavLink to="/practice">Практика</NavLink>
+          <NavLink to="/backend">Бэкенд</NavLink>
         </nav>
         <button className="search-trigger" onClick={() => setSearchOpen(true)}>
           <span>Поиск по урокам…</span>

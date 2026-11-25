@@ -63,7 +63,13 @@ import { StatePlacement } from './viz/app/StatePlacement';
 import { SelectorRerenders } from './viz/app/SelectorRerenders';
 import { TimeTravel } from './viz/app/TimeTravel';
 import { QueryCacheViz } from './viz/app/QueryCacheViz';
+import { AtomGraph } from './viz/app/AtomGraph';
+import { ContextRerenderViz } from './viz/app/ContextRerenderViz';
+import { MobxTrackingViz } from './viz/app/MobxTrackingViz';
+import { EffectorGraphViz } from './viz/app/EffectorGraphViz';
+import { StateMapViz } from './viz/app/StateMapViz';
 import { StateMachineViz } from './viz/app/StateMachineViz';
+import { StateChartViz } from './viz/app/StateChartViz';
 import { FormRenders } from './viz/app/FormRenders';
 import { SchemaPlayground } from './viz/app/SchemaPlayground';
 import { ActionTimeline } from './viz/app/ActionTimeline';
@@ -177,7 +183,13 @@ export const mdxComponents: MDXComponents = {
   SelectorRerenders,
   TimeTravel,
   QueryCacheViz,
+  AtomGraph,
+  ContextRerenderViz,
+  MobxTrackingViz,
+  EffectorGraphViz,
+  StateMapViz,
   StateMachineViz,
+  StateChartViz,
   FormRenders,
   SchemaPlayground,
   ActionTimeline,

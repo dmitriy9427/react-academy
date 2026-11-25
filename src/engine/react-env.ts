@@ -7,6 +7,8 @@ import * as ReactDOMClient from 'react-dom/client';
 import * as jsxRuntime from 'react/jsx-runtime';
 import * as RTL from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+// @ts-expect-error у пакета scheduler нет типов; нужны две функции.
+import * as Scheduler from 'scheduler';
 import { cleanupR3F, renderR3F } from './r3f-test';
 import { runCode, runTests, type LogEntry, type RunResult } from './harness';
 import { formatTranspileError, transpile } from './transpile';
@@ -15,6 +17,44 @@ import { formatTranspileError, transpile } from './transpile';
 const setActEnvironment = (value: boolean) => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = value;
 };
+
+/**
+ * Suspense через `use(promise)` в тестах: синхронный `act` (его вызывает `render` Testing Library) выполняет свою
+ * очередь задач, но останавливается на задаче, где компонент вызвал `use()` с невыполненным промисом, и выбрасывает
+ * остаток (`actQueue = null`). У корня при этом остаётся фальшивый `callbackNode` от act-очереди; когда промис
+ * выполняется, React видит «задача с тем же приоритетом уже запланирована» и больше ничего не планирует — компонент
+ * навсегда остаётся на fallback (React 19.3.1; `throw promise` в эту ветку не попадает). React предлагает
+ * `await act(async () => render(...))`, но задачи уроков пишут обычный `render` + `findBy…`. Поэтому ловим момент,
+ * когда act бросает очередь с остатком, и доигрываем остаток вне act, как это сделал бы планировщик в браузере.
+ * В production-сборке React `actQueue` нет — перехват не ставится.
+ */
+function rescueDroppedActWork() {
+  const internals = (React as unknown as Record<string, Record<string, unknown> | undefined>)
+    .__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+  if (!internals || !('actQueue' in internals) || internals.__academyActRescue) return;
+  type Task = (didTimeout: boolean) => Task | null | undefined;
+  let current = internals.actQueue as Task[] | null;
+  // Через настоящий планировщик (тот же экземпляр, что у react-dom): он даёт задаче квант времени и сам
+  // продолжает её, если она вернула продолжение. Если в этот момент идёт другой act — отдаём задачу ему.
+  const run = (task: Task) =>
+    current ? current.push(task) : Scheduler.unstable_scheduleCallback(Scheduler.unstable_NormalPriority, task);
+  Object.defineProperty(internals, 'actQueue', {
+    configurable: true,
+    get: () => current,
+    set(value: Task[] | null) {
+      const prev = current;
+      current = value;
+      // Асинхронный act сам дочищает очередь после popActScope, а `await` синхронного act возвращает её обратно
+      // в actQueue — поэтому смотрим на остаток не сразу, а в следующей макрозадаче.
+      if (value === null && prev && prev.length)
+        setTimeout(() => {
+          if (current !== prev) prev.splice(0).forEach(run);
+        }, 0);
+    },
+  });
+  internals.__academyActRescue = true;
+}
+rescueDroppedActWork();
 
 const MODULES: Record<string, unknown> = {
   react: React,

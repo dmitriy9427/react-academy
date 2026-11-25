@@ -37,7 +37,7 @@ function LessonChip({ id, p }: { id: string; p: ProgressState }) {
   );
 }
 
-function ModuleChip({ slug, p }: { slug: string; p: ProgressState }) {
+export function ModuleChip({ slug, p }: { slug: string; p: ProgressState }) {
   const mod = moduleBySlug.get(slug);
   const lessons = lessonsOf(slug);
   const label = (

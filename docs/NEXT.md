@@ -1,42 +1,47 @@
 # Следующая сессия — начинать отсюда
 
-**Практикумы LIST.md (модули 10–12) готовы, проверены Opus и закоммичены (2026-11-25).** Очередь Sonnet пуста.
-Следующая задача — **Opus**, неблокирующие «Запросы от Sonnet» в [OPUS-TASKS.md](OPUS-TASKS.md), в таком порядке:
+**Готово (2026-11-25, Opus):** модуль 10 закрыт и закоммичен — последняя визуализация `StateMapViz` (10/14,
+`src/components/viz/app/StateMapViz.tsx`, стили `smap-*`, тест на фейковых таймерах): экран SHOP-900 на настоящих
+TanStack Query + Zustand (`createStore`) + истории в памяти; журнал действия — из событий `queryCache`
+(`added`/`observerAdded`/`invalidate`/`fetch`/`success`), `mutationCache`, `store.subscribe(state, prev)` и истории.
+Вместе с ней в коммите: визуализации 10/09–13, страницы `/practice` и `/backend`, `rescueDroppedActWork` (Suspense в
+среде react), зависимость `scheduler`.
 
-1. Среда тестов `react`: `use(promise)` (и `useAtomValue` на асинхронном атоме Jotai) в happy-dom не возобновляется
-   после выполнения промиса — найти причину, по возможности починить (тогда вернуть асинхронный атом в задачи 10/09).
-2. Визуализации модуля 10 (`src/components/viz/app/`): `AtomGraph` (10/09), `StateChartViz` (10/10),
-   `ContextRerenderViz` (10/11), `MobxTrackingViz` (10/12), `EffectorGraphViz` (10/13), `StateMapViz` (10/14).
-3. Визуализации модуля 39 (`src/components/viz/webgl/`): 39/05, 39/06, 39/08, 39/13, 39/14.
+Очередь Sonnet пуста. Следующая задача — **Opus**, неблокирующие «Запросы от Sonnet» в [OPUS-TASKS.md](OPUS-TASKS.md),
+визуализации модуля 39 (`src/components/viz/webgl/`), по одной на сессию, снизу вверх по дате:
+
+1. 39/05 `UniformStateViz` — OPUS-TASKS, строка 56.
+2. 39/06 `TextureUnitsViz` (строка 54), 39/08 `BlendViz` + `DepthPrecisionViz` (46), 39/13 `BlendOrderViz` +
+   `GpuMemoryViz` (38), 39/14 `UniformLayoutViz` (36).
 
 Начни новую сессию в папке react-academy на модели **Opus** и напиши: `работай по OPUS-TASKS`.
 
 ## Прочитать
 
-- [OPUS-TASKS.md](OPUS-TASKS.md), «Запросы от Sonnet» (строки 6–60) — текст нужного запроса.
-- Для п. 1: статус 10/09 в [modules/10-state.md](modules/10-state.md) (строки 259–298, «Не сверено»),
-  `src/engine/react-env.ts`.
-- Для визуализаций: соответствующий урок (раздел, на который ссылается запрос) и любая готовая визуализация из
-  `src/components/viz/app/` как образец.
+- [OPUS-TASKS.md](OPUS-TASKS.md), строка 56 — запрос `UniformStateViz`.
+- Урок `content/39-webgl/05-uniforms-loop.mdx` (551 строка — только раздел из запроса) и статус 05 в
+  [modules/39-webgl.md](modules/39-webgl.md) (строка 320); правило модуля — строки 8–75 (среда `webgl`).
+- Образец визуализации WebGL: `src/components/viz/webgl/GlStateViz.tsx` + модель `glstate.ts` и тест `glstate.test.ts`
+  (модель на числах отдельно, настоящий WebGL2 рядом); регистрация — `src/components/mdx-components.tsx`.
+- Память: визуализации проверять настоящей мышью и глазами один раз (браузер — только для новых визуализаций).
 
 ## Состояние рабочего дерева
 
-Закоммичено: практикумы (песочница, уроки 10/06–14, 11/04–08, 12/03–05, docs).
 **Не закоммичено и не трогать без задачи:** правки модуля 43 (`content/43-gamedev/02, 05`, `src/engine/game*`,
 `GameCanvas.tsx`, `viz-game.css`) и `content/39-webgl/*.ex.ts`, `content/webgl.test.ts` — незаконченная задача
-автопилота из «Находок». Файл `content/zz-exp.test.ts` (чужой) не трогать.
+автопилота из «Находок» (39/*.ex.ts могут пересечься с задачей 39 — сначала `git diff content/39-webgl`). Файл
+`content/zz-exp.test.ts` (чужой) не трогать. Остальное закоммичено (коммит «Модуль 10: визуализации практикумов…»).
 
 ## Проверка
 
 ```bash
-NO_COLOR=1 npx vitest run content/react.test.ts -t "<NN-slug>" 2>&1 | grep -E "Tests |×"
+NO_COLOR=1 npx vitest run src/components/viz/webgl --no-file-parallelism 2>&1 | grep -E "Tests |×"
 npm run typecheck 2>&1 | tail -5
 npx vite build 2>&1 | grep -E "built in|error during"
 ```
 
-`npm test` целиком под нагрузкой иногда роняет таймерные тесты 52/05 и GPU-тесты в Chrome — перепроверять их
-отдельно (`-t "05-live-coding-react"`, `src/components/viz/webgl --no-file-parallelism`). В тестах с `findBy` и
-запросом к `api` ставить `timeout` ≥ 1500 мс (задержка внутри `findBy` — 300 мс).
+`npm test` целиком (2026-11-25): 77 файлов, 9924 теста. GPU-тесты в Chrome под нагрузкой перепроверять отдельно
+(`--no-file-parallelism`).
 
 ## Находки
 

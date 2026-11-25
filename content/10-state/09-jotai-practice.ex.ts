@@ -836,6 +836,7 @@ export const asyncCategories = exercise({
   level: 'S',
   env: 'react',
   starter: `
+import { Suspense } from 'react';
 import { atom, useAtomValue, useSetAtom, useAtom, Provider } from 'jotai';
 import { unwrap, atomWithRefresh } from 'jotai/utils';
 import { api } from '@academy/api';
@@ -867,6 +868,13 @@ export function CategoryFilter() {
   return <p>…</p>;
 }
 
+// 4. CategoryCount — второй способ читать тот же атом: через Suspense. useAtomValue(categoriesAtom) приостанавливает
+//    компонент, пока промис не готов (React показывает fallback ближайшего <Suspense>). Показать «Категорий: N».
+//    Обёртка <Suspense> уже есть в CountApp. Оба компонента читают один атом — запрос должен уйти один.
+export function CategoryCount() {
+  return <p>…</p>;
+}
+
 export default function App({ store }) {
   return (
     <Provider store={store}>
@@ -874,8 +882,20 @@ export default function App({ store }) {
     </Provider>
   );
 }
+
+export function CountApp({ store }) {
+  return (
+    <Provider store={store}>
+      <Suspense fallback={<p>Считаем…</p>}>
+        <CategoryCount />
+      </Suspense>
+      <CategoryFilter />
+    </Provider>
+  );
+}
 `,
   solution: `
+import { Suspense } from 'react';
 import { atom, useAtomValue, useSetAtom, useAtom, Provider } from 'jotai';
 import { unwrap, atomWithRefresh } from 'jotai/utils';
 import { api } from '@academy/api';
@@ -934,9 +954,25 @@ export function CategoryFilter() {
   );
 }
 
+export function CategoryCount() {
+  const list = useAtomValue(categoriesAtom); // промис ещё не готов → компонент приостановлен, виден fallback
+  return <p>Категорий: {list.length}</p>;
+}
+
 export default function App({ store }) {
   return (
     <Provider store={store}>
+      <CategoryFilter />
+    </Provider>
+  );
+}
+
+export function CountApp({ store }) {
+  return (
+    <Provider store={store}>
+      <Suspense fallback={<p>Считаем…</p>}>
+        <CategoryCount />
+      </Suspense>
       <CategoryFilter />
     </Provider>
   );
@@ -1015,6 +1051,15 @@ it('перезагрузка после ошибки показывает про
   expect(screen.getByText('Обновляем…')).toBeTruthy();
   await screen.findByText('Обновить');
 });
+it('Suspense: CategoryCount ждёт промис, а с CategoryFilter у него один запрос', async () => {
+  render(<CountApp store={createStore()} />);
+  expect(screen.getByText('Считаем…')).toBeTruthy();
+  expect(screen.getByText('Загружаем категории…')).toBeTruthy();
+  expect(await screen.findByText('Категорий: 6')).toBeTruthy();
+  expect((await screen.findAllByRole('checkbox')).length).toBe(6);
+  expect(screen.queryByText('Считаем…')).toBeNull();
+  expect(api.log.length).toBe(1); // одно значение атома — один промис на оба компонента
+});
 `,
   walkthrough: {
     steps: [
@@ -1037,6 +1082,14 @@ it('перезагрузка после ошибки показывает про
         text: 'Сначала проверяем ошибку, потом «данных ещё нет», остальное — список. Когда `state === "loading"`, а `data` уже есть, список остаётся на экране с подписью «Обновляем…»: так интерфейс не мигает.',
       },
       {
+        title: 'Второй путь: Suspense',
+        text: '`useAtomValue(categoriesAtom)` без `unwrap` получает промис и приостанавливает компонент: React показывает fallback ближайшего `<Suspense>`, а когда промис выполнится — рендерит компонент заново, уже со списком. Значение атома одно на стор, поэтому `CategoryFilter` (через `unwrap`) и `CategoryCount` (через Suspense) ждут один и тот же промис — запрос уходит один. Ошибку при этом ловит граница ошибок, а не `try/catch`.',
+        code: `function CategoryCount() {
+  const list = useAtomValue(categoriesAtom);
+  return <p>Категорий: {list.length}</p>;
+}`,
+      },
+      {
         title: 'Повторить — это запись в тот же атом',
         text: '`useSetAtom(categoriesAtom)()` вызывает запись без аргументов, а `atomWithRefresh` в ответ создаёт новый промис. `unwrap` помнит последнее успешное значение, поэтому после ошибки и повтора `prev` — прежний список.',
       },
@@ -1052,6 +1105,7 @@ it('перезагрузка после ошибки показывает про
     '`atomWithRefresh((get, { signal }) => api.categories({ signal }))` — и перезагрузка `useSetAtom(categoriesAtom)()`.',
     '`unwrap(anAtom, (prev) => …)`: `prev` — последнее успешное значение или `undefined`.',
     'Внутри атома-обёртки: `try { const v = get(unwrapped); … } catch (error) { return { state: \'hasError\', error }; }`.',
+    '`CategoryCount` — одна строка: `useAtomValue(categoriesAtom)` уже возвращает массив, ожидание берёт на себя `<Suspense>`.',
   ],
 });
 

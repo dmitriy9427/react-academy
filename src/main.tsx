@@ -9,6 +9,8 @@ import { ModulePage } from './pages/ModulePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RoadmapPage } from './pages/RoadmapPage';
 import { TrainerPage } from './pages/TrainerPage';
+import { BackendPage } from './pages/BackendPage';
+import { PracticePage } from './pages/PracticePage';
 import './styles/global.css';
 import './styles/viz.css';
 import './styles/viz-testing.css';
@@ -39,6 +41,8 @@ const router = createBrowserRouter([
       { path: 'map', element: <MapPage /> },
       { path: 'roadmap', element: <RoadmapPage /> },
       { path: 'trainer', element: <TrainerPage /> },
+      { path: 'practice', element: <PracticePage /> },
+      { path: 'backend', element: <BackendPage /> },
       { path: 'learn/:module', element: <ModulePage /> },
       { path: 'learn/:module/:lesson', element: <LessonPage /> },
       { path: '*', element: <NotFoundPage /> },
