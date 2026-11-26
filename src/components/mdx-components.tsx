@@ -143,6 +143,14 @@ import { PrimitiveAssemblyViz } from './viz/webgl/PrimitiveAssemblyViz';
 import { MvpViz } from './viz/webgl/MvpViz';
 import { FramebufferViz } from './viz/webgl/FramebufferViz';
 import { MiniThreeViz } from './viz/webgl/MiniThreeViz';
+import { UniformStateViz } from './viz/webgl/UniformStateViz';
+import { TextureUnitsViz } from './viz/webgl/TextureUnitsViz';
+import { TexelSamplingViz } from './viz/webgl/TexelSamplingViz';
+import { BlendViz } from './viz/webgl/BlendViz';
+import { DepthPrecisionViz } from './viz/webgl/DepthPrecisionViz';
+import { BlendOrderViz } from './viz/webgl/BlendOrderViz';
+import { GpuMemoryViz } from './viz/webgl/GpuMemoryViz';
+import { UniformLayoutViz } from './viz/webgl/UniformLayoutViz';
 
 export const mdxComponents: MDXComponents = {
   Callout,
@@ -273,6 +281,14 @@ export const mdxComponents: MDXComponents = {
   MvpViz,
   FramebufferViz,
   MiniThreeViz,
+  UniformStateViz,
+  TextureUnitsViz,
+  TexelSamplingViz,
+  BlendViz,
+  DepthPrecisionViz,
+  BlendOrderViz,
+  GpuMemoryViz,
+  UniformLayoutViz,
   Exercise,
   Lab,
   Playground,

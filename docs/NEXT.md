@@ -1,36 +1,30 @@
 # Следующая сессия — начинать отсюда
 
-**Готово (2026-11-25, Opus):** модуль 10 закрыт и закоммичен — последняя визуализация `StateMapViz` (10/14,
-`src/components/viz/app/StateMapViz.tsx`, стили `smap-*`, тест на фейковых таймерах): экран SHOP-900 на настоящих
-TanStack Query + Zustand (`createStore`) + истории в памяти; журнал действия — из событий `queryCache`
-(`added`/`observerAdded`/`invalidate`/`fetch`/`success`), `mutationCache`, `store.subscribe(state, prev)` и истории.
-Вместе с ней в коммите: визуализации 10/09–13, страницы `/practice` и `/backend`, `rescueDroppedActWork` (Suspense в
-среде react), зависимость `scheduler`.
+**Готово (2026-11-26, Opus):** визуализации модуля 39 по запросам Sonnet закончены и закоммичены: 39/05 `UniformStateViz`,
+39/06 `TextureUnitsViz` + `TexelSamplingViz`, 39/08 `BlendViz` + `DepthPrecisionViz`, 39/13 `BlendOrderViz` + `GpuMemoryViz`,
+39/14 `UniformLayoutViz` (`src/components/viz/webgl/`). Модуль 39 закрыт: все 14 уроков ✅.
 
-Очередь Sonnet пуста. Следующая задача — **Opus**, неблокирующие «Запросы от Sonnet» в [OPUS-TASKS.md](OPUS-TASKS.md),
-визуализации модуля 39 (`src/components/viz/webgl/`), по одной на сессию, снизу вверх по дате:
+**Решение пользователя (2026-11-26):** модули 26 (лабы Docker) и 27 (лабы CI/CD с репозиториями на GitHub) —
+**оставить как есть**, не предлагать.
 
-1. 39/05 `UniformStateViz` — OPUS-TASKS, строка 56.
-2. 39/06 `TextureUnitsViz` (строка 54), 39/08 `BlendViz` + `DepthPrecisionViz` (46), 39/13 `BlendOrderViz` +
-   `GpuMemoryViz` (38), 39/14 `UniformLayoutViz` (36).
+## Что дальше
 
-Начни новую сессию в папке react-academy на модели **Opus** и напиши: `работай по OPUS-TASKS`.
+Очередь Sonnet пуста, в «Запросах от Sonnet» открытых задач нет. Следующую задачу выбирает пользователь:
 
-## Прочитать
-
-- [OPUS-TASKS.md](OPUS-TASKS.md), строка 56 — запрос `UniformStateViz`.
-- Урок `content/39-webgl/05-uniforms-loop.mdx` (551 строка — только раздел из запроса) и статус 05 в
-  [modules/39-webgl.md](modules/39-webgl.md) (строка 320); правило модуля — строки 8–75 (среда `webgl`).
-- Образец визуализации WebGL: `src/components/viz/webgl/GlStateViz.tsx` + модель `glstate.ts` и тест `glstate.test.ts`
-  (модель на числах отдельно, настоящий WebGL2 рядом); регистрация — `src/components/mdx-components.tsx`.
-- Память: визуализации проверять настоящей мышью и глазами один раз (браузер — только для новых визуализаций).
+1. **3D-трек** — давно не было сессии (правило «каждая пятая сессия»): фраза `3D-трек: …`, работа по
+   [3D-TRACK.md](3D-TRACK.md).
+2. **Opus, большие треки** ([OPUS-TASKS.md](OPUS-TASKS.md), «Очередь»): план модуля 35 Motion или 36 Canvas/SVG
+   (модуль 34 GSAP — уроки 04, 06, 07, 09–14 числятся за Sonnet, сверить с SONNET-TASKS); план модуля 38
+   (растеризатор на пиксельном буфере).
+3. Отложенное до конца этапа 5 — иллюстрации во всех разделах и проверка модулей Sonnet — не начинать без решения
+   пользователя.
 
 ## Состояние рабочего дерева
 
 **Не закоммичено и не трогать без задачи:** правки модуля 43 (`content/43-gamedev/02, 05`, `src/engine/game*`,
 `GameCanvas.tsx`, `viz-game.css`) и `content/39-webgl/*.ex.ts`, `content/webgl.test.ts` — незаконченная задача
-автопилота из «Находок» (39/*.ex.ts могут пересечься с задачей 39 — сначала `git diff content/39-webgl`). Файл
-`content/zz-exp.test.ts` (чужой) не трогать. Остальное закоммичено (коммит «Модуль 10: визуализации практикумов…»).
+автопилота (рамка «✓/✗» в демо превью; посмотреть `git diff content/39-webgl` перед работой с 39). Файл
+`content/zz-exp.test.ts` (чужой) не трогать.
 
 ## Проверка
 
@@ -40,8 +34,8 @@ npm run typecheck 2>&1 | tail -5
 npx vite build 2>&1 | grep -E "built in|error during"
 ```
 
-`npm test` целиком (2026-11-25): 77 файлов, 9924 теста. GPU-тесты в Chrome под нагрузкой перепроверять отдельно
-(`--no-file-parallelism`).
+2026-11-26: `src/components/viz/webgl` — 186 тестов, typecheck и build чистые. В полном `npm test` GPU-тест
+`mvp.test.ts` под параллельной нагрузкой однажды упал и прошёл отдельно — такие перепроверять `--no-file-parallelism`.
 
 ## Находки
 
