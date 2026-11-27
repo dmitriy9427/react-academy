@@ -975,6 +975,8 @@ button {
   background: var(--bg-sunken);
   border: 1px solid var(--border);
 }
+/* блоки без языка (ASCII-схемы) shiki не трогает: без этого длинные строки распирают страницу на телефоне */
+.prose > pre:not(.shiki),
 .prose pre.shiki {
   margin: 1.2em 0;
   padding: 16px 18px;

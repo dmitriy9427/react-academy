@@ -116,8 +116,12 @@ import { MotionSpringViz } from './viz/anim/MotionSpringViz';
 import { PresenceViz } from './viz/anim/PresenceViz';
 import { LayoutViz } from './viz/anim/LayoutViz';
 import { ThrowViz } from './viz/anim/ThrowViz';
+import { DragViz } from './viz/anim/DragViz';
+import { VariantsViz } from './viz/anim/VariantsViz';
 import { TimelineViz } from './viz/anim/TimelineViz';
+import { AtViz } from './viz/anim/AtViz';
 import { ScrollTriggerViz } from './viz/anim/ScrollTriggerViz';
+import { OffsetViz } from './viz/anim/OffsetViz';
 import { SvgPathViz } from './viz/anim/SvgPathViz';
 import { PathEditor } from './viz/anim/PathEditor';
 import { CiCanary, CiGraph, CiPrPreview, CiRuns } from './viz/ci/CiViews';
@@ -254,8 +258,12 @@ export const mdxComponents: MDXComponents = {
   PresenceViz,
   LayoutViz,
   ThrowViz,
+  DragViz,
+  VariantsViz,
   TimelineViz,
+  AtViz,
   ScrollTriggerViz,
+  OffsetViz,
   SvgPathViz,
   PathEditor,
   CiRuns,

@@ -256,8 +256,12 @@ const make = () => {
   document.body.append(box);
   return { box, img };
 };
-// сколько процентов закрыто справа: из строки «inset(0% 25% 0% 0%)» достаём второе число
-const rightInset = (box) => Number(/inset\\(\\s*[\\d.]+%\\s+([\\d.]+)%/.exec(box.style.clipPath)[1]);
+// сколько процентов закрыто справа: из «inset(0% 25% 0% 0%)» — второе число. Браузер сокращает запись, как
+// margin: «inset(0% 25% 0%)», «inset(0% 25%)», «inset(0%)» — недостающая правая сторона равна верхней.
+const rightInset = (box) => {
+  const n = /inset\\(([^)]*)\\)/.exec(box.style.clipPath)[1].trim().split(/\\s+/).map(parseFloat);
+  return n.length > 1 ? n[1] : n[0];
+};
 
 it('один таймлайн на паузе длиной 1.2 с', () => {
   const { box, img } = make();

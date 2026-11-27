@@ -6,31 +6,48 @@
 ## Запросы от Sonnet
 
 - [x] (2026-11-27, Opus; проверено — «Проверка модуля Opus» в [35-motion.md](modules/35-motion.md), 35 в `WALKTHROUGH_REQUIRED`) (2026-11-27, Sonnet) модуль 35 готов: проверить и добавить в WALKTHROUGH_REQUIRED.
-- [ ] (2026-11-27, Sonnet, не блокирует) 35/09 recipes: в браузере проверить настоящей мышью пять песочниц (`tabsDemo`,
+- [x] (2026-11-27, Opus; готово — 5/5 задач и 37 проверок песочниц в Chrome, `scripts/playgrounds-35-09-in-chrome.mts`, статус в 35-motion.md) (2026-11-27, Sonnet, не блокирует) 35/09 recipes: в браузере проверить настоящей мышью пять песочниц (`tabsDemo`,
       `modalDemo` — в том числе «без AnimatePresence» и повторное открытие посреди выхода, `toastDemo`, `sheetDemo` — тяга
       за ручку и прокрутка списка, 375 px, `pagesDemo`) и прогнать задачи на `/preview.html`.
-- [ ] (2026-11-26, Sonnet, не блокирует) 35/05 gestures: (1) настоящим пальцем / эмуляцией 375 px проверить `dragDemo` и
+- [x] (2026-11-27, Opus; готово — `DragViz` в уроке, касания 375 px: `scripts/playgrounds-35-05-in-chrome.mts` 12/12, статус в 35-motion.md) (2026-11-26, Sonnet, не блокирует) 35/05 gestures: (1) настоящим пальцем / эмуляцией 375 px проверить `dragDemo` и
       `handleDemo` (мышью в headless Chrome проверены): прокрутка против `touch-action`; (2) визуализация `DragViz`: дорожка
       с границами, палец и элемент (резинка), после отпускания — окно скорости 100 мс и кривая до цели `x + 0.8·v`,
       переключатели `dragElastic` / `dragMomentum` / привязка; числа — по статусу 05 в 35-motion.md.
-- [ ] (2026-11-26, Sonnet, не блокирует) Песочница задач `react` в **production-сборке** (`vite build` + `preview`) не
+- [x] (2026-11-27, Opus; готово — все 7 зелёные в Chrome и happy-dom, запись в DONE.md) (2026-11-27, Opus, не блокирует) **7 React-задач падают в настоящем Chrome** (в happy-dom зелёные; и в `npm run
+      dev`, и в сборке). Найдено прогоном `scripts/react-tasks-in-chrome.mts` по всем 383 задачам; перепроверено
+      отдельным запуском. Чинить тесты/решения так, чтобы проходили в обеих средах, логику задач не менять:
+      10/06 `optimisticStatus` (`api.log.at(-1).end` уже 313, а ждали -1 — ответ пришёл раньше проверки);
+      11/01 `nativeForm` (в Chrome `validity.tooShort` ставится только при правке пользователем, `userEvent.type` его
+      не включает — нужна проверка длины и Callout в уроке); 34/06 `observerModelEx` (сверка с Observer расходится),
+      `pagerBug` (свайп пальцем не листает); 34/12 `maskReveal` (`null[1]` — разбор `clip-path`/`transform` из
+      настоящего CSS); 35/04 `tabsUnderline` (первый рендер уже с `translate3d(…)` — настоящая раскладка);
+      35/09 `cardModal` (окно не из карточки: 363 вместо ≈ −175).
+- [x] (2026-11-27, Opus; готово — `previewDevBuild` в `vite.config.ts`, `src/preview/process-shim.ts`) (2026-11-26,
+      Sonnet, не блокирует) Песочница задач `react` в **production-сборке** (`vite build` + `preview`) не
       работает: тесты падают с `t.act is not a function` (в production у React нет `act`). В `npm run dev` всё в
       порядке. Решить, нужна ли поддержка сборки (движок — только Opus).
-- [ ] (2026-11-26, Sonnet, не блокирует) 35/08 production: в браузере (1) прогнать решения пяти задач через `runReactTests`
+- [x] (2026-11-27, Opus; готово — 22/22 в Chrome, `scripts/playgrounds-35-08-in-chrome.mts`, статус в 35-motion.md) (2026-11-26, Sonnet, не блокирует) 35/08 production: в браузере (1) прогнать решения пяти задач через `runReactTests`
       на `/preview.html` (подменяют `window.matchMedia`, `strict` ждёт dev-режим Motion); (2) песочницы `reducedDemo` и
       `lazyDemo` настоящей мышью; (3) при желании — подтвердить, что с `domAnimation` не работают `drag` и `layout`.
-- [ ] (2026-11-26, Sonnet, не блокирует) 35/07 scroll: (1) проверить настоящей мышью и пальцем (375 px) песочницы
+- [x] (2026-11-27, Opus; (1) готово — 49/49 в Chrome, `scripts/playgrounds-35-07-in-chrome.mts`; (2) вынесено отдельным пунктом ниже) (2026-11-26, Sonnet, не блокирует) 35/07 scroll: (1) проверить настоящей мышью и пальцем (375 px) песочницы
   `progressDemo`, `targetDemo`, `revealDemo`, `horizontalDemo` (программной прокруткой в Chrome проверены); (2) по
   желанию визуализация `OffsetViz`: окно 400, цель 200 на 1000, выбор двух-трёх записей Motion (`start end`, `end start`,
   `center center`…), шкала прогресса, обратный ход для записи по умолчанию (800 → 1000: от 1 к 0) — сейчас в уроке стоит
   `ScrollTriggerViz` со словами GSAP.
-- [ ] (2026-11-26, Sonnet, не блокирует) 35/06 motion-values: (1) проверить в браузере настоящей мышью три песочницы —
+- [x] (2026-11-27, Opus; готово — `OffsetViz` в уроке, модель `offset.ts` сверена с `scroll()`, статус 07 в 35-motion.md) (2026-11-27, из 35/07, не блокирует, по желанию) 35/07 визуализация `OffsetViz`: окно 400, цель 200 на 1000, выбор
+  записей Motion (`start end`, `end start`, `center center`…), шкала прогресса, обратный ход для записи по умолчанию
+  (800 → 1000: от 1 к 0); заменить в уроке `ScrollTriggerViz` (слова GSAP).
+- [x] (2026-11-27, Opus; (1) готово — 35/35 в Chrome, `scripts/playgrounds-35-06-in-chrome.mts`, статус в 35-motion.md; (2) вынесено отдельным пунктом ниже) (2026-11-26, Sonnet, не блокирует) 35/06 motion-values: (1) проверить в браузере настоящей мышью три песочницы —
   `followDemo` (счётчик рендеров слева растёт, справа стоит на 1, точки под курсором), `springDemo` (карточка догоняет,
   наклон и тень по скорости, ползунки `stiffness`/`damping` действуют сразу), `sequenceDemo` («Запустить» 2–3 раза
   подряд, «Пауза»/«Дальше», счётчик бонусов), CodeSteps и `Sequence` «Три события мыши»; (2) по желанию визуализация
   позиций `at` Motion против GSAP: `a` 0–3 с, `b` `at: 1` (1 с), третий отрезок 2 с — переключатель записи, две шкалы
   (`'-0.5'` → 1.5 в Motion, `'-=0.5'` → 2.5 в GSAP; `'<'` → 1; `'+0.5'` → 2.5); вставить вместо ASCII-схемы.
-- [ ] (2026-11-26, Sonnet, не блокирует) 35/02 variants: (1) проверить в браузере песочницу `variantsDemo` — наведение на
+- [x] (2026-11-27, Opus; готово — `AtViz` в уроке, модель `at.ts` сверена с Motion и GSAP, статус 06 в 35-motion.md) (2026-11-27, из 35/06, не блокирует, по желанию) 35/06 визуализация позиций `at` Motion против GSAP: `a` 0–3 с,
+  `b` `at: 1` (1 с), третий отрезок 2 с — переключатель записи, две шкалы (`'-0.5'` → 1.5 в Motion, `'-=0.5'` → 2.5 в
+  GSAP; `'<'` → 1; `'+0.5'` → 2.5); вставить вместо ASCII-схемы. Правило Motion — `calcNextTime` в
+  `framer-motion/dist/es/animation/sequence/utils/calc-time.mjs` (`'<0.3'` = начало предыдущего + 0.3).
+- [x] (2026-11-27, Opus; готово — 26/26 в Chrome, `scripts/playgrounds-35-02-in-chrome.mts`, `VariantsViz` в уроке, статус в 35-motion.md) (2026-11-26, Sonnet, не блокирует) 35/02 variants: (1) проверить в браузере песочницу `variantsDemo` — наведение на
   карточку сдвигает стрелку (`whileHover` распространяется на детей; в happy-dom не проверено), галочка «свой animate»,
   `from` = center; (2) визуализация `VariantsViz` (`src/components/viz/anim/`), вставить после таблицы «Где распространение
   обрывается»: дерево «меню → 3 пункта», у второго переключатель «только variants / animate="open" / initial="closed" /

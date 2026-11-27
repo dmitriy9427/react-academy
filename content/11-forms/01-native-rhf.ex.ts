@@ -14,7 +14,8 @@ import { useState } from 'react';
 // - ошибка под полем в <p id="…-error">, у поля aria-invalid="true" и aria-describedby на этот id
 // - при ошибках фокус на первое неверное поле, onSubmit не вызывается
 // - без ошибок onSubmit({ email, password }) — данные из FormData
-// Подсказка: input.validity, form.checkValidity(), form.elements
+// Подсказка: input.validity, form.elements. Осторожно: validity.tooShort браузер включает только после
+// правки пользователем, а не для значения из кода (и не в тестах) — длину сравни с input.minLength сам.
 function SignupForm({ onSubmit }) {
   return (
     <form
@@ -38,12 +39,20 @@ function SignupForm({ onSubmit }) {
   solution: `
 import { useState } from 'react';
 
+// tooShort браузер ставит только после правки пользователем: значение из кода
+// (автозаполнение, value из state, тесты) его не включает — длину проверяем сами.
+function isTooShort(input) {
+  return input.validity.tooShort || (input.minLength > 0 && input.value !== '' && input.value.length < input.minLength);
+}
+
+// Текст ошибки или null, если поле в порядке.
 function messageFor(input) {
   const v = input.validity;
   if (v.valueMissing) return 'Обязательное поле';
   if (v.typeMismatch) return 'Неверный email';
-  if (v.tooShort) return \`Минимум \${input.minLength} символов\`;
-  return input.validationMessage || 'Неверное значение';
+  if (isTooShort(input)) return \`Минимум \${input.minLength} символов\`;
+  if (!v.valid) return input.validationMessage || 'Неверное значение';
+  return null;
 }
 
 function Field({ label, name, error, ...props }) {
@@ -66,11 +75,14 @@ function SignupForm({ onSubmit }) {
     e.preventDefault();
     const form = e.currentTarget;
     const next = {};
+    let firstInvalid = null;
     for (const el of form.elements) {
-      if (el.name && !el.validity.valid) next[el.name] = messageFor(el);
+      const message = el.name ? messageFor(el) : null;
+      if (!message) continue;
+      next[el.name] = message;
+      firstInvalid ??= el;
     }
     setErrors(next);
-    const firstInvalid = [...form.elements].find((el) => el.name && !el.validity.valid);
     if (firstInvalid) {
       firstInvalid.focus();
       return;

@@ -5,6 +5,52 @@
 
 ## Opus — сделано
 
+- 2026-11-27 · 35/06 `AtViz` · позиции `at` Motion против GSAP вместо ASCII-схемы: две шкалы, три режима («Привычная
+  запись», «Одна мысль — одно место», «Одна строка»), NaN и 51 с за краем шкалы; модель `at.ts` сверена с настоящими
+  `createAnimationsFromSequence` и `gsap.timeline` (`at.test.ts`, 16 вариантов); мышью в браузере, 375 px. Модуль 35
+  закоммичен.
+- 2026-11-27 · 35/07 `OffsetViz` · визуализация `offset` у `useScroll` вместо `ScrollTriggerViz`: пары записей и
+  выбор точек, карта страницы, встречи точки цели и окна, ломаная прогресса, обратный ход по умолчанию (800 → 1000);
+  модель `offset.ts` сверена с настоящим `scroll()` (`offset.test.ts`, 69 записей × 16 прокруток); мышью в браузере,
+  375 px; typecheck и build чистые.
+- 2026-11-27 · 35/02 variants в браузере и `VariantsViz` · `scripts/playgrounds-35-02-in-chrome.mts` — 26 проверок
+  (мышь 1280 px и касание 375 px): очередь `variantsDemo` для `first`/`last`/`center`, галочка «свой animate»,
+  `whileHover` карточки доходит до стрелки; `VariantsViz` — дерево «меню → A, B, C» с пятью вариантами пропа у B, путь
+  метки, шкала задержек 0.2/0.3/0.4 (B выпал — C на 0.3), модель `variants.ts` сверена с настоящим Motion
+  (`variants.test.ts`, 13 тестов).
+- 2026-11-27 · 35/06 motion-values в браузере · `scripts/playgrounds-35-06-in-chrome.mts` — 35 проверок мышью (1280 px):
+  `followDemo` (рендеры 32 против 1, точки под курсором), `springDemo` (наклон ±25° и тень по скорости, ползунки
+  кликами по дорожке действуют без перемонтирования: 800/2 проскакивает на 261px, 20/80 ползёт), `sequenceDemo` (старты
+  0.3/0.45/0.6/1.4 с, повторный запуск, пауза); CodeSteps «после x.set» и Sequence «Три события мыши» сверены с Motion.
+  В урок — абзац: «Пауза» не трогает отдельный `animate(count)`, motion value можно положить в сцену. Позиции `at` — в очереди.
+- 2026-11-27 · 35/07 scroll в браузере · сценарий `scripts/playgrounds-35-07-in-chrome.mts` — 49 проверок колесом
+  (1280 px) и пальцем (375 px) по формулам прогресса для `progressDemo`, `targetDemo`, `revealDemo`, `horizontalDemo`;
+  в урок добавлен абзац «Прыжок проскакивает карточки» (`whileInView` при `scrollTop` на 2000px за кадр). `OffsetViz` — в очереди.
+- 2026-11-27 · 35/08 production в браузере · задачи 5/5 в Chrome; сценарий `scripts/playgrounds-35-08-in-chrome.mts` —
+  22 проверки мышью: `reducedDemo` (never / always / без `key` / `user` + эмуляция системной настройки), `lazyDemo`
+  (задержки 0 / 1,5 / 3 с и «не загрузится»), `domAnimation` без `drag`/`layout` против `domMax`; правок урока нет.
+- 2026-11-27 · 35/05 gestures: `DragViz` и касания · визуализация (дорожка с резинкой, окно скорости 100 мс по кадрам,
+  бросок настоящим `inertia`, переключатели), модель `drag.ts` + 9 тестов; сценарий `scripts/playgrounds-35-05-in-chrome.mts`
+  — 12 проверок касаниями 375 px. Попутно: голые `<pre>` (схемы без языка) распирали страницу на телефоне — `global.css`.
+- 2026-11-27 · 35/09 recipes в браузере · задачи 5/5 в Chrome; песочницы — сценарий `scripts/playgrounds-35-09-in-chrome.mts`
+  (Playwright, мышь + касания CDP 375 px, замеры по кадрам), 37 проверок зелёные, правок урока нет.
+- 2026-11-27 · 7 React-задач, падавших в Chrome · только тесты/решения, логика задач та же. 10/06 `optimisticStatus`:
+  PATCH в браузере уходит после перерисовки — тест ищет запись PATCH в `api.log`, а не последнюю. 11/01 `nativeForm`:
+  `tooShort` только после правки пользователем — своя проверка длины в решении, подсказка в заготовке, Callout
+  `mistake` в уроке. 34/06 `pagerBug`, `observerModelEx`: в настольном Chrome Observer слушает pointer-события —
+  помощник `touchEv` шлёт то же, что слушает Observer (`'ontouchstart' in documentElement`). 34/12 `maskReveal`:
+  Chrome сокращает `inset(0% 0% 0% 0%)` до `inset(0%)` — разбор как у margin. 35/04 `tabsUnderline`: полоска
+  прилетала с места полоски прошлого теста (Motion помнит удалённый `layoutId`) — тест первого рендера в своём
+  `LayoutGroup id`. 35/09 `cardModal` не воспроизвёлся (весь модуль 35 подряд — зелёный). В скрипт Chrome добавлен
+  фильтр `ONLY=имя,имя`. Проверки: 7/7 и 47/47 (35 + 34/06, 34/12) в Chrome, vitest модулей 10/11/34/35 — 1249,
+  typecheck, build.
+- 2026-11-27 · песочница `react` в production-сборке · в production React 19 нет `act` → тесты задач с `render`
+  падали (`t.act is not a function`). `npx vite build` теперь собирает `preview.html` вторым проходом в dev-режиме
+  React (плагин `previewDevBuild` в `vite.config.ts`, тот же `dist`). Заглушка `process` в рантайме песочницы
+  (`src/preview/process-shim.ts`): Motion и RTK включают dev-проверки по `typeof process` — в браузере `LazyMotion
+  strict` не бросал ни в dev, ни в сборке (35/08 `appMotion`). Скрипт `scripts/react-tasks-in-chrome.mts` — решения
+  всех 383 React-задач в Chrome на сборке: 376 зелёных, 7 падений — расхождения happy-dom/Chrome в тестах, записаны
+  в OPUS-TASKS.
 - 2026-11-27 · проверка модуля 35 · урок 09 recipes (текст, таблица скоростей шторки пересчитана, задачи и разборы) — ошибок нет; 35 добавлен в `WALKTHROUGH_REQUIRED` (`content/content.test.ts`), уроки Sonnet 02, 05–09 → ✅. Проверки: content/react 35 — 305 тестов, typecheck. Браузерные проверки песочниц — в очереди.
 - 2026-11-26 · 35/04 layout · урок, задачи `layoutDelta`, `correctRadius`, `tabsUnderline`, 🐞 `layoutIdBug`, 3 квиза, песочница `layoutDemo`; визуализация `LayoutViz` + модель `layout.ts` со сверкой. Раскладка в тестах — подмена `getBoundingClientRect` (`LAYOUT`). Проверка модуля 35 (уроки Sonnet 02, 05–08): ошибок не найдено.
 - 2026-11-26 · 35/03 animate-presence · урок (почему React не анимирует удаление, устройство `AnimatePresence`, удаление уходящих разом, `key`, условие внутри, `mode` sync/wait/popLayout, `custom` для уходящих, `initial={false}`, `onExitComplete`, ⚒ `usePresence`/`useIsPresent`, ⚒ вложенность и `propagate`), задачи `toastList`, 🐞 `keyBug`, 🐞 `conditionInside`, `slideshow`, 🔧 `createPresence`, 2 квиза, песочница; визуализация `PresenceViz` + модель `presence.ts`, сверка с настоящим Motion (15 сценариев); мутации 9/9; находка — `await act(async …)` для удаления в тестах. Проверки: content 35, viz/anim, typecheck, build, мышью в браузере.

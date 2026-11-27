@@ -660,6 +660,127 @@
   }
 }
 
+/* ================= Анимации: AtViz ================= */
+.at-modes,
+.at-cases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.at-viz .btn.active {
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.at-libs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+  margin-bottom: 10px;
+}
+.at-lib {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.at-lib-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 14px;
+}
+.at-result {
+  font: 12px var(--font-mono);
+  color: var(--text-2);
+}
+.at-result b {
+  color: var(--violet);
+}
+.at-ruler {
+  position: relative;
+  height: 28px;
+  margin-left: 26px;
+  font: 11px var(--font-mono);
+  color: var(--text-3);
+}
+.at-ruler span,
+.at-ruler b {
+  position: absolute;
+  transform: translateX(-50%);
+  font-weight: 400;
+}
+.at-ruler span {
+  bottom: 0;
+}
+.at-ruler b {
+  top: 0;
+  color: var(--text-2);
+}
+.at-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+.at-name {
+  font: 12px var(--font-mono);
+  color: var(--text-2);
+}
+.at-track {
+  position: relative;
+  height: 30px;
+  overflow: hidden;
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  border-radius: 6px;
+}
+.at-bar {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding-left: 5px;
+  background: var(--bg-elev);
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  font: 11px var(--font-mono);
+  color: var(--text);
+  transition: left 0.35s ease-out;
+}
+.at-bar-c {
+  border-color: var(--violet);
+  border-width: 3px;
+}
+.at-off {
+  position: absolute;
+  inset: 0 8px 0 auto;
+  display: flex;
+  align-items: center;
+  font: 11px var(--font-mono);
+  color: var(--violet);
+}
+.at-off-nan {
+  inset: 0 8px;
+  color: var(--fail);
+}
+.at-code {
+  overflow-x: auto;
+  margin: 4px 0 0;
+  padding: 8px;
+  background: var(--bg-sunken);
+  border-radius: 6px;
+  font: 11px var(--font-mono);
+}
+@media (prefers-reduced-motion: reduce) {
+  .at-bar {
+    transition: none;
+  }
+}
+
 /* ================= Анимации: ScrollTriggerViz ================= */
 .st-controls {
   display: flex;
@@ -1402,4 +1523,492 @@
 }
 .lv-svg {
   user-select: none;
+}
+
+/* ================= Анимации: DragViz (35/05) ================= */
+.dv-track {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  touch-action: pan-y; /* как drag="x" у Motion */
+  user-select: none;
+}
+.dv-area {
+  fill: var(--accent-soft);
+  stroke: var(--border-strong);
+  stroke-dasharray: 4 3;
+}
+.dv-lane {
+  stroke: var(--border-strong);
+}
+.dv-snap {
+  stroke: var(--ok);
+  stroke-width: 2;
+}
+.dv-handle {
+  cursor: grab;
+}
+.dv-handle.dv-dragging {
+  cursor: grabbing;
+}
+.dv-box {
+  fill: var(--violet);
+}
+.dv-dragging .dv-box {
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.3));
+}
+.dv-finger {
+  fill: none;
+  stroke: var(--accent-2);
+  stroke-width: 2;
+  pointer-events: none;
+}
+.dv-pull {
+  stroke: var(--accent-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+  pointer-events: none;
+}
+.dv-controls {
+  align-items: center;
+  margin-top: 8px;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.dv-controls label input {
+  margin: 0 4px 0 6px;
+  vertical-align: -2px;
+}
+.dv-label {
+  font-family: var(--font-mono);
+}
+.drag-viz .sv-actions {
+  gap: 6px;
+  margin-top: 8px;
+}
+.dv-status {
+  min-height: 1.4em;
+  margin: 6px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+.dv-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 10px;
+}
+.dv-sub {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-2);
+  margin-bottom: 4px;
+}
+.dv-window {
+  fill: var(--accent-soft);
+}
+.dv-path {
+  fill: none;
+  stroke: var(--text-3);
+}
+.dv-pt {
+  fill: var(--text-3);
+}
+.dv-slope {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.dv-sample {
+  fill: var(--accent-2);
+}
+.dv-last {
+  fill: var(--accent);
+}
+.dv-target {
+  stroke: var(--ok);
+  stroke-dasharray: 5 3;
+}
+.dv-target-t {
+  fill: var(--ok);
+}
+.drag-viz .sv-stats b,
+.drag-viz .viz-note code {
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+.dv-track .sv-tick {
+  font-size: 7px;
+}
+
+/* ---------- VariantsViz (35/02) ---------- */
+.vv .fv-tabs {
+  flex-wrap: wrap;
+}
+.vv .fv-tabs .btn {
+  padding: 4px 8px;
+}
+.vv-code {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-code);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  line-height: 1.55;
+  color: var(--text-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.vv-code .vv-hot {
+  color: var(--accent);
+  font-weight: 700;
+}
+.vv-prop {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-radius: 3px;
+}
+.vv-com {
+  color: var(--text-3);
+}
+.vv-tree {
+  margin-bottom: 12px;
+}
+.vv-parent {
+  display: inline-block;
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  font-size: 0.85rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.vv-parent.vv-hot {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.vv-kids {
+  list-style: none;
+  margin: 0 0 0 18px;
+  padding: 0;
+}
+.vv-row {
+  display: grid;
+  grid-template-columns: 28px minmax(150px, 220px) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  margin: 0;
+}
+.vv-edge {
+  position: relative;
+  align-self: stretch;
+  border-left: 2px solid var(--accent);
+}
+.vv-edge::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 26px;
+  border-top: 2px solid var(--accent);
+}
+.vv-row:last-child .vv-edge {
+  align-self: start;
+  height: 22px;
+}
+.vv-off .vv-edge::after {
+  top: calc(50% - 1px);
+  border-top: 2px dashed var(--fail);
+}
+.vv-row:last-child.vv-off .vv-edge::after {
+  top: 21px;
+}
+.vv-cut {
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  transform: translateY(-55%);
+  padding: 0 2px;
+  background: var(--bg-elev);
+  color: var(--fail);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  z-index: 1;
+}
+.vv-hot .vv-edge::after {
+  border-top-color: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+}
+.vv-slot {
+  position: relative;
+  height: 34px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.vv-item {
+  position: absolute;
+  inset: 2px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+.vv-off .vv-item {
+  background: var(--warn-soft);
+}
+.vv-status {
+  font-size: 0.78rem;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.vv-status small {
+  color: var(--text-3);
+  margin-right: 4px;
+}
+.vv-off .vv-status {
+  color: var(--fail);
+}
+.vv-timeline {
+  margin-bottom: 6px;
+}
+.vv-thead {
+  margin-bottom: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-3);
+}
+.vv-lane {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  height: 22px;
+}
+.vv-lk {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.vv-track {
+  position: relative;
+  height: 14px;
+  margin-right: 34px;
+  border-radius: 3px;
+  background: var(--bg-sunken);
+}
+.vv-wait,
+.vv-run {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+}
+.vv-wait,
+.vv-sw-wait {
+  background: repeating-linear-gradient(135deg, var(--border-strong) 0 3px, transparent 3px 6px);
+}
+.vv-run,
+.vv-sw-run {
+  background: var(--accent);
+}
+.vv-d {
+  position: absolute;
+  top: -1px;
+  padding-left: 4px;
+  font-size: 0.7rem;
+  color: var(--text-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.vv-none {
+  position: absolute;
+  left: 6px;
+  top: -1px;
+  font-size: 0.7rem;
+  color: var(--fail);
+}
+.vv-now {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--fail);
+}
+.vv-axis .vv-track {
+  background: none;
+}
+.vv-tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: 0.66rem;
+  color: var(--text-3);
+}
+@media (max-width: 520px) {
+  .vv-row {
+    grid-template-columns: 22px minmax(120px, 1fr);
+    height: auto;
+    row-gap: 2px;
+    padding: 4px 0;
+  }
+  .vv-status {
+    grid-column: 2;
+  }
+  .vv-edge::after {
+    width: 20px;
+  }
+}
+
+/* ---------- OffsetViz (35/07) ---------- */
+.ov-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.ov-presets .btn {
+  padding: 4px 8px;
+}
+.ov-body {
+  display: grid;
+  grid-template-columns: 80px 200px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin-bottom: 12px;
+}
+.ov-screen .st-box {
+  left: 56px;
+  right: 46px;
+}
+.ov-label {
+  white-space: nowrap;
+}
+.ov-below b {
+  top: 2px;
+}
+.ov-win,
+.ov-tgt {
+  position: absolute;
+  height: 0;
+  z-index: 1;
+}
+.ov-win {
+  left: 0;
+  right: 0;
+  border-top: 2px dashed;
+}
+.ov-win b,
+.ov-tgt b {
+  position: absolute;
+  top: -14px;
+  font: 10px var(--font-mono);
+  white-space: nowrap;
+}
+.ov-win b {
+  left: 3px;
+}
+.ov-tgt {
+  right: 34px;
+  width: 30px;
+  height: 3px;
+  margin-top: -1px;
+  border-radius: 2px;
+}
+.ov-tgt b {
+  left: 33px;
+  top: -6px;
+}
+.ov-met.ov-win {
+  border-top-style: solid;
+  border-top-width: 3px;
+}
+.ov-met.ov-tgt {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.ov-points {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font: 12px var(--font-mono);
+}
+.ov-points li {
+  margin: 0 0 4px;
+  padding: 2px 0 2px 8px;
+  border-left: 3px solid;
+}
+.ov-points li.ov-met {
+  background: var(--accent-soft);
+}
+.ov-graph {
+  position: relative;
+  height: 90px;
+  margin: 4px 0 6px 14px;
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  border-radius: 4px;
+}
+.ov-graph svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ov-graph polyline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.ov-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1.5px dashed;
+}
+.ov-mark b {
+  position: absolute;
+  bottom: -15px;
+  left: -12px;
+  font: 10px var(--font-mono);
+  font-weight: 400;
+}
+.ov-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--accent-2);
+}
+.ov-y {
+  position: absolute;
+  left: -14px;
+  font: 10px var(--font-mono);
+  color: var(--text-3);
+}
+.ov-y1 {
+  top: -6px;
+}
+.ov-y0 {
+  bottom: -6px;
+}
+.ov-track {
+  margin: 18px 0 0 14px;
+}
+@media (max-width: 640px) {
+  .ov-body {
+    grid-template-columns: 80px minmax(0, 1fr);
+  }
+  .ov-info {
+    grid-column: 1 / -1;
+  }
 }

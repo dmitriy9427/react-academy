@@ -1,37 +1,52 @@
 # Следующая сессия — начинать отсюда
 
-**Готово (2026-11-27, Opus):** проверка модуля 35 — урок 09 без ошибок, модуль 35 добавлен в `WALKTHROUGH_REQUIRED`
-(`content/content.test.ts`), уроки 02, 05–09 → ✅. (До этого, 2026-11-27, Sonnet: 35/09 recipes, модуль 35 закоммичен.)
+**Готово (2026-11-27, Opus):** 35/06 — визуализация `AtViz` вместо ASCII-схемы позиций `at`: две шкалы (Motion и GSAP),
+режимы «Привычная запись», «Одна мысль — одно место», «Одна строка». Модель `src/components/viz/anim/at.ts` сверена с
+настоящими `createAnimationsFromSequence` (не экспортируется — импорт по пути в `node_modules`) и `gsap.timeline`
+(`at.test.ts`). Все «Запросы от Sonnet» закрыты, **модуль 35 закоммичен**.
 
 ## Что дальше
 
-**Очередь Sonnet пуста** (в SONNET-TASKS.md нет невыполненных уроков). Новые задачи Sonnet появятся по команде
-пользователя (хвост этапа 5, отложенное — разделы в конце SONNET-TASKS.md). **Opus** — [OPUS-TASKS.md](OPUS-TASKS.md),
-«Запросы от Sonnet»: остались только неблокирующие — браузерные проверки песочниц 35/02, 05–09, визуализации
-`DragViz`, `OffsetViz`, `VariantsViz`, позиции `at`, и вопрос про песочницу `react` в production-сборке (`t.act`).
+**Очередь Sonnet пуста** (в SONNET-TASKS.md нет невыполненных уроков), **«Запросы от Sonnet» у Opus пусты.** Остальное в
+OPUS-TASKS.md ждёт команды пользователя: модули 36 (Canvas/SVG) и 38 (растеризатор) — планы готовы, «уроки не начинать,
+пока пользователь не скажет»; иллюстрации и проверка модулей Sonnet — отложены до конца этапа 5; 26/27 — не предлагать.
+Варианты для пользователя: начать модуль 36 или 38 (Opus, первое дело — по строке ~207 OPUS-TASKS.md), пробное
+собеседование («проведи собеседование по волне N»), сессия 3D-трека («3D-трек: …»), полный прогон 383 задач в Chrome
+(`scripts/react-tasks-in-chrome.mts`, ~20 мин; после правок 2026-11-27 не делался).
 
 **Решение пользователя (2026-11-26):** модули 26 (лабы Docker) и 27 (лабы CI/CD) — **оставить как есть**, не предлагать.
 
 ## Состояние рабочего дерева
 
-Модуль 35 и его проверка закоммичены. **Не закоммичено и не трогать без задачи:** правки модуля 43 (`content/43-gamedev/02, 05`,
-`src/engine/game*`, `GameCanvas.tsx`, `viz-game.css`) и `content/39-webgl/*.ex.ts`, `content/webgl.test.ts` —
-незаконченная задача автопилота (рамка «✓/✗» в демо превью; посмотреть `git diff content/39-webgl` перед работой с 39).
-Файл `content/zz-exp.test.ts` (чужой) не трогать.
+Модуль 35 и всё к нему (песочница в сборке, визуализации `DragViz`, `VariantsViz`, `OffsetViz`, `AtViz`, скрипты
+проверки в Chrome, правки задач 10/06, 11/01, 34/06, 34/12, 35/04) — закоммичено 2026-11-27.
+**Не закоммичено и не трогать без задачи:** правки модуля 43 (`content/43-gamedev/02, 05`, `src/engine/game*`,
+`GameCanvas.tsx`, `viz-game.css`) и `content/39-webgl/*.ex.ts`, `content/webgl.test.ts` — незаконченная задача
+автопилота (рамка «✓/✗» в демо превью; посмотреть `git diff content/39-webgl` перед работой с 39). Файл
+`content/zz-exp.test.ts` (чужой черновик от 2026-11-24) не трогать — он **всегда падает** в `npm test` (пишет в
+несуществующую папку), поэтому полный прогон запускать с `--exclude content/zz-exp.test.ts`.
 
 ## Проверка
 
 ```bash
-NO_COLOR=1 npx vitest run content/content.test.ts content/react.test.ts -t "35-motion" --reporter=dot 2>&1 | grep -E "Tests |×"
-NO_COLOR=1 npx vitest run src/data src/components/viz/anim --reporter=dot 2>&1 | grep -E "Tests |×"
+npm test -- --reporter=dot --exclude content/zz-exp.test.ts 2>&1 | tail -4   # 2026-11-27: 10405/10405, ~3 мин
 npm run typecheck 2>&1 | tail -5
-npx vite build 2>&1 | grep -E "built in|error during"
+npx vite build 2>&1 | grep -E "built in|error during"   # две строки «built in»: приложение и песочница
+NO_COLOR=1 npx vitest run src/components/viz/anim --reporter=dot 2>&1 | grep -E "Tests |×"
 ```
 
-2026-11-27 (после 35/09): полный `npm test` без чужого `zz-exp` — 10 371 из 10 372 (упал `viz/webgl/mvp.test.ts` под
-нагрузкой, отдельно 13/13 — нестабильный), typecheck и build чистые. Прогон включал незакоммиченные правки 39/43.
-
 ## Находки
+
+- Motion drag (35/05, исходник + Chrome): точка пальца пишется **каждый кадр**, пока жест идёт (`frame.update(updatePoint,
+  true)` в `PanSession`), а не на каждое `pointermove`; на `pointerup` новой точки нет. Поэтому пауза перед отпусканием
+  гасит скорость и мышью, и пальцем. При `dragElastic` 0 пружина у границы 1e6/1e7 — встаёт в следующем кадре. Мобильная
+  проверка страниц: в контексте `isMobile` широкий контент растягивает `innerWidth` (794 вместо 375) — сравнивать с 375,
+  а не `scrollWidth` с `innerWidth`.
+
+- Песочница в браузере (2026-11-27): `typeof process` в браузере `undefined`, и библиотеки, проверяющие его (Motion
+  `invariant`, RTK), молчат даже в dev — заглушка в `src/preview/process-shim.ts`. В Chrome `validity.tooShort`
+  включается только правкой пользователя, программный `value` (и `userEvent.type`) его не ставит. Прогон задач в
+  Chrome не на `localhost` ломает `crypto.randomUUID` (нужен безопасный контекст).
 
 - Motion + React Router (35/09): уходящая страница с `<Outlet />` показывает новую; `useOutlet()` замораживает элемент,
   но не `useLocation` и не `useLoaderData`. В тестах `exit` по прозрачности без `initial`/`animate` проходит мгновенно

@@ -1,5 +1,6 @@
 // Рантайм iframe-песочницы React: живое превью компонента и запуск тестов с Testing Library.
 
+import './process-shim';
 import { Component, type ComponentType, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { LogEntry, RunResult } from '../engine/harness';

@@ -16,6 +16,10 @@
 `useFieldArray` с ключами), `watchRerenderBug` (react, M, 🐞 — `watch()` на всю форму).
 Собеседование: «почему RHF быстрее контролируемых форм», «как валидировать формы», «`Controller` — зачем».
 
+**Правка (Opus, 2026-11-27):** `nativeForm` падал в Chrome — `validity.tooShort` браузер ставит только после правки
+пользователем, не для значения из кода и не для `userEvent.type`. В решении — своя проверка длины (`isTooShort`), в
+заготовке — предупреждение, в уроке после задачи — Callout `mistake` про `tooShort`/`tooLong` и `checkValidity()`.
+
 ## 02-schemas — схемы и zod изнутри (S) ⬜
 
 Добавить: «parse, don't validate»; zod изнутри (схема как объект с `_parse`, композиция, `refine`, `transform`);

@@ -750,8 +750,10 @@ it('статус меняется сразу, до ответа сервера',
   api.delay = 200;
   fireEvent.click(within(row).getByText('Оплачен'));
   await waitFor(() => expect(screen.getByTestId('order-30')).toHaveTextContent('A-1030: Оплачен'), { timeout: 100 });
-  expect(api.log.at(-1).end).toBe(-1); // ответа ещё нет
-  await waitFor(() => expect(api.log.at(-1).end).not.toBe(-1), { timeout: 500 });
+  // В браузере PATCH может уйти чуть позже перерисовки — ищем его, а не последнюю запись журнала.
+  const patch = () => api.log.findLast((r) => r.method === 'PATCH');
+  expect(patch()?.end ?? -1).toBe(-1); // ответа ещё нет
+  await waitFor(() => expect(patch()?.end ?? -1).not.toBe(-1), { timeout: 500 });
 });
 
 it('ошибка сервера: статус откатился, показано сообщение', async () => {

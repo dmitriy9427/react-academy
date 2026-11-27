@@ -12,10 +12,18 @@ const withFrames = (fn) => {
 };
 const makeEl = () => { const el = document.createElement('div'); document.body.append(el); return el; };
 const wheelEv = (el, deltaY, deltaMode = 0) => el.dispatchEvent(new WheelEvent('wheel', { deltaY, deltaMode, bubbles: true }));
+// Палец. Observer слушает touch-события, только если браузер их знает ('ontouchstart' в documentElement —
+// телефон, happy-dom); в настольном Chrome — pointer-события. Шлём то, что он слушает.
+const HAS_TOUCH = 'ontouchstart' in document.documentElement;
+const POINTER = { touchstart: 'pointerdown', touchmove: 'pointermove', touchend: 'pointerup' };
 const touchEv = (el, type, y) => {
-  const e = new Event(type, { bubbles: true });
-  e.changedTouches = [{ clientX: 0, clientY: y }];
-  e.touches = type === 'touchend' ? [] : [{ clientX: 0, clientY: y }];
+  const e = new Event(HAS_TOUCH ? type : POINTER[type], { bubbles: true });
+  if (HAS_TOUCH) {
+    e.changedTouches = [{ clientX: 0, clientY: y }];
+    e.touches = type === 'touchend' ? [] : [{ clientX: 0, clientY: y }];
+  } else {
+    Object.assign(e, { clientX: 0, clientY: y, pointerType: 'touch', button: 0 });
+  }
   el.dispatchEvent(e);
 };
 `;

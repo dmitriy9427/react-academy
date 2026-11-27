@@ -420,6 +420,7 @@ export default function Tabs({ tabs }) {
     LAYOUT +
     TABS_RECT +
     `
+import { LayoutGroup as FreshLayoutGroup } from 'motion/react';
 const TABS = ['Все', 'Входящие', 'Отправленные'];
 // Вкладка 0: x 0, ширина 80 (центр 40); вкладка 2: x 240, ширина 120 (центр 300).
 
@@ -469,8 +470,10 @@ it('через секунду полоска на месте: transform none', a
 });
 
 it('первый рендер — без анимации', async () => {
+  // Своё пространство имён: иначе полоска прилетит с места полоски из прошлого теста (Motion помнит, где был
+  // удалённый layoutId, — раздел «LayoutGroup» урока). В happy-dom это не видно: там у старых полосок размер 0.
   await withLayout(tabsRect, async (frame) => {
-    render(<Tabs tabs={TABS} />);
+    render(<FreshLayoutGroup id="first-render"><Tabs tabs={TABS} /></FreshLayoutGroup>);
     await frame();
     await frame();
     expect(screen.getByTestId('underline').style.transform || 'none').toBe('none');

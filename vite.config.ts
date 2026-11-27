@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { globSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -118,8 +119,36 @@ function interviewQuestions(): Plugin {
   };
 }
 
+/**
+ * Песочница (preview.html) собирается отдельно, с development-сборкой React. В production-сборке React 19 нет
+ * `act` — Testing Library падает с «act is not a function», все тесты React-задач красные; заодно ученик теряет
+ * предупреждения React (ключи, хуки) и dev-проверки библиотек (Motion `strict`). Приложение и песочница общаются
+ * только через postMessage, общих чанков им не нужно. Основная сборка — как обычно, без preview.html; после неё
+ * этот плагин запускает вторую: `NODE_ENV=development vite build --mode development` в тот же outDir.
+ */
+const PREVIEW_ONLY = process.env.ACADEMY_PREVIEW_BUILD === '1';
+
+function previewDevBuild(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'preview-dev-build',
+    apply: 'build',
+    configResolved: (config) => void (outDir = config.build.outDir),
+    closeBundle() {
+      if (PREVIEW_ONLY || process.env.VITEST) return;
+      const vite = resolve(ROOT, 'node_modules/vite/bin/vite.js');
+      execFileSync(process.execPath, [vite, 'build', '--mode', 'development', '--outDir', outDir], {
+        cwd: ROOT,
+        stdio: 'inherit',
+        env: { ...process.env, NODE_ENV: 'development', ACADEMY_PREVIEW_BUILD: '1' },
+      });
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
+    previewDevBuild(),
     lessonMeta(),
     interviewQuestions(),
     <Plugin>{
@@ -165,9 +194,10 @@ export default defineConfig({
     ],
   },
   build: {
+    ...(PREVIEW_ONLY ? { emptyOutDir: false, copyPublicDir: false } : {}),
     rollupOptions: {
-      // preview.html — iframe-рантайм для React-задач
-      input: { main: resolve(ROOT, 'index.html'), preview: resolve(ROOT, 'preview.html') },
+      // preview.html — iframe-рантайм для React-задач, собирается отдельно (previewDevBuild)
+      input: PREVIEW_ONLY ? { preview: resolve(ROOT, 'preview.html') } : { main: resolve(ROOT, 'index.html') },
     },
   },
   test: {
