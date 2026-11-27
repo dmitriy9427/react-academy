@@ -112,6 +112,9 @@ import { TestShapes } from './viz/testing/TestShapes';
 import { EasingCurve } from './viz/anim/EasingCurve';
 import { FlipViz } from './viz/anim/FlipViz';
 import { SpringViz } from './viz/anim/SpringViz';
+import { MotionSpringViz } from './viz/anim/MotionSpringViz';
+import { PresenceViz } from './viz/anim/PresenceViz';
+import { LayoutViz } from './viz/anim/LayoutViz';
 import { ThrowViz } from './viz/anim/ThrowViz';
 import { TimelineViz } from './viz/anim/TimelineViz';
 import { ScrollTriggerViz } from './viz/anim/ScrollTriggerViz';
@@ -247,6 +250,9 @@ export const mdxComponents: MDXComponents = {
   EasingCurve,
   FlipViz,
   SpringViz,
+  MotionSpringViz,
+  PresenceViz,
+  LayoutViz,
   ThrowViz,
   TimelineViz,
   ScrollTriggerViz,

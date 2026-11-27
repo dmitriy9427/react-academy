@@ -1,43 +1,65 @@
 # Следующая сессия — начинать отсюда
 
-**Готово (2026-11-26, Opus):** визуализации модуля 39 по запросам Sonnet закончены и закоммичены: 39/05 `UniformStateViz`,
-39/06 `TextureUnitsViz` + `TexelSamplingViz`, 39/08 `BlendViz` + `DepthPrecisionViz`, 39/13 `BlendOrderViz` + `GpuMemoryViz`,
-39/14 `UniformLayoutViz` (`src/components/viz/webgl/`). Модуль 39 закрыт: все 14 уроков ✅.
-
-**Решение пользователя (2026-11-26):** модули 26 (лабы Docker) и 27 (лабы CI/CD с репозиториями на GitHub) —
-**оставить как есть**, не предлагать.
+**Готово (2026-11-27, Sonnet):** 35/09 recipes — пять разборов, 6 задач, 3 квиза, 5 песочниц. **Модуль 35 написан
+целиком и закоммичен.**
 
 ## Что дальше
 
-Очередь Sonnet пуста, в «Запросах от Sonnet» открытых задач нет. Следующую задачу выбирает пользователь:
+**Очередь Sonnet пуста** (в SONNET-TASKS.md нет невыполненных уроков). **Opus** — [OPUS-TASKS.md](OPUS-TASKS.md),
+«Запросы от Sonnet»: проверка модуля 35 (`WALKTHROUGH_REQUIRED`, браузерные проверки песочниц 02, 05–09). Новые задачи
+Sonnet появятся по команде пользователя (хвост этапа 5, отложенное — разделы в конце SONNET-TASKS.md).
 
-1. **3D-трек** — давно не было сессии (правило «каждая пятая сессия»): фраза `3D-трек: …`, работа по
-   [3D-TRACK.md](3D-TRACK.md).
-2. **Opus, большие треки** ([OPUS-TASKS.md](OPUS-TASKS.md), «Очередь»): план модуля 35 Motion или 36 Canvas/SVG
-   (модуль 34 GSAP — уроки 04, 06, 07, 09–14 числятся за Sonnet, сверить с SONNET-TASKS); план модуля 38
-   (растеризатор на пиксельном буфере).
-3. Отложенное до конца этапа 5 — иллюстрации во всех разделах и проверка модулей Sonnet — не начинать без решения
-   пользователя.
+**Решение пользователя (2026-11-26):** модули 26 (лабы Docker) и 27 (лабы CI/CD) — **оставить как есть**, не предлагать.
 
 ## Состояние рабочего дерева
 
-**Не закоммичено и не трогать без задачи:** правки модуля 43 (`content/43-gamedev/02, 05`, `src/engine/game*`,
-`GameCanvas.tsx`, `viz-game.css`) и `content/39-webgl/*.ex.ts`, `content/webgl.test.ts` — незаконченная задача
-автопилота (рамка «✓/✗» в демо превью; посмотреть `git diff content/39-webgl` перед работой с 39). Файл
-`content/zz-exp.test.ts` (чужой) не трогать.
+Модуль 35 закоммичен. **Не закоммичено и не трогать без задачи:** правки модуля 43 (`content/43-gamedev/02, 05`,
+`src/engine/game*`, `GameCanvas.tsx`, `viz-game.css`) и `content/39-webgl/*.ex.ts`, `content/webgl.test.ts` —
+незаконченная задача автопилота (рамка «✓/✗» в демо превью; посмотреть `git diff content/39-webgl` перед работой с 39).
+Файл `content/zz-exp.test.ts` (чужой) не трогать.
 
 ## Проверка
 
 ```bash
-NO_COLOR=1 npx vitest run src/components/viz/webgl --no-file-parallelism 2>&1 | grep -E "Tests |×"
+NO_COLOR=1 npx vitest run content/content.test.ts content/react.test.ts -t "35-motion" --reporter=dot 2>&1 | grep -E "Tests |×"
+NO_COLOR=1 npx vitest run src/data src/components/viz/anim --reporter=dot 2>&1 | grep -E "Tests |×"
 npm run typecheck 2>&1 | tail -5
 npx vite build 2>&1 | grep -E "built in|error during"
 ```
 
-2026-11-26: `src/components/viz/webgl` — 186 тестов, typecheck и build чистые. В полном `npm test` GPU-тест
-`mvp.test.ts` под параллельной нагрузкой однажды упал и прошёл отдельно — такие перепроверять `--no-file-parallelism`.
+2026-11-27 (после 35/09): полный `npm test` без чужого `zz-exp` — 10 371 из 10 372 (упал `viz/webgl/mvp.test.ts` под
+нагрузкой, отдельно 13/13 — нестабильный), typecheck и build чистые. Прогон включал незакоммиченные правки 39/43.
 
 ## Находки
+
+- Motion + React Router (35/09): уходящая страница с `<Outlet />` показывает новую; `useOutlet()` замораживает элемент,
+  но не `useLocation` и не `useLoaderData`. В тестах `exit` по прозрачности без `initial`/`animate` проходит мгновенно
+  (в happy-dom нет вычисленной `opacity`) — опыт тогда врёт.
+
+- Motion (35/04): `layout` в тестах — подменить `HTMLElement.prototype.getBoundingClientRect` (Motion меряет только им),
+  помощник `LAYOUT` / `withLayout(rectOf, fn)` в `04-layout.ex.ts`; анимация стартует на первом кадре после изменения.
+  happy-dom не принимает `border-radius` угла вида `10% 20%` — коррекцию скругления в DOM не прочитать.
+
+- Motion (35/05): жесты в тестах — помощники `withGestures` / `pointer` / `gesture` из `05-gestures.ex.ts` (подмена
+  `EventTarget` и `pageX`, кадр до и после движения, `pointercancel` в `finally`). Проверка задач и песочниц в настоящем
+  Chrome без панели: `playwright-core`, `page.route` отдаёт dev-сборку (`NODE_ENV=development vite build --mode
+  development --outDir <scratch>`), на `/preview.html` — `postMessage({ type: 'test', code, tests })`; в `tsx` добавить
+  `addInitScript('window.__name = (f) => f')`.
+- Motion (35/08): системную настройку движения Motion запоминает один раз — в тестах помощник `withSystemMotion` (подмена
+  `matchMedia` + сброс `hasReducedMotionListener` / `prefersReducedMotion`). Любой тест с анимацией держать внутри
+  `withClock`, иначе в выводе необработанный `AbortError`. Возможности `LazyMotion` проверять «вечным» загрузчиком: до
+  `release()` ничего не должно двигаться.
+- Motion (35/07): прокрутка в тестах — помощник `SCROLL` из `07-scroll.ex.ts` (подставные размеры + ручные часы);
+  `useInView` в happy-dom не работает, `whileInView` — с подставным `IntersectionObserver`. Проверка задач в настоящем
+  Chrome: в панели открыть `/preview.html` и `await import('/src/engine/react-env.ts')` → `runReactTests`; песочницу —
+  `window.postMessage({ type: 'preview', code }, '*')`. Панель рисует редко: ждать кадры `requestAnimationFrame`, а не
+  миллисекунды.
+- Motion (35/06): производные motion value и `controls.time` применяются только в кадре; `useAnimationFrame` в ручном
+  режиме тестов может вызываться дважды за отметку. Мутации react-задач — временный тест со списком
+  `[задача, метка, from, to]` и `runReactTests(def.solution.replace(from, to), def.tests)`.
+- Motion (35/02): дети вариантов регистрируются **при монтировании**; переход родителя детям не достаётся (только
+  `MotionConfig`); `delay` в переходе ребёнка заменяет очередь. Тесты с очередью — ручные часы, `duration` линейная,
+  `x` из 0 в 100: `x = (время − задержка) / длительность · 100`.
 
 - Практикумы (12/05, TanStack Router 1.170 + Query 5.108): **значения адреса разбираются как JSON** — `?q=123` приходит числом, `z.string().catch('')` молча превращает его в пустой поиск (нужен `z.coerce.string()`); роутер, строя адрес из строки `'123'`, ставит кавычки (`?q=%22123%22`). Схема zod 4 передаётся в `validateSearch` напрямую (Standard Schema). Валидированный `search` — в `router.state.matches.at(-1).search` (`router.state.location.search` — сырой разбор), нормализованный адрес — `location.href` после первого рендера (до `RouterProvider` через `router.load()` адрес не переписан); в тестах параметры адреса — `Object.fromEntries(new URLSearchParams(router.state.location.searchStr))`. `router.history.length` растёт на `push`, не растёт на `replace` — так проверяется «не засорять историю»; `router.history.back()` работает в тестах. `ensureQueryData` + `useSuspenseQuery` в happy-dom **работают** (проблема `use()` из 10/09 их не касается). `mask` в тестах: `router.state.location.pathname` — настоящий адрес, `.maskedLocation?.href` — маска, `AddressBar` показывает маску; `__tempLocation` лежит в `history.state`. Баг `loaderDeps` воспроизводится только при `staleTime` > 0 (при 0 данные просто догружаются). Тесты с `findBy…` на неисполнимое в заготовке — тайм-аут 350–400 мс (заготовки задач 2.5–3 с из лимита 5 с). Мутации: временный `content/zz-mut.test.ts`, список `[задача, метка, from, to]`, `runReactTests(def.solution.replace(from, to), def.tests)`; из 35 выжили 3 эквивалентных (`fetchQuery` при `staleTime` 60 с, приведение id к числу — `api` приводит сам, ключ с `page: 1` — закрыт тестом «страница 2»).
 

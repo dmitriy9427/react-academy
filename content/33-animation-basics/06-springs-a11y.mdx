@@ -96,10 +96,13 @@ m · a = −k · (x − target) − c · v
 и Motion предлагают другую пару — **длительность восприятия** и **упругость** (bounce). Связь точная:
 
 ```js
-// SwiftUI .spring(duration:bounce:), Motion { type: 'spring', visualDuration, bounce }
+// SwiftUI .spring(duration:bounce:)
 const stiffness = (2 * Math.PI / duration) ** 2 * mass; // период колебаний = duration
 const damping = 4 * Math.PI * (1 - bounce) * mass / duration; // отсюда ζ = 1 − bounce
 ```
+
+У Motion (`{ type: 'spring', visualDuration, bounce }`) та же идея, но период взят в 1.2 раза длиннее
+`visualDuration`: `ω₀ = 2π / (1.2 · visualDuration)`. Почему и как это проверить — в [35/01](/learn/35-motion/01-motion-basics).
 
 `bounce: 0` — критическая пружина, `0.3` — заметный, но сдержанный перелёт. Дизайн-система хранит такие пары как
 токены (об этом ниже), а не сырые жёсткости.
@@ -342,7 +345,7 @@ ref (Motion — через `MotionValue`), а React узнаёт только о
 <Cheatsheet>
 - Пружина: `m·a = −k·(x − target) − c·v`; `ω₀ = √(k/m)` — темп, `ζ = c / (2√(km))` — характер
 - ζ < 1 — колебания, ζ = 1 — быстрее всего без перелёта, ζ > 1 — вязко
-- Для людей: `duration` + `bounce`: `k = (2π/d)²·m`, `ζ = 1 − bounce`
+- Для людей: `duration` + `bounce`: `k = (2π/d)²·m` (SwiftUI; у Motion `d · 1.2`), `ζ = 1 − bounce`
 - Интегратор: полунеявный Эйлер (`v += a·dt; x += v·dt`), подшаги ≤ 1/120 с, `dt` ограничен сверху
 - Покой — близко **и** медленно (`restDelta`, `restSpeed` в единицах значения); в покое прибить к цели
 - Смена цели не трогает скорость — нет рывка; скорость пальца передаётся пружине

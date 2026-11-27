@@ -1101,3 +1101,305 @@
 .tw-warn {
   color: var(--fail);
 }
+
+/* ================= Анимации: MotionSpringViz (35/01) ================= */
+.msv-svg {
+  touch-action: none;
+  cursor: ew-resize;
+}
+.msv-handle {
+  stroke: var(--accent-2);
+  stroke-width: 2;
+}
+.msv-grip {
+  fill: transparent;
+}
+.msv-dot {
+  fill: var(--accent-2);
+}
+.msv-peak {
+  fill: var(--violet);
+}
+.msv-swift {
+  stroke-dasharray: 5 4;
+  stroke-width: 1.5;
+}
+.msv-code {
+  display: block;
+  white-space: normal;
+  word-break: break-word;
+}
+.msv-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ================= Анимации: PresenceViz (35/03) ================= */
+.pv-code {
+  display: block;
+  margin-bottom: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-2);
+  word-break: break-word;
+}
+.pv-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 12px;
+}
+.pv-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-3);
+}
+.pv-ghosts {
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: var(--warn);
+  color: var(--bg-elev);
+  font-weight: 700;
+}
+.pv-state {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 30px;
+}
+.pv-skey {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 4px 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  font-size: 0.85rem;
+}
+.pv-skey span {
+  flex: 1;
+}
+.pv-skey small {
+  color: var(--text-3);
+}
+.pv-queued {
+  border-style: dashed;
+}
+.pv-x {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.pv-x:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.pv-empty {
+  color: var(--text-3);
+  font-size: 0.85rem;
+}
+.pv-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.pv-stage {
+  position: relative;
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+}
+.pv-node {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  overflow: hidden;
+}
+.pv-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent-soft);
+  border-left: 4px solid var(--accent);
+}
+.pv-enter .pv-fill {
+  border-left-color: var(--ok);
+}
+.pv-exit .pv-fill,
+.pv-held .pv-fill {
+  border-left-color: var(--warn);
+}
+.pv-exit,
+.pv-held {
+  border-color: var(--warn);
+}
+.pv-held {
+  border-color: var(--fail);
+}
+.pv-popped {
+  left: 14px;
+  right: -8px;
+  z-index: 1;
+  box-shadow: var(--shadow);
+}
+.pv-label,
+.pv-badge {
+  position: relative;
+  white-space: nowrap;
+}
+.pv-badge {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pv-svg {
+  margin-top: 12px;
+}
+.pv-run {
+  stroke: none;
+}
+.pv-r-enter {
+  fill: var(--ok);
+}
+.pv-r-present {
+  fill: var(--accent);
+  opacity: 0.55;
+}
+.pv-r-exit {
+  fill: var(--warn);
+}
+.pv-r-held {
+  fill: var(--fail);
+}
+.pv-r-queued {
+  fill: var(--text-3);
+  opacity: 0.5;
+}
+.pv-event {
+  stroke: var(--text-2);
+  stroke-dasharray: 2 3;
+}
+.pv-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: var(--text-2);
+}
+.pv-sw {
+  display: inline-block;
+  width: 12px;
+  height: 10px;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+.pv-sw-event {
+  width: 0;
+  border-left: 2px dashed var(--text-2);
+  border-radius: 0;
+}
+@media (max-width: 560px) {
+  .pv-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ================= Анимации: LayoutViz (35/04) ================= */
+.lv-svg {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+}
+.lv-ghost {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.2;
+  stroke-dasharray: 5 4;
+}
+.lv-ghost-after {
+  stroke: var(--violet);
+}
+.lv-card {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.lv-label {
+  fill: var(--accent);
+}
+.lv-label-text {
+  fill: var(--bg-elev);
+  font: 700 12px var(--font-sans, sans-serif);
+}
+.lv-target {
+  fill: none;
+  stroke: var(--accent-2);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+.lv-phase {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.lv-note {
+  margin: 0;
+}
+.lv-time {
+  margin-top: 10px;
+}
+.lv-nums {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 12px 0 0;
+  font-size: 0.85rem;
+}
+.lv-nums dt {
+  color: var(--text-3);
+}
+.lv-nums dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.lv-bad {
+  color: var(--fail);
+}
+@media (max-width: 640px) {
+  .lv-nums {
+    grid-template-columns: 1fr;
+  }
+}
+.lv .fv-tabs {
+  flex-wrap: wrap;
+}
+.lv-svg {
+  user-select: none;
+}
