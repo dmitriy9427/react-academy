@@ -218,7 +218,11 @@ export function GameCanvas({ code, runId = 0, size = [480, 270], pixelated, labe
         ) : (
           <span className="shader-probe-hint">{started ? 'Запуск…' : 'Игра запустится, когда холст появится на экране'}</span>
         )}
-        {!focused && !error && <span className="shader-probe-hint"> · щёлкни по холсту, чтобы управлять с клавиатуры</span>}
+        {stats?.autoplay && !error ? (
+          <span className="game-autoplay"> · ▶ автопилот показывает демо — щёлкни по холсту и управляй сам</span>
+        ) : (
+          !focused && !error && <span className="shader-probe-hint"> · щёлкни по холсту, чтобы управлять с клавиатуры</span>
+        )}
       </div>
       {logs.length > 0 && (
         <details className="game-logs">

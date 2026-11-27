@@ -19,7 +19,7 @@ export type GameWorkerIn =
 export type GameWorkerOut =
   | { type: 'log'; level: 'log' | 'warn' | 'error'; text: string }
   | { type: 'error'; text: string }
-  | { type: 'stats'; frame: number; time: number; updates: number; fps: number; lastDt: number; paused: boolean }
+  | { type: 'stats'; frame: number; time: number; updates: number; autoplay?: boolean; fps: number; lastDt: number; paused: boolean }
   | { type: 'beat' };
 
 const scope = self as unknown as {

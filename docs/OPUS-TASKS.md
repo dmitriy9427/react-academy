@@ -5,6 +5,18 @@
 
 ## Запросы от Sonnet
 
+- [x] (2026-11-27, Opus; проверено — «Проверка модуля Opus» в [36-canvas-svg.md](modules/36-canvas-svg.md), 36 в `WALKTHROUGH_REQUIRED`, коммит) (2026-11-27, Sonnet) модуль 36 готов: проверить и добавить в `WALKTHROUGH_REQUIRED`, затем коммит модуля
+      (в `src/engine/game.ts` лежит и незаконченный автопилот демо — см. NEXT.md, решить с пользователем). Уроки 🟢:
+      36/02–06, 08–11; «не сверено» — в статусах [36-canvas-svg.md](modules/36-canvas-svg.md).
+- [x] (2026-11-27, Opus; готово — `canvasGlobals` в `recorder.ts`: градиенты, `createPattern`, `drawImage` с проверками, `OffscreenCanvas`, `ImageBitmap`, `createImageBitmap`; сверка с Chrome 25/25; (а) `demo` у `toLocal` сделан, (б) панель `Path2D` в `pathTimeDemo` не делалась) (2026-11-27, Sonnet, **блокирует 36/03**) Модуль 36, тестовый прогон сцен без браузера: `runGameHeadless`
+      (`src/engine/game.ts`) не даёт `Path2D`, `DOMMatrix`, `ImageData` (в `gameTestGlobals` они есть, в настоящем воркере
+      тоже), а самописец не умеет `createLinearGradient` / `createRadialGradient` / `createConicGradient` (вернёт
+      `undefined` → падение на `addColorStop`) и `createPattern`; нет `OffscreenCanvas` (спрайт-лист для `drawImage` в
+      уроке 03). Любая песочница или `demo` с этим роняет `content.test.ts`. После правки в 36/02 вернуть: (а) `demo` у
+      задачи `toLocal` — три повёрнутые карточки (`boxMatrix` → `ctx.setTransform`), верхняя под мышью подсвечена,
+      одна крутится; (б) в песочнице `pathTimeDemo` панель про один `Path2D` с тремя матрицами (по желанию).
+- [x] (2026-11-27, Opus; готово — `minmax(0, 1fr)` и container query в `viz-math.css`, 375/1024/1400 px) (2026-11-27, Sonnet, не блокирует) `MatrixViz` в режиме «композиция» при ширине окна 1024 px вылезает за страницу
+      на 20 px (кнопки ↑↓ в `.mx-move`) — урок 36/02, вероятно и 37/04. На 375 px прокрутки нет.
 - [x] (2026-11-27, Opus; проверено — «Проверка модуля Opus» в [35-motion.md](modules/35-motion.md), 35 в `WALKTHROUGH_REQUIRED`) (2026-11-27, Sonnet) модуль 35 готов: проверить и добавить в WALKTHROUGH_REQUIRED.
 - [x] (2026-11-27, Opus; готово — 5/5 задач и 37 проверок песочниц в Chrome, `scripts/playgrounds-35-09-in-chrome.mts`, статус в 35-motion.md) (2026-11-27, Sonnet, не блокирует) 35/09 recipes: в браузере проверить настоящей мышью пять песочниц (`tabsDemo`,
       `modalDemo` — в том числе «без AnimatePresence» и повторное открытие посреди выхода, `toastDemo`, `sheetDemo` — тяга
@@ -214,6 +226,9 @@
       [36-canvas-svg.md](modules/36-canvas-svg.md), [38-rasterizer.md](modules/38-rasterizer.md). Уроки не начинать, пока
       пользователь не скажет. **35/01 ✅, 35/03 ✅ (`PresenceViz`), 35/04 ✅ (`LayoutViz`), модуль 35 проверен (статус в 35-motion.md). Opus в 35 закончил; остались запросы Sonnet по браузеру и визуализациям.** Первое дело Opus в каждом: 35 — проверка времени Motion в тестах + 01; 36 — расширение
       самописца `ctx` (матрица, поля состояния, `ImageData`) + 01; 38 — `diffImage` и вывод кадра + 01.
+      **Модуль 36 начат по команде пользователя 2026-11-27: самописец ✅ (`src/engine/recorder.ts`), 36/01 ✅
+      (`PixelLineViz`).** ~~36/07 svg-geometry (`SvgViewBoxViz`)~~ ✅ (2026-11-27). Осталось за Opus: проверка уроков Sonnet и коммит
+      модуля (после 08 Sonnet). Уроки 02–06, 09–11 готовы (Sonnet, 2026-11-27); 08 — в очереди Sonnet после 07 («Часть XIV»).
 - [ ] **37–41 Математика, графика, WebGL, Three.js, R3F:** интерактивные визуализации векторов и матриц, среда с
       canvas/WebGL в iframe, three и @react-three/fiber в превью.
       Сделано: `three`, `@react-three/fiber`, `@react-three/drei` в превью (ленивая загрузка, `src/engine/react-env.ts`);

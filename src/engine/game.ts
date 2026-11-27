@@ -6,6 +6,7 @@
 // сам решает, сколько прошло между кадрами: так песочница умеет паузу, шаг по кадру, замедление, «медленный экран»
 // и рывок, а тесты — точные кадры по 16,67 мс без реального ожидания.
 
+import { canvasGlobals, createRecorder } from './recorder';
 export type GameInputEvent =
   | { type: 'keydown' | 'keyup'; code: string; key: string; repeat?: boolean }
   | { type: 'mousedown' | 'mouseup' | 'mousemove'; x: number; y: number; button?: number }
@@ -31,7 +32,17 @@ export interface GameStats {
   time: number;
   /** Сколько раз runGame вызвал update. */
   updates: number;
+  /** Работает автопилот демо (autoplay): ввод идёт по сценарию, пока человек не возьмёт управление. */
+  autoplay?: boolean;
 }
+
+/**
+ * Шаг сценария автопилота: [секунда, действие, …]. Действия: 'down' / 'up' / 'tap' + code клавиши ('ArrowRight',
+ * 'Space', 'KeyP'); 'move' / 'press' / 'release' / 'click' + x, y (мышь, пиксели холста).
+ */
+export type AutoStep =
+  | [number, 'down' | 'up' | 'tap', string]
+  | [number, 'move' | 'press' | 'release' | 'click', number, number];
 
 export interface GameRuntime {
   /** Имена, которые видит код ученика. */
@@ -106,6 +117,95 @@ export function createGameRuntime({ ctx, width, height }: { ctx: unknown; width:
 
   const canvas = { width, height, addEventListener, removeEventListener, getContext: () => ctx };
 
+  // ── Автопилот демо: превью само показывает, что делает функция, пока человек не нажмёт клавишу или не шевельнёт мышью
+  let auto: { steps: AutoStep[]; period: number; start: number; next: number; held: Set<string>; on: boolean; reset?: () => void } | null = null;
+  const keyOf = (code: string) =>
+    code === 'Space' ? ' ' : /^Key[A-Z]$/.test(code) ? code.slice(3).toLowerCase() : /^Digit\d$/.test(code) ? code.slice(5) : code;
+  const keyEvent = (type: 'keydown' | 'keyup', code: string): GameInputEvent => ({ type, code, key: keyOf(code) });
+  function releaseHeld() {
+    if (!auto) return;
+    for (const code of [...auto.held]) deliver(keyEvent('keyup', code));
+    auto.held.clear();
+    if (mouse.down) deliver({ type: 'mouseup', x: mouse.x, y: mouse.y });
+  }
+  function stopAuto() {
+    releaseHeld();
+    if (auto) auto.on = false;
+  }
+  /** Шаг, добавленный самим автопилотом (отпускание после tap/click): вставить по времени, на новом круге убрать. */
+  function later(step: AutoStep) {
+    const a = auto!;
+    let i = a.next;
+    while (i < a.steps.length && a.steps[i][0] <= step[0]) i++;
+    a.steps.splice(i, 0, Object.assign(step, { added: true }));
+  }
+  function applyStep(step: AutoStep) {
+    const a = auto!;
+    switch (step[1]) {
+      case 'down':
+        if (!a.held.has(step[2])) deliver(keyEvent('keydown', step[2]));
+        a.held.add(step[2]);
+        break;
+      case 'up':
+        if (a.held.delete(step[2])) deliver(keyEvent('keyup', step[2]));
+        break;
+      case 'tap':
+        deliver(keyEvent('keydown', step[2]));
+        a.held.add(step[2]);
+        // отпустить через кадр: иначе «нажал и отпустил» в одном кадре не увидит опрос keys
+        later([step[0] + 0.05, 'up', step[2]]);
+        break;
+      case 'move':
+        deliver({ type: 'mousemove', x: step[2], y: step[3] });
+        break;
+      case 'press':
+        deliver({ type: 'mousedown', x: step[2], y: step[3] });
+        break;
+      case 'release':
+        deliver({ type: 'mouseup', x: step[2], y: step[3] });
+        break;
+      case 'click':
+        deliver({ type: 'mousemove', x: step[2], y: step[3] });
+        deliver({ type: 'mousedown', x: step[2], y: step[3] });
+        later([step[0] + 0.05, 'release', step[2], step[3]]);
+        break;
+    }
+  }
+  function runAuto() {
+    if (!auto?.on) return;
+    for (;;) {
+      const t = (now - auto.start) / 1000;
+      const step = auto.steps[auto.next];
+      if (step && step[0] <= t) {
+        auto.next++;
+        applyStep(step);
+        continue;
+      }
+      if (!step && auto.period > 0 && t >= auto.period) {
+        // круг сценария закончен: отпустить всё и начать сначала (tap/click добавили шаги — убрать их)
+        releaseHeld();
+        auto.steps = auto.steps.filter((s) => !('added' in s));
+        auto.start += auto.period * 1000;
+        auto.next = 0;
+        auto.reset?.();
+        continue;
+      }
+      break;
+    }
+  }
+  /**
+   * autoplay(steps, { loop }) — сценарий ввода для демо: steps — [секунда, действие, …] по возрастанию времени,
+   * loop — длина круга в секундах (по умолчанию последний шаг + 1 с; 0 — не повторять). Первое настоящее нажатие
+   * клавиши или щелчок выключает автопилот. reset() вызывается в начале каждого нового круга — вернуть сцену в
+   * исходное состояние, чтобы сценарий не «уплывал».
+   */
+  function autoplay(steps: AutoStep[], options: { loop?: number; reset?: () => void } = {}) {
+    if (!Array.isArray(steps)) throw new TypeError('autoplay: нужен массив шагов [секунда, действие, …]');
+    const sorted = [...steps].sort((a, b) => a[0] - b[0]);
+    const last = sorted.length ? sorted[sorted.length - 1][0] : 0;
+    auto = { steps: sorted, period: options.loop ?? last + 1, start: now, next: 0, held: new Set(), on: true, reset: options.reset };
+  }
+
   return {
     globals: {
       canvas,
@@ -120,15 +220,28 @@ export function createGameRuntime({ ctx, width, height }: { ctx: unknown; width:
       cancelAnimationFrame,
       performance: { now: () => now },
       runGame,
+      autoplay,
     },
     frame(dtMs) {
       now += dtMs;
       frameIndex++;
+      runAuto();
       const due = callbacks;
       callbacks = new Map();
       for (const cb of due.values()) cb(now);
     },
     dispatch(event) {
+      // Человек взял управление (клавиша или щелчок; простое движение мыши над холстом — нет) — автопилот
+      // отпускает свои клавиши и замолкает навсегда
+      if (auto?.on && (event.type === 'keydown' || event.type === 'mousedown')) stopAuto();
+      deliver(event);
+    },
+    stats: () => ({ frame: frameIndex, time: now, updates, autoplay: auto?.on ?? false }),
+    pending: () => callbacks.size,
+  };
+
+  function deliver(event: GameInputEvent) {
+    {
       const base = { ...event, preventDefault() {} };
       if (event.type === 'keydown' || event.type === 'keyup') {
         if (event.type === 'keydown') keys.add(event.code);
@@ -150,85 +263,14 @@ export function createGameRuntime({ ctx, width, height }: { ctx: unknown; width:
         if (event.type === 'mouseup') mouse.down = false;
         emit(event.type, { button: 0, ...base });
       }
-    },
-    stats: () => ({ frame: frameIndex, time: now, updates }),
-    pending: () => callbacks.size,
-  };
+    }
+  }
 }
 
 // ---------- Холст-самописец для тестов ----------
+// Сам самописец — src/engine/recorder.ts (матрица, поля состояния, путь, пиксели).
 
-export interface RecordedCall {
-  /** Имя метода: fillRect, arc, fillText… */
-  name: string;
-  args: unknown[];
-  /** Состояние кисти в момент вызова. */
-  fillStyle: string;
-  strokeStyle: string;
-  lineWidth: number;
-  globalAlpha: number;
-}
-
-const STATE_DEFAULTS = {
-  fillStyle: '#000000',
-  strokeStyle: '#000000',
-  lineWidth: 1,
-  globalAlpha: 1,
-  font: '10px sans-serif',
-  textAlign: 'start',
-  textBaseline: 'alphabetic',
-  lineCap: 'butt',
-  lineJoin: 'miter',
-  globalCompositeOperation: 'source-over',
-  imageSmoothingEnabled: true,
-};
-
-/**
- * Контекст 2D, который ничего не рисует, а записывает вызовы: `ctx.calls` — массив { name, args, fillStyle, … }.
- * Любой метод, которого нет в настоящем CanvasRenderingContext2D, тоже запишется — тест проверяет нужные имена.
- * `ctx.callsOf('fillRect')` — вызовы одного метода; `ctx.reset()` — очистить запись.
- */
-export function createRecorder(width = 480, height = 270) {
-  const calls: RecordedCall[] = [];
-  let state = { ...STATE_DEFAULTS };
-  const stack: (typeof state)[] = [];
-  const canvas = { width, height };
-
-  const own: Record<string, unknown> = {
-    canvas,
-    calls,
-    callsOf: (name: string) => calls.filter((c) => c.name === name),
-    reset: () => void (calls.length = 0),
-    save: () => {
-      stack.push({ ...state });
-      record('save', []);
-    },
-    restore: () => {
-      state = stack.pop() ?? state;
-      record('restore', []);
-    },
-    measureText: (text: string) => ({ width: String(text).length * 6 }),
-  };
-
-  function record(name: string, args: unknown[]) {
-    calls.push({ name, args, fillStyle: state.fillStyle, strokeStyle: state.strokeStyle, lineWidth: state.lineWidth, globalAlpha: state.globalAlpha });
-  }
-
-  return new Proxy(own, {
-    get(target, prop) {
-      if (typeof prop !== 'string') return undefined;
-      if (prop in target) return target[prop];
-      if (prop in state) return state[prop as keyof typeof state];
-      return (...args: unknown[]) => record(prop, args);
-    },
-    set(target, prop, value) {
-      if (typeof prop !== 'string') return false;
-      if (prop in state) (state as Record<string, unknown>)[prop] = value;
-      else target[prop] = value;
-      return true;
-    },
-  }) as Record<string, unknown> & { calls: RecordedCall[]; callsOf(name: string): RecordedCall[]; reset(): void };
-}
+export { createRecorder, type RecordedCall } from './recorder';
 
 /**
  * Прогнать сцену без браузера (тест контента): 180 кадров по 16,67 мс, в середине — рывок 300 мс,
@@ -240,7 +282,8 @@ export function runGameHeadless(code: string, { size = [480, 270] as [number, nu
   const runtime = createGameRuntime({ ctx, width, height });
   const logs: string[] = [];
   const console = { log: (...a: unknown[]) => logs.push(a.map(String).join(' ')), warn: () => {}, error: () => {}, info: () => {}, debug: () => {} };
-  const globals = { ...runtime.globals, console };
+  // В браузере и воркере у ученика есть Path2D, DOMMatrix, OffscreenCanvas…, в Node — нет: подставить 2D-версии
+  const globals = { ...canvasGlobals(), ...runtime.globals, console };
   const script: Record<number, GameInputEvent[]> = {
     30: [{ type: 'keydown', code: 'ArrowRight', key: 'ArrowRight' }, { type: 'keydown', code: 'Space', key: ' ' }],
     40: [{ type: 'keyup', code: 'Space', key: ' ' }, { type: 'mousemove', x: width / 2, y: height / 2 }, { type: 'mousedown', x: width / 2, y: height / 2 }],
@@ -265,7 +308,9 @@ export function runGameHeadless(code: string, { size = [480, 270] as [number, nu
  *  - `advance(ms, frames = 1)` — прошло `frames` кадров по `ms` миллисекунд (массив — длительности кадров по очереди);
  *  - `press(code)`, `release(code)` — нажать и отпустить клавишу (`'ArrowLeft'`, `'Space'`, `'KeyA'`);
  *  - `pointer(type, x, y)` — событие мыши; `stats()` — { frame, time, updates };
- *  - `createRecorder(w, h)` — отдельный холст-самописец; `createGameRuntime` — отдельная среда.
+ *  - `createRecorder(w, h)` — отдельный холст-самописец; `createGameRuntime` — отдельная среда;
+ *  - `Path2D`, `DOMMatrix`, `ImageData`, `OffscreenCanvas`, `ImageBitmap`, `createImageBitmap` — 2D-версии из
+ *    recorder.ts (`canvasGlobals`; в Node настоящих нет).
  */
 export function gameTestGlobals(width = 480, height = 270): Record<string, unknown> {
   const ctx = createRecorder(width, height);
@@ -283,5 +328,7 @@ export function gameTestGlobals(width = 480, height = 270): Record<string, unkno
     stats: runtime.stats,
     createRecorder,
     createGameRuntime,
+    // В Node этих классов нет; в браузере у ученика настоящие — тестовые повторяют их 2D-часть
+    ...canvasGlobals(),
   };
 }

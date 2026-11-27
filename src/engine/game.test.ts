@@ -76,6 +76,28 @@ describe('игровая среда', () => {
     expect(ctx.calls.map((c) => `${c.name}:${c.fillStyle}`)).toEqual(['save:red', 'fillRect:blue', 'restore:red', 'arc:red']);
   });
 
+  it('runGameHeadless: у сцены есть Path2D, DOMMatrix, градиенты, OffscreenCanvas и drawImage (как в воркере)', () => {
+    const res = runGameHeadless(`
+      const sheet = new OffscreenCanvas(64, 16);
+      const s = sheet.getContext('2d');
+      s.fillStyle = s.createLinearGradient(0, 0, 64, 0);
+      s.fillStyle.addColorStop(0, 'gold');
+      s.fillRect(0, 0, 64, 16);
+      const p = new Path2D();
+      p.rect(0, 0, 10, 10);
+      runGame({ update() {}, draw() {
+        ctx.setTransform(new DOMMatrix().translate(5, 5));
+        ctx.fillStyle = ctx.createRadialGradient(5, 5, 0, 5, 5, 5);
+        ctx.fillStyle.addColorStop(1, 'red');
+        ctx.fill(p);
+        ctx.fillStyle = ctx.createPattern(sheet, 'repeat-x');
+        ctx.drawImage(sheet, 16, 0, 16, 16, 0, 0, 32, 32);
+        new ImageData(1, 1);
+      } });`);
+    expect(res.error).toBeUndefined();
+    expect(res.drawCalls).toBe(180 * 5); // пять вызовов в кадре: setTransform, градиент, fill, узор, drawImage
+  });
+
   it('runGameHeadless ловит ошибку в кадре и считает рисование', () => {
     const ok = runGameHeadless(`runGame({ update() {}, draw() { ctx.fillRect(0, 0, 1, 1); } });`);
     expect(ok.error).toBeUndefined();
@@ -91,5 +113,52 @@ describe('игровая среда', () => {
       { extraGlobals: gameTestGlobals() },
     );
     expect(res.tests?.[0]).toMatchObject({ passed: true });
+  });
+});
+
+describe('autoplay: автопилот демо', () => {
+  const make = () => {
+    const ctx = createRecorder();
+    const rt = createGameRuntime({ ctx, width: 480, height: 270 });
+    const g = rt.globals as { autoplay: (s: unknown[], o?: { loop?: number }) => void; keys: Set<string>; mouse: { x: number; y: number; down: boolean }; addEventListener: (t: string, f: (e: { code?: string }) => void) => void };
+    return { rt, g };
+  };
+  it('нажимает и отпускает клавиши по сценарию, события keydown/keyup доходят до слушателей', () => {
+    const { rt, g } = make();
+    const seen: string[] = [];
+    g.addEventListener('keydown', (e) => seen.push('down ' + e.code));
+    g.addEventListener('keyup', (e) => seen.push('up ' + e.code));
+    g.autoplay([[0, 'down', 'ArrowRight'], [0.5, 'up', 'ArrowRight']], { loop: 0 });
+    rt.frame(16);
+    expect(g.keys.has('ArrowRight')).toBe(true);
+    for (let i = 0; i < 40; i++) rt.frame(16);
+    expect(g.keys.has('ArrowRight')).toBe(false);
+    expect(seen).toEqual(['down ArrowRight', 'up ArrowRight']);
+  });
+  it('tap отпускает клавишу через 0,05 с, click — кнопку мыши; круг повторяется', () => {
+    const { rt, g } = make();
+    g.autoplay([[0.1, 'tap', 'Space'], [0.2, 'click', 100, 50]], { loop: 1 });
+    rt.frame(110);
+    expect(g.keys.has('Space')).toBe(true);
+    rt.frame(60);
+    expect(g.keys.has('Space')).toBe(false);
+    rt.frame(40);
+    expect(g.mouse).toEqual({ x: 100, y: 50, down: true });
+    rt.frame(60);
+    expect(g.mouse.down).toBe(false);
+    rt.frame(840); // t = 1.11 — новый круг
+    expect(g.keys.has('Space')).toBe(true);
+    expect(rt.stats().autoplay).toBe(true);
+  });
+  it('настоящая клавиша выключает автопилот и отпускает его клавиши; движение мыши — нет', () => {
+    const { rt, g } = make();
+    g.autoplay([[0, 'down', 'ArrowLeft']]);
+    rt.frame(16);
+    rt.dispatch({ type: 'mousemove', x: 5, y: 5 });
+    expect(rt.stats().autoplay).toBe(true);
+    rt.dispatch({ type: 'keydown', code: 'KeyA', key: 'a' });
+    expect(rt.stats().autoplay).toBe(false);
+    expect(g.keys.has('ArrowLeft')).toBe(false);
+    expect(g.keys.has('KeyA')).toBe(true);
   });
 });

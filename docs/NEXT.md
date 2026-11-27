@@ -1,41 +1,71 @@
 # Следующая сессия — начинать отсюда
 
-**Готово (2026-11-27, Opus):** 35/06 — визуализация `AtViz` вместо ASCII-схемы позиций `at`: две шкалы (Motion и GSAP),
-режимы «Привычная запись», «Одна мысль — одно место», «Одна строка». Модель `src/components/viz/anim/at.ts` сверена с
-настоящими `createAnimationsFromSequence` (не экспортируется — импорт по пути в `node_modules`) и `gsap.timeline`
-(`at.test.ts`). Все «Запросы от Sonnet» закрыты, **модуль 35 закоммичен**.
+**Готово (2026-11-27, Opus):** модуль 36 canvas-svg проверен (уроки 01–11 ✅), добавлен в `WALKTHROUGH_REQUIRED`, `MatrixViz`
+больше не вылезает на 1024 px; модуль 36 закоммичен вместе с автопилотом демо (решение пользователя). Полный `npm test`
+(без `zz-exp`) — 10859, typecheck и сборка проходят.
 
-## Что дальше
+## Следующая задача
 
-**Очередь Sonnet пуста** (в SONNET-TASKS.md нет невыполненных уроков), **«Запросы от Sonnet» у Opus пусты.** Остальное в
-OPUS-TASKS.md ждёт команды пользователя: модули 36 (Canvas/SVG) и 38 (растеризатор) — планы готовы, «уроки не начинать,
-пока пользователь не скажет»; иллюстрации и проверка модулей Sonnet — отложены до конца этапа 5; 26/27 — не предлагать.
-Варианты для пользователя: начать модуль 36 или 38 (Opus, первое дело — по строке ~207 OPUS-TASKS.md), пробное
-собеседование («проведи собеседование по волне N»), сессия 3D-трека («3D-трек: …»), полный прогон 383 задач в Chrome
-(`scripts/react-tasks-in-chrome.mts`, ~20 мин; после правок 2026-11-27 не делался).
-
-**Решение пользователя (2026-11-26):** модули 26 (лабы Docker) и 27 (лабы CI/CD) — **оставить как есть**, не предлагать.
+Очередь Sonnet пуста, блокирующих запросов у Opus нет. Дальше — по команде пользователя: модуль 38 (растеризатор, план
+готов — [modules/38-rasterizer.md](modules/38-rasterizer.md), начинает Opus: `diffImage`, вывод кадра и урок 01) или
+очередь [OPUS-TASKS.md](OPUS-TASKS.md). Модули 26/27 — не предлагать.
 
 ## Состояние рабочего дерева
 
-Модуль 35 и всё к нему (песочница в сборке, визуализации `DragViz`, `VariantsViz`, `OffsetViz`, `AtViz`, скрипты
-проверки в Chrome, правки задач 10/06, 11/01, 34/06, 34/12, 35/04) — закоммичено 2026-11-27.
-**Не закоммичено и не трогать без задачи:** правки модуля 43 (`content/43-gamedev/02, 05`, `src/engine/game*`,
-`GameCanvas.tsx`, `viz-game.css`) и `content/39-webgl/*.ex.ts`, `content/webgl.test.ts` — незаконченная задача
-автопилота (рамка «✓/✗» в демо превью; посмотреть `git diff content/39-webgl` перед работой с 39). Файл
-`content/zz-exp.test.ts` (чужой черновик от 2026-11-24) не трогать — он **всегда падает** в `npm test` (пишет в
-несуществующую папку), поэтому полный прогон запускать с `--exclude content/zz-exp.test.ts`.
+**Не закоммичено и не трогать без задачи:** `content/39-webgl/*.ex.ts`, `content/webgl.test.ts`. Файл
+`content/zz-exp.test.ts` (чужой черновик) не трогать — он **всегда падает**, полный прогон — с
+`--exclude content/zz-exp.test.ts`.
 
 ## Проверка
 
 ```bash
-npm test -- --reporter=dot --exclude content/zz-exp.test.ts 2>&1 | tail -4   # 2026-11-27: 10405/10405, ~3 мин
+npm test -- --reporter=dot --exclude content/zz-exp.test.ts 2>&1 | tail -4
+```
+
+```bash
 npm run typecheck 2>&1 | tail -5
-npx vite build 2>&1 | grep -E "built in|error during"   # две строки «built in»: приложение и песочница
-NO_COLOR=1 npx vitest run src/components/viz/anim --reporter=dot 2>&1 | grep -E "Tests |×"
 ```
 
 ## Находки
+
+- SVG-эффекты (36/08, Chrome): пиксели масок и фильтров удобно читать так — строка SVG → `data:`-URL → `Image` →
+  `OffscreenCanvas` → `getImageData`. На M4 Pro фильтры с видеокартой не видны по кадрам: цену мерить растеризацией с
+  `willReadFrequently`. Тест `interview.test.ts` требует 4–6 вопросов — прогонять его вместе с тестами урока.
+
+- SVG (36/07, Chrome): модель viewBox и дуг сверяется скриптом `scripts/svggeom-vs-chrome.mts` (`getScreenCTM`,
+  `getPointAtLength`; `page.evaluate` строкой). В happy-dom `getScreenCTM` нет — в тестах задач только модель. `useId` в
+  `url(#…)` работает в Chrome как есть.
+
+- Web Audio (36/11, Chrome 158, `OfflineAudioContext` + `suspend(t)` в скрипте `playwright-core`): сглаживание
+  анализатора применяется один раз на квант рендера — два чтения подряд дают одно значение; полный синус — ≈ −13,6 дБ,
+  байты упираются в 255 уже на −30 дБ. Сцены урока одной картинкой для просмотра глазами: `createGameRuntime` +
+  `OffscreenCanvas` по всем `game`-экспортам, `convertToBlob` → PNG в scratchpad.
+
+- Canvas (36/04–06, Chrome 158): шлейф `rgba(…, a)` на обычном холсте застревает в `≈ 0,5 / a` от цвета фона (с
+  `willReadFrequently` — иначе); 1000 чтений по пикселю 152 мс против 0,9 мс с `willReadFrequently`; воркер с
+  `OffscreenCanvas` рисует при занятом главном потоке; без `setPointerCapture` мышь не присылает `pointerup` вне
+  элемента; `touch-action: auto` → `pointercancel` после двух движений (эмуляция касания через CDP
+  `Input.dispatchTouchEvent`). Мутации задач `env: 'js'` / `'game'` — временный `content/zz-mut.test.ts` (список
+  `[задача, from, to]`, `runTests(transpile(код), transpile(тесты), { extraGlobals: gameTestGlobals() })`, первая
+  строка списка — пустая мутация для контроля). Все сцены урока в настоящем Chrome — в панели браузера:
+  `await import('/src/engine/game.ts')` → `createGameRuntime` с `OffscreenCanvas`, 180–240 кадров.
+
+- Canvas (36/03, Chrome 158): опыты — скрипт в scratchpad на `playwright-core` (`channel: 'chrome'`); настоящий
+  `devicePixelContentBoxSize` — только с `args: ['--force-device-scale-factor=2']` (эмуляция `deviceScaleFactor` его не
+  меняет); CORS проверять двумя локальными `createServer` (ответы `route.fulfill` пропускают CORS). Градиент холста
+  смешивает без premultiplied (затухание в `transparent` темнеет); тень не зависит от матрицы; `drawImage` с
+  отрицательной шириной не отражает.
+
+- Матрицы холста (36/02, Chrome 158): путь контекста переводится матрицей при команде пути, `Path2D` — при рисовании,
+  точка `isPointInPath` не переводится; `canvas.width = …` и `reset()` чистят матрицу и стек `save`; настоящая
+  `DOMMatrix.inverse()` вырожденной матрицы — `NaN` и `is2D: false`; в воркере `DOMMatrix` есть. Мутация «`reverse()`
+  массива на месте» выживает, если тест сверяет массив после чётного числа вызовов.
+
+- Canvas (36/01, сверено в Chrome): холст хранит цвет **умноженным на альфу** в 8 битах — `putImageData` пикселя
+  `(9, 9, 9, 9)` и обратно `getImageData` даёт `(0, 0, 0, 9)`; самописец это повторяет. `fillRect` на дробных краях
+  закрашивает частично (доля площади → альфа, точно как в Chrome); наклонные `stroke` в Chrome отличаются от точной
+  площади до 12 %. `stroke`/`arc`/текст в пиксели самописца не рисуют — пиксельные тесты строить на `fillRect` и
+  `putImageData`. Подпути из одной точки (хвост после `closePath`, одиночный `moveTo`) в `calls[i].path` не попадают.
 
 - Motion drag (35/05, исходник + Chrome): точка пальца пишется **каждый кадр**, пока жест идёт (`frame.update(updatePoint,
   true)` в `PanSession`), а не на каждое `pointermove`; на `pointerup` новой точки нет. Поэтому пауза перед отпусканием

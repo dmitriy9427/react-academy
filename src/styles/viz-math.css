@@ -39,7 +39,7 @@ td.mp-tone-c {
 }
 .mp-body {
   display: grid;
-  grid-template-columns: minmax(220px, 320px) 1fr;
+  grid-template-columns: minmax(220px, 320px) minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
@@ -259,12 +259,28 @@ td.mp-tone-c {
   margin: 0;
   padding-left: 20px;
   font-size: 0.85rem;
+  container-type: inline-size;
 }
 .mx-steps li {
   display: grid;
-  grid-template-columns: 110px 1fr 70px auto;
+  grid-template-columns: 110px minmax(0, 1fr) 70px auto;
   align-items: center;
   gap: 6px;
+}
+.mx-steps li > input[type='range'] {
+  width: 100%;
+  margin-inline: 0;
+  min-width: 0;
+}
+/* Узкая колонка: ползунок уходит на вторую строку во всю ширину. */
+@container (max-width: 420px) {
+  .mx-steps li {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .mx-steps li > input[type='range'] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }
 .mx-steps li.mx-off {
   opacity: 0.5;
@@ -296,9 +312,6 @@ td.mp-tone-c {
   .mp-svg {
     max-width: 320px;
     margin: 0 auto;
-  }
-  .mx-steps li {
-    grid-template-columns: 1fr 1fr;
   }
 }
 

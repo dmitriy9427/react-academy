@@ -11,6 +11,7 @@
 }
 .game-stats { font-size: 12px; min-height: 18px; line-height: 1.5; }
 .game-stats code { overflow-wrap: anywhere; }
+.game-autoplay { color: var(--accent); font-size: 12px; }
 .game-logs summary { font-size: 12px; cursor: pointer; color: var(--text-2); }
 .game-logs pre { max-height: 160px; overflow: auto; margin: 6px 0 0; font-size: 12px; padding: 8px; background: var(--bg-sunken); border-radius: var(--radius-sm); }
 .game-log-warn { color: var(--warn, #b7791f); }

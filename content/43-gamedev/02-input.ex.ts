@@ -355,6 +355,12 @@ runGame({
     ctx.fillText('стрелки — ход, пробел — смена цвета, нажатий: ' + taps, 12, 22);
   },
 });
+// Автопилот превью: квадрат объезжает круг, пробел нажимается 5 раз — цвет меняется, только если pressed работает
+autoplay([
+  [0, 'down', 'ArrowRight'], [0.3, 'tap', 'Space'], [0.8, 'up', 'ArrowRight'], [0.8, 'down', 'ArrowDown'], [0.9, 'tap', 'Space'],
+  [1.4, 'up', 'ArrowDown'], [1.4, 'down', 'ArrowLeft'], [1.5, 'tap', 'Space'], [2.1, 'tap', 'Space'], [2.2, 'up', 'ArrowLeft'],
+  [2.2, 'down', 'ArrowUp'], [2.7, 'tap', 'Space'], [2.8, 'up', 'ArrowUp'],
+], { loop: 3, reset() { sq.x = width / 2; sq.y = height / 2; } });
 `,
   tests: `
 const ev = (type, code, extra = {}) => ({ type, code, ...extra });

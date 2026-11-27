@@ -120,6 +120,8 @@ import { DragViz } from './viz/anim/DragViz';
 import { VariantsViz } from './viz/anim/VariantsViz';
 import { TimelineViz } from './viz/anim/TimelineViz';
 import { AtViz } from './viz/anim/AtViz';
+import { PixelLineViz } from './viz/canvas/PixelLineViz';
+import { SvgViewBoxViz } from './viz/canvas/SvgViewBoxViz';
 import { ScrollTriggerViz } from './viz/anim/ScrollTriggerViz';
 import { OffsetViz } from './viz/anim/OffsetViz';
 import { SvgPathViz } from './viz/anim/SvgPathViz';
@@ -262,6 +264,8 @@ export const mdxComponents: MDXComponents = {
   VariantsViz,
   TimelineViz,
   AtViz,
+  PixelLineViz,
+  SvgViewBoxViz,
   ScrollTriggerViz,
   OffsetViz,
   SvgPathViz,
