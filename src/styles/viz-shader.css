@@ -259,3 +259,20 @@
 .shader-tex-thumb { width: 64px; height: 64px; flex: none; border-radius: 4px; border: 1px solid var(--border, #333); image-rendering: auto; }
 .shader-texture-fields { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
 .shader-texture-fields select { font: inherit; font-size: 12px; max-width: 100%; }
+/* RasterViz, режим «Общее ребро» (38/03) */
+.sh-px-t1 { fill: color-mix(in srgb, var(--accent) 32%, var(--bg-elev)); }
+.sh-px-t2 { fill: color-mix(in srgb, var(--ok) 32%, var(--bg-elev)); }
+.sh-px-double { fill: color-mix(in srgb, var(--fail) 55%, var(--bg-elev)); }
+.sh-px-hole { stroke: var(--fail); stroke-width: 2; stroke-dasharray: 4 3; }
+.sh-edge { stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.sh-edge-t1 { stroke: var(--accent); }
+.sh-edge-t2 { stroke: var(--ok); }
+.sh-edge-own { stroke-width: 3.5; }
+.sh-edge-other { stroke-dasharray: 5 4; }
+.sh-vertex-q { fill: var(--text); }
+.sh-vertex-q + .sh-vertex-label { fill: var(--bg-elev); }
+.sh-chip-t1 { background: color-mix(in srgb, var(--accent) 32%, var(--bg-elev)); }
+.sh-chip-t2 { background: color-mix(in srgb, var(--ok) 32%, var(--bg-elev)); }
+.sh-chip-double { background: color-mix(in srgb, var(--fail) 55%, var(--bg-elev)); }
+.sh-bad { color: var(--fail); }
+.sh-rule-tabs { margin-top: 6px; }

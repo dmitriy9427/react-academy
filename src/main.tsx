@@ -28,6 +28,7 @@ import './styles/viz-r3f.css';
 import './styles/viz-shader.css';
 import './styles/viz-game.css';
 import './styles/viz-canvas.css';
+import './styles/viz-raster.css';
 import './styles/viz-webgl.css';
 import './styles/viz-net.css';
 import './styles/viz-js.css';

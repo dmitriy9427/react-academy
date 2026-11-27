@@ -122,7 +122,22 @@
 
 /* ================= Three.js: TextureSamplingViz ================= */
 .ts-body {
-  grid-template-columns: minmax(200px, 256px) 1fr;
+  grid-template-columns: minmax(200px, 256px) minmax(0, 1fr);
+}
+/* .ts-body объявлен позже общего .mp-body — на телефоне повторить одну колонку */
+@media (max-width: 640px) {
+  .ts-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ts-left,
+  .ts-curve {
+    max-width: 320px;
+  }
+  .ts-strip,
+  .ts-ramp {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
 }
 .ts-left {
   display: grid;

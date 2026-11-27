@@ -303,12 +303,46 @@ export function runGameHeadless(code: string, { size = [480, 270] as [number, nu
   return { error: undefined, drawCalls: ctx.calls.length, logs, stats: runtime.stats() };
 }
 
+/** Кадр растеризатора (модуль 38): RGBA построчно сверху вниз, как ImageData. */
+export interface FrameLike {
+  width: number;
+  height: number;
+  data: ArrayLike<number>;
+}
+
+/**
+ * Сравнение двух кадров по пикселям: `count` — сколько пикселей отличается хотя бы одним каналом (RGBA),
+ * `first` — первый из них [x, y] при обходе по рядам сверху вниз (или null). Разные размеры — исключение с размерами
+ * в тексте: сравнивать такие кадры бессмысленно, а тест должен сказать почему.
+ */
+export function diffImage(a: FrameLike, b: FrameLike): { count: number; first: [number, number] | null } {
+  if (!a || !b || !a.data || !b.data) throw new Error('diffImage: нужны два кадра { width, height, data }');
+  if (a.width !== b.width || a.height !== b.height) {
+    throw new Error(`diffImage: размеры не совпадают — ${a.width}×${a.height} и ${b.width}×${b.height}`);
+  }
+  const n = a.width * a.height;
+  if (a.data.length !== n * 4 || b.data.length !== n * 4) {
+    throw new Error(`diffImage: в data должно быть width · height · 4 = ${n * 4} байт, а их ${a.data.length} и ${b.data.length}`);
+  }
+  let count = 0;
+  let first: [number, number] | null = null;
+  for (let p = 0; p < n; p++) {
+    const i = p * 4;
+    if (a.data[i] !== b.data[i] || a.data[i + 1] !== b.data[i + 1] || a.data[i + 2] !== b.data[i + 2] || a.data[i + 3] !== b.data[i + 3]) {
+      if (count === 0) first = [p % a.width, Math.floor(p / a.width)];
+      count++;
+    }
+  }
+  return { count, first };
+}
+
 /**
  * Глобалы тестов env 'game': среда с холстом-самописцем 480×270 плюс помощники.
  *  - `advance(ms, frames = 1)` — прошло `frames` кадров по `ms` миллисекунд (массив — длительности кадров по очереди);
  *  - `press(code)`, `release(code)` — нажать и отпустить клавишу (`'ArrowLeft'`, `'Space'`, `'KeyA'`);
  *  - `pointer(type, x, y)` — событие мыши; `stats()` — { frame, time, updates };
  *  - `createRecorder(w, h)` — отдельный холст-самописец; `createGameRuntime` — отдельная среда;
+ *  - `diffImage(a, b)` — { count, first: [x, y] | null }: сколько пикселей двух кадров отличается и первый из них;
  *  - `Path2D`, `DOMMatrix`, `ImageData`, `OffscreenCanvas`, `ImageBitmap`, `createImageBitmap` — 2D-версии из
  *    recorder.ts (`canvasGlobals`; в Node настоящих нет).
  */
@@ -328,6 +362,7 @@ export function gameTestGlobals(width = 480, height = 270): Record<string, unkno
     stats: runtime.stats,
     createRecorder,
     createGameRuntime,
+    diffImage,
     // В Node этих классов нет; в браузере у ученика настоящие — тестовые повторяют их 2D-часть
     ...canvasGlobals(),
   };

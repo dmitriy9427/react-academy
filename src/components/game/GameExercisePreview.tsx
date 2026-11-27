@@ -13,8 +13,8 @@ export function GameExercisePreview({ data, code }: { data: ExerciseDef; code: s
   return (
     <div className="shader-exercise">
       <div className="shader-pair">
-        <GameCanvas code={join(run.code)} runId={run.id} size={data.size} fps={data.fps} label="Твой код" />
-        {data.target !== false && <GameCanvas code={join(data.solution)} size={data.size} fps={data.fps} label="Цель" />}
+        <GameCanvas code={join(run.code)} runId={run.id} size={data.size} pixelated={data.pixelated} fps={data.fps} label="Твой код" />
+        {data.target !== false && <GameCanvas code={join(data.solution)} size={data.size} pixelated={data.pixelated} fps={data.fps} label="Цель" />}
       </div>
       <div>
         <button className="btn btn-sm" onClick={() => setRun((r) => ({ code, id: r.id + 1 }))} disabled={run.code === code}>

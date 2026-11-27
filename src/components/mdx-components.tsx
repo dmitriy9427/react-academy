@@ -121,6 +121,10 @@ import { VariantsViz } from './viz/anim/VariantsViz';
 import { TimelineViz } from './viz/anim/TimelineViz';
 import { AtViz } from './viz/anim/AtViz';
 import { PixelLineViz } from './viz/canvas/PixelLineViz';
+import { PipelineViz } from './viz/raster/PipelineViz';
+import { LineRasterViz } from './viz/raster/LineRasterViz';
+import { UvPerspectiveViz } from './viz/raster/UvPerspectiveViz';
+import { ColorSpaceViz } from './viz/raster/ColorSpaceViz';
 import { SvgViewBoxViz } from './viz/canvas/SvgViewBoxViz';
 import { ScrollTriggerViz } from './viz/anim/ScrollTriggerViz';
 import { OffsetViz } from './viz/anim/OffsetViz';
@@ -265,6 +269,10 @@ export const mdxComponents: MDXComponents = {
   TimelineViz,
   AtViz,
   PixelLineViz,
+  PipelineViz,
+  LineRasterViz,
+  UvPerspectiveViz,
+  ColorSpaceViz,
   SvgViewBoxViz,
   ScrollTriggerViz,
   OffsetViz,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGameRuntime, createRecorder, gameTestGlobals, runGameHeadless } from './game';
+import { createGameRuntime, createRecorder, diffImage, gameTestGlobals, runGameHeadless } from './game';
 import { runTests } from './harness';
 
 describe('игровая среда', () => {
@@ -160,5 +160,31 @@ describe('autoplay: автопилот демо', () => {
     expect(rt.stats().autoplay).toBe(false);
     expect(g.keys.has('ArrowLeft')).toBe(false);
     expect(g.keys.has('KeyA')).toBe(true);
+  });
+});
+
+describe('diffImage: сравнение кадров по пикселям', () => {
+  const frame = (w: number, h: number, fill = 0) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4).fill(fill) });
+
+  it('одинаковые кадры: 0 и null', () => {
+    expect(diffImage(frame(3, 2, 7), frame(3, 2, 7))).toEqual({ count: 0, first: null });
+  });
+
+  it('первый отличающийся — по рядам сверху вниз, считаются пиксели, а не каналы', () => {
+    const a = frame(4, 3);
+    const b = frame(4, 3);
+    b.data[(2 * 4 + 1) * 4 + 3] = 255; // (1, 2): только альфа
+    b.data[(1 * 4 + 3) * 4] = 1; // (3, 1): R
+    b.data[(1 * 4 + 3) * 4 + 2] = 1; // (3, 1): и B — всё ещё один пиксель
+    expect(diffImage(a, b)).toEqual({ count: 2, first: [3, 1] });
+  });
+
+  it('разные размеры и неверная длина data — понятные ошибки', () => {
+    expect(() => diffImage(frame(2, 2), frame(2, 3))).toThrow('2×2 и 2×3');
+    expect(() => diffImage({ width: 2, height: 2, data: new Uint8ClampedArray(15) }, frame(2, 2))).toThrow('16 байт');
+  });
+
+  it('есть в глобалах тестов game', () => {
+    expect(gameTestGlobals().diffImage).toBe(diffImage);
   });
 });

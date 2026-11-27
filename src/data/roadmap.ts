@@ -204,7 +204,7 @@ export const ROADMAP: RoadmapStage[] = [
       {
         title: 'Графика и 3D',
         why: 'Математика и теория графики, «голый» WebGL, Three.js, R3F, шейдеры и игры.',
-        modules: ['37-math', '38-cg-theory', '39-webgl', '40-three', '41-r3f', '42-shaders', '43-gamedev'],
+        modules: ['37-math', '38-rasterizer', '39-webgl', '40-three', '41-r3f', '42-shaders', '43-gamedev'],
       },
       {
         title: 'За пределами веба',
