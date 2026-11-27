@@ -107,7 +107,7 @@ WAAPI (исходник `waapi/supports/waapi.mjs`, `transforms/TransformAnimati
 33/06 не хватило — там только физическая запись. Попутно исправлен 33/06: формула «Motion = SwiftUI» была неверной
 (у Motion период `1.2·visualDuration`).
 
-### 02 variants — Варианты и оркестровка (M, ~50 мин) 🟢 Sonnet
+### 02 variants — Варианты и оркестровка (M, ~50 мин) ✅ Sonnet
 `variants` по имени, распространение по дереву (детям не нужен свой `animate`), `staggerChildren`, `delayChildren`,
 `when: "beforeChildren"`, `stagger()` с `from` (связь с 34/03), динамические варианты через `custom`.
 Задачи: `menuVariants` (J), `orderOf` — модель «в каком порядке и с какой задержкой стартуют дети» со сверкой с
@@ -175,14 +175,14 @@ WAAPI (исходник `waapi/supports/waapi.mjs`, `transforms/TransformAnimati
 `10% 20%` для угла — по исходнику `scale-border-radius.mjs`), `layoutDependency` (исходник `MeasureLayout`),
 `layoutScroll` и `layoutRoot` (документация), `LayoutGroup` без `id` для соседей без рендера.
 
-### 05 gestures — Жесты и перетаскивание (M, ~55 мин) 🟢 Sonnet
+### 05 gestures — Жесты и перетаскивание (M, ~55 мин) ✅ Sonnet
 `whileHover`, `whileTap`, `whileFocus`, `whileInView`, `whileDrag`; почему hover не срабатывает на касании; `drag`,
 `dragConstraints` (объект и реф), `dragElastic`, `dragMomentum` и `dragTransition` (инерция — связь с 34/09),
 `dragControls`, `dragListener={false}`, `pan`, `Reorder`; отдельные `hover()` и `press()` из `motion` без React.
 Задачи: модели `elastic` (M, положение за границей), `momentumTarget` (M, куда докатится после отпускания), 🐞
 `tapInLink` (M), `sortableList` на `Reorder` в `Playground` (J).
 
-### 06 motion-values — Анимация без ре-рендеров (S, ~60 мин) 🟢
+### 06 motion-values — Анимация без ре-рендеров (S, ~60 мин) ✅ Sonnet
 Motion value — значение вне состояния React (подписка, а не рендер), `useMotionValue`, `useTransform` (диапазоны,
 `clamp`, функция), `useSpring` (догонялка), `useVelocity`, `useMotionTemplate`, `useMotionValueEvent`, `useTime`,
 `useAnimationFrame`; `useAnimate` — императивные последовательности (`animate([...])`, позиционные `at` — сравнение с
@@ -191,7 +191,7 @@ Motion value — значение вне состояния React (подпис�
 value), `mapRange` со сверкой с `transform` (M), `sequenceTimes` — модель расстановки `at` со сверкой с `useAnimate` (M),
 🔧 `createMotionValue` — значение с подписчиками и `transform` (S).
 
-### 07 scroll — Анимация по прокрутке (S, ~50 мин) 🟢
+### 07 scroll — Анимация по прокрутке (S, ~50 мин) ✅ Sonnet
 `useScroll` (`scrollY`, `scrollYProgress`, `container`, `target`, `offset` — запись `["start end", "end start"]`),
 связка с `useTransform` и `useSpring`, `whileInView` / `useInView` (`once`, `amount`, `margin`), отдельный `scroll()`,
 аппаратное ускорение через ScrollTimeline (по документации), сравнение с ScrollTrigger (34/05) и CSS scroll-driven
@@ -199,7 +199,7 @@ value), `mapRange` со сверкой с `transform` (M), `sequenceTimes` — �
 Задачи: `parseOffset` — модель «offset → прогресс» со сверкой с ScrollTrigger-моделью из 34/05, где совпадает (M),
 `progressBar` (J), 🐞 `parallaxRerender` (M: прогресс в состоянии).
 
-### 08 production — Размер, доступность, выбор инструмента (S, ~50 мин) 🟢
+### 08 production — Размер, доступность, выбор инструмента (S, ~50 мин) ✅ Sonnet
 `LazyMotion` + `m` + `domAnimation`/`domMax` и сколько это экономит (замерить `vite build`, а не по памяти),
 `MotionConfig` (`reducedMotion`, общий `transition`), `useReducedMotion`, SSR и `initial` (нет мигания), что анимировать
 дёшево (связь с 33/02), `willChange`. Таблица «CSS / WAAPI / Motion / GSAP — когда что» с причинами. «На собеседовании»:
@@ -207,7 +207,7 @@ value), `mapRange` со сверкой с `transform` (M), `sequenceTimes` — �
 Задачи: 🐞 `strictLazy` (M: `motion.div` внутри `LazyMotion strict`), `reducedMotionCard` (M, подставной
 `matchMedia`), квиз выбора инструмента на 6 сценариях.
 
-### 09 🎯 recipes — Разборы (S, ~60 мин) 🟢 Sonnet
+### 09 🎯 recipes — Разборы (S, ~60 мин) ✅ Sonnet
 Пять разборов, у каждого постановка, «из чего собрано», ловушки, задача или песочница (формат 34/12–14): подчёркивание
 вкладок (`layoutId`), карточка → модалка (общий элемент + `AnimatePresence`), стопка уведомлений (`popLayout`),
 шторка «смахни, чтобы закрыть» (`drag` + порог по скорости), переходы страниц в роутере (`AnimatePresence` + `key` по
@@ -218,7 +218,12 @@ value), `mapRange` со сверкой с `transform` (M), `sequenceTimes` — �
 - План ✅ (Opus, 2026-11-26). 01 ✅ (Opus, 2026-11-26, среда проверена — см. «Как проверять»). 03 ✅ (Opus, 2026-11-26,
   `PresenceViz`). 02 🟢 и 06 🟢 (Sonnet, 2026-11-26). 07 🟢 и 08 🟢 (Sonnet, 2026-11-26).
   05 🟢 (Sonnet, 2026-11-26). 04 ✅ (Opus, 2026-11-26, `LayoutViz`). 09 🟢 (Sonnet, 2026-11-27) — **модуль написан
-  целиком**, дальше проверка Opus.
+  целиком**; проверен Opus 2026-11-27 — 02, 05–09 ✅.
+
+**Проверка модуля Opus (2026-11-27):** урок 09 — текст, задачи и разборы прочитаны, таблица скоростей шторки
+(250, ≈417, 1000, +1250, ≈−833) пересчитана по окну 100 мс, порядок правил решения верный; ошибок нет. Модуль добавлен
+в `WALKTHROUGH_REQUIRED` (разборы есть у всех задач), content/react 35 — 305 тестов. Уроки Sonnet 02, 05–09 — ✅.
+Браузерные проверки песочниц (02, 05–09) и визуализации по запросам Sonnet — в очереди Opus, не блокируют.
 
 **Проверка модуля Opus (2026-11-26, по просьбе пользователя):** уроки Sonnet 02, 05–08 — тесты решений и заготовок
 проходят (content 35: 235 до 04), typecheck чистый. Сверено запуском: `useTransform` после `x.set(10)` → `get()` даёт

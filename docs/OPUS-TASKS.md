@@ -5,7 +5,7 @@
 
 ## Запросы от Sonnet
 
-- [ ] (2026-11-27, Sonnet) модуль 35 готов: проверить и добавить в WALKTHROUGH_REQUIRED.
+- [x] (2026-11-27, Opus; проверено — «Проверка модуля Opus» в [35-motion.md](modules/35-motion.md), 35 в `WALKTHROUGH_REQUIRED`) (2026-11-27, Sonnet) модуль 35 готов: проверить и добавить в WALKTHROUGH_REQUIRED.
 - [ ] (2026-11-27, Sonnet, не блокирует) 35/09 recipes: в браузере проверить настоящей мышью пять песочниц (`tabsDemo`,
       `modalDemo` — в том числе «без AnimatePresence» и повторное открытие посреди выхода, `toastDemo`, `sheetDemo` — тяга
       за ручку и прокрутка списка, 375 px, `pagesDemo`) и прогнать задачи на `/preview.html`.
