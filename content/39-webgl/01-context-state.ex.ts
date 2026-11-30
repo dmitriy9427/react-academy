@@ -24,27 +24,30 @@ const DEMO_GL_CHECK = `
 }`;
 
 const DEMO_READ_PIXEL = `
-{ // ── демо для превью (тесты его не видят) ──
+{ // ── демо для превью (тесты его не видят) ──${SIGNAL}
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   try {
-    console.log('readPixel(gl, 3, 0) →', JSON.stringify(readPixel(gl, 3, 0)), '(нижняя строка: ждём зелёный [0,255,0,255])');
-    console.log('readPixel(gl, 3, 7) →', JSON.stringify(readPixel(gl, 3, 7)), '(верхняя: ждём синий [0,0,255,255])');
-    console.log('readPixelTop(gl, 3, 0) →', JSON.stringify(readPixelTop(gl, 3, 0)), '(y сверху, строка 0 — верхняя: синий)');
-  } catch (e) { console.log('ошибка:', e.message); }
+    const bottom = readPixel(gl, 3, 0), top = readPixel(gl, 3, 7), fromTop = readPixelTop(gl, 3, 0);
+    console.log('readPixel(gl, 3, 0) →', JSON.stringify(bottom), '(нижняя строка: ждём зелёный [0,255,0,255])');
+    console.log('readPixel(gl, 3, 7) →', JSON.stringify(top), '(верхняя: ждём синий [0,0,255,255])');
+    console.log('readPixelTop(gl, 3, 0) →', JSON.stringify(fromTop), '(y сверху, строка 0 — верхняя: синий)');
+    showResult(same(bottom, [0, 255, 0, 255]) && same(top, [0, 0, 255, 255]) && same(fromTop, [0, 0, 255, 255]),
+      'readPixel и readPixelTop прочитали правильные цвета');
+  } catch (e) { showResult(false, 'ошибка: ' + e.message); }
 }`;
 
 const DEMO_RESIZE = `
-{ // ── демо для превью (тесты его не видят) ──
+{ // ── демо для превью (тесты его не видят) ──${SIGNAL}
   try {
     const a = resizeToDisplay(gl, 32, 32, 2);
     console.log('CSS 32×32, dpr 2 →', a, '· холст', gl.canvas.width + '×' + gl.canvas.height, '(уже совпадал — false)');
     const b = resizeToDisplay(gl, 40, 20, 1.5);
+    const viewport = Array.from(gl.getParameter(gl.VIEWPORT)).join(', ');
     console.log('CSS 40×20, dpr 1.5 →', b, '· холст', gl.canvas.width + '×' + gl.canvas.height,
-      '· VIEWPORT', Array.from(gl.getParameter(gl.VIEWPORT)).join(', '), '(ждём true, 60×30, viewport 0, 0, 60, 30)');
-  } catch (e) {
-    console.log('ошибка:', e.message);
-  }
-  gl.clearColor(0.25, 0.5, 1, 1);
-  gl.clear(gl.COLOR_BUFFER_BIT);
+      '· VIEWPORT', viewport, '(ждём true, 60×30, viewport 0, 0, 60, 30)');
+    showResult(a === false && b === true && gl.canvas.width === 60 && gl.canvas.height === 30 && viewport === '0, 0, 60, 30',
+      'размер буфера и viewport подогнаны под CSS × dpr');
+  } catch (e) { showResult(false, 'ошибка: ' + e.message); }
 }`;
 
 const DEMO_WITH_SCISSOR = `

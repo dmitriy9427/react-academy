@@ -966,12 +966,22 @@ drawObjects((o) => o.color);
 
 const DEMO_PICK = `
 { // ── демо для превью (тесты его не видят) ──
-  try {
-    const points = [[9, 54], [22, 31], [54, 9], [9, 9]];
-    console.log(points.map(([x, y]) => 'pick(' + x + ', ' + y + ') = ' + pick(x, y)).join(', '));
-    console.log('ожидается: 7, 300, 70000, 0');
-  } catch (e) { console.log('ошибка:', e.message); }
-}`;
+  // В каждой точке «клика» — метка 5×5: зелёная, если pick вернул верный номер, красная — если нет.
+  const points = [[9, 54, 7], [22, 31, 300], [54, 9, 70000], [9, 9, 0]];
+  const got = [];
+  gl.enable(gl.SCISSOR_TEST);
+  for (const [x, y, want] of points) {
+    let id;
+    try { id = pick(x, y); } catch (e) { id = 'ошибка: ' + e.message; }
+    got.push('pick(' + x + ', ' + y + ') = ' + id + (id === want ? ' ✓' : ' ✗ ждём ' + want));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.scissor(x - 2, 64 - 1 - y - 2, 5, 5);   // y мыши сверху, scissor — снизу
+    gl.clearColor(id === want ? 0.2 : 1, id === want ? 0.9 : 0.15, id === want ? 0.35 : 0.15, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+  }
+  gl.disable(gl.SCISSOR_TEST);
+  console.log(got.join('\\n'));
+}`
 
 export const pickByColor = exercise({
   id: 'webgl-pick-by-color',

@@ -76,35 +76,50 @@ const DEMO_COMPILE = `
 
 const DEMO_CREATE_PROGRAM = `
 { // ── демо для превью (тесты его не видят) ──
+  // Фон — итог проверок (тёмно-зелёный: всё по требованиям, тёмно-красный: нет), треугольник — рабочая пара.
   const VS = '#version 300 es\\nconst vec2 P[3] = vec2[3](vec2(-0.6, -0.6), vec2(0.6, -0.6), vec2(0.0, 0.6));\\nvoid main() { gl_Position = vec4(P[gl_VertexID], 0.0, 1.0); }';
   const FS = '#version 300 es\\nprecision highp float;\\nout vec4 c;\\nvoid main() { c = vec4(1.0, 0.6, 0.2, 1.0); }';
   const FS_IN4 = '#version 300 es\\nprecision highp float;\\nin vec4 vColor;\\nout vec4 c;\\nvoid main() { c = vColor; }';
   const VS_OUT3 = '#version 300 es\\nout vec3 vColor;\\nvoid main() { vColor = vec3(1.0); gl_Position = vec4(0.0); }';
-  gl.clearColor(0.08, 0.1, 0.16, 1);
-  gl.clear(gl.COLOR_BUFFER_BIT);
+  let program = null, shadersDeleted = false, linkMessage = 'исключения нет';
   try {
-    gl.useProgram(createProgram(gl, VS, FS));
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    console.log('рабочая пара → треугольник');
+    program = createProgram(gl, VS, FS);
+    const attached = gl.getAttachedShaders(program) || [];
+    shadersDeleted = attached.length === 2 && attached.every((s) => gl.getShaderParameter(s, gl.DELETE_STATUS));
+    console.log('рабочая пара → треугольник; шейдеры помечены на удаление:', shadersDeleted, '(ждём true)');
   } catch (e) { console.log('рабочая пара → исключение:', e.message); }
   try {
     const p = createProgram(gl, VS_OUT3, FS_IN4);
     console.log('vec3 → vec4: исключения нет, LINK_STATUS =', gl.getProgramParameter(p, gl.LINK_STATUS), '(ждём исключение LINK: …)');
-  } catch (e) { console.log('vec3 → vec4 →', e.message); }
+  } catch (e) { linkMessage = e.message; console.log('vec3 → vec4 →', e.message); }
+  const ok = program !== null && shadersDeleted && /^LINK: /.test(linkMessage);
+  console.log((ok ? '✓ ' : '✗ ') + 'программа собрана, шейдеры удалены, ошибка линковки — исключение LINK: …');
+  gl.clearColor(ok ? 0.1 : 0.4, ok ? 0.35 : 0.08, ok ? 0.15 : 0.08, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  if (program) { gl.useProgram(program); gl.drawArrays(gl.TRIANGLES, 0, 3); }
 }`;
 
 const DEMO_PROGRAM_INFO = `
-{ // ── демо для превью (тесты его не видят) ──
+{ // ── демо для превью (тесты его не видят) ──${SIGNAL}
   try {
     const p = createProgram(gl,
       '#version 300 es\\nin vec3 aPosition;\\nin vec2 aUv;\\nuniform mat4 uMvp;\\nout vec2 vUv;\\nvoid main() { vUv = aUv; gl_Position = uMvp * vec4(aPosition, 1.0); }',
       '#version 300 es\\nprecision highp float;\\nin vec2 vUv;\\nuniform sampler2D uTex;\\nuniform vec3 uLights[4];\\nout vec4 c;\\nvoid main() { c = texture(uTex, vUv) * vec4(uLights[0] + uLights[3], 1.0); }');
     const info = programInfo(gl, p);
-    console.log('attributes:', JSON.stringify(info.attributes));
-    console.log('uniforms:', JSON.stringify(info.uniforms));
-  } catch (e) { console.log('ошибка:', e.message); }
-  gl.clearColor(0.25, 0.5, 1, 1);
-  gl.clear(gl.COLOR_BUFFER_BIT);
+    const attributes = JSON.stringify(info.attributes), uniforms = JSON.stringify(info.uniforms);
+    const wantAttributes = JSON.stringify([
+      { name: 'aPosition', location: gl.getAttribLocation(p, 'aPosition'), type: 'vec3' },
+      { name: 'aUv', location: gl.getAttribLocation(p, 'aUv'), type: 'vec2' },
+    ]);
+    const wantUniforms = JSON.stringify([
+      { name: 'uLights', type: 'vec3', size: 4 }, { name: 'uMvp', type: 'mat4', size: 1 }, { name: 'uTex', type: 'sampler2D', size: 1 },
+    ]);
+    console.log('attributes:', attributes);
+    console.log('   ждём:', wantAttributes);
+    console.log('uniforms:', uniforms);
+    console.log('   ждём:', wantUniforms);
+    showResult(attributes === wantAttributes && uniforms === wantUniforms, 'атрибуты и uniform — как в программе');
+  } catch (e) { showResult(false, 'ошибка: ' + e.message); }
 }`;
 
 const DEMO_BIND_LOCATIONS = `
@@ -121,16 +136,18 @@ const DEMO_BIND_LOCATIONS = `
 }`;
 
 const DEMO_EXPLAIN_LOG = `
-{ // ── демо для превью (тесты его не видят) ──
+{ // ── демо для превью (тесты его не видят) ──${SIGNAL}
   const source = '#version 300 es\\nprecision highp float;\\nout vec4 c;\\nvoid main() {\\n  float k = 1;\\n  c = vec4(colr, k);\\n}';
   const s = gl.createShader(gl.FRAGMENT_SHADER);
   gl.shaderSource(s, source);
   gl.compileShader(s);
-  try { console.log(explainShaderLog(source, gl.getShaderInfoLog(s))); }
-  catch (e) { console.log('ошибка:', e.message); }
-  gl.clearColor(0.25, 0.5, 1, 1);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-}`;
+  try {
+    const text = String(explainShaderLog(source, gl.getShaderInfoLog(s)));
+    console.log(text);
+    showResult(/ошибка в строке 5: /.test(text) && text.includes('> 5 |   float k = 1;') && text.includes('> 6 |   c = vec4(colr, k);'),
+      'у каждой ошибки — заголовок «ошибка в строке N» и строки исходника с меткой >');
+  } catch (e) { showResult(false, 'ошибка: ' + e.message); }
+}`
 
 export const firstProgram = playground({
   id: 'webgl-first-program',

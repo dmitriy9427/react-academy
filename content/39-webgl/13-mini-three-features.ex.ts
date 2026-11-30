@@ -505,20 +505,41 @@ function onResize(renderer, width, height) {
 }
 `;
 
+/** Демо превью, когда картинка у заготовки и решения одна: рамка по краю — зелёная (как надо) или красная. */
+const FRAME = `
+  function showFrame(ok, text) {
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, t = Math.max(1, Math.round(Math.min(w, h) / 16));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.clearColor(ok ? 0.2 : 0.85, ok ? 0.7 : 0.25, ok ? 0.35 : 0.2, 1);
+    for (const [x, y, sw, sh] of [[0, 0, w, t], [0, h - t, w, t], [0, 0, t, h], [w - t, 0, t, h]]) {
+      gl.scissor(x, y, sw, sh);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+    gl.disable(gl.SCISSOR_TEST);
+    if (text) console.log((ok ? '✓ ' : '✗ ') + text);
+  }`;
+
 const DEMO_SIZE = `
-{ // ── демо для превью (тесты его не видят) ──
+{ // ── демо для превью (тесты его не видят) ──${FRAME}
   try {
     const renderer = new Renderer(gl);
     renderer.setPixelRatio(2);
     onResize(renderer, 40, 30);                         // логические 40 × 30 → буфер 80 × 60
+    const size = JSON.stringify(renderer.getSize());
+    const viewport = Array.from(gl.getParameter(gl.VIEWPORT)).join(', ');
+    console.log('буфер ' + canvas.width + ' × ' + canvas.height + ' (ждём 80 × 60), логический размер ' + size +
+      ' (ждём {"width":40,"height":30}), VIEWPORT ' + viewport + ' (ждём 0, 0, 80, 60)');
+    const ok = canvas.width === 80 && canvas.height === 60 && size === '{"width":40,"height":30}' && viewport === '0, 0, 80, 60';
+    console.log((ok ? '✓ ' : '✗ ') + 'буфер = логический размер × pixelRatio, viewport на весь буфер');
     const loop = (t) => {
       cube.rotation = [t / 900, t / 700, 0];
       renderer.render(scene, camera);
+      showFrame(ok);
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
-    console.log('буфер ' + canvas.width + ' × ' + canvas.height + ', логический размер ' + JSON.stringify(renderer.getSize()));
-  } catch (e) { console.log('ошибка:', e.message); }
+  } catch (e) { showFrame(false, 'ошибка: ' + e.message); }
 }`;
 
 export const sizeTask = exercise({
@@ -693,7 +714,7 @@ camera.position = [0, 0, 6];
 `;
 
 const DEMO_DISPOSE = `
-{ // ── демо для превью (тесты его не видят) ──
+{ // ── демо для превью (тесты его не видят) ──${FRAME}
   try {
     const renderer = new Renderer(gl);
     const crate = new Mesh(texturedBoxGeometry(1.2), texturedMaterial(checkerTexture(2, 8)));
@@ -702,7 +723,7 @@ const DEMO_DISPOSE = `
     cube.position = [1, 0, 0];
     scene.add(crate);
     scene.add(cube);
-    let step = 0;
+    let step = 0, verdict = null;
     const loop = (t) => {
       step++;
       crate.rotation = [t / 900, t / 700, 0];
@@ -712,13 +733,17 @@ const DEMO_DISPOSE = `
         crate.geometry.dispose();
         crate.material.dispose();
         crate.material.uniforms.uMap.value.dispose();
-        console.log('после dispose: геометрий ' + renderer.geometries.map.size + ', программ ' + renderer.programs.byKey.size + ', текстур ' + renderer.textures.map.size);
+        const counts = [renderer.geometries.map.size, renderer.programs.byKey.size, renderer.textures.map.size];
+        verdict = counts.join() === '1,1,0';
+        console.log('после dispose: геометрий ' + counts[0] + ', программ ' + counts[1] + ', текстур ' + counts[2] + ' (ждём 1, 1, 0)');
+        console.log((verdict ? '✓ ' : '✗ ') + 'от ящика в видеопамяти ничего не осталось');
       }
       renderer.render(scene, camera);
+      if (verdict !== null) showFrame(verdict);
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
-  } catch (e) { console.log('ошибка:', e.message); }
+  } catch (e) { showFrame(false, 'ошибка: ' + e.message); }
 }`;
 
 export const disposeTask = exercise({
@@ -944,6 +969,27 @@ function frame() {
 requestAnimationFrame(frame);
 `;
 
+const DEMO_LEAK = `
+{ // ── демо для превью (тесты его не видят) ──
+  // Полоса внизу — сколько геометрий живёт в видеопамяти (2 пикселя на каждую): у верной сцены она не растёт.
+  let lastLog = -1;
+  function watch(time) {
+    const alive = renderer.geometries.map.size;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, 0, Math.min(gl.drawingBufferWidth, alive * 2), 4);
+    gl.clearColor(alive > 2 ? 0.95 : 0.2, alive > 2 ? 0.25 : 0.8, alive > 2 ? 0.2 : 0.35, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.disable(gl.SCISSOR_TEST);
+    if (Math.floor(time / 1000) !== lastLog) {
+      lastLog = Math.floor(time / 1000);
+      console.log('t = ' + lastLog + ' с: геометрий на GPU ' + alive + (alive > 2 ? ' — растёт' : ''));
+    }
+    requestAnimationFrame(watch);
+  }
+  requestAnimationFrame(watch);
+}`;
+
 export const leakBug = exercise({
   id: 'webgl-mini-three-leak-bug',
   title: '🐞 Память видеокарты растёт, хотя на сцене один куб',
@@ -951,6 +997,7 @@ export const leakBug = exercise({
   kind: 'bug',
   env: 'webgl',
   size: [64, 64],
+  demo: DEMO_LEAK,
   starter: `${GL}${MINI_THREE_13}
 // Баг-репорт: «Анимация "дышащего" куба работает, но через десять минут вкладка начинает тормозить, а потом холст
 // пропадает с сообщением про потерю контекста. На сцене всегда один меш. Spector.js показывает тысячи буферов».

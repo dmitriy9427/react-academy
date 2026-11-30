@@ -255,15 +255,44 @@ rafId = requestAnimationFrame(frame);
 
 // ───────────────────────── задачи ─────────────────────────
 
-const DEMO_RENDERER = `
-{ // ── демо для превью (тесты его не видят) ──
-  try {
-    gl.clearColor(0.1, 0.4, 0.3, 1);
+/** Демо превью: заливка зелёная — работает как надо, красная — нет; подробности — в консоли. */
+const SIGNAL = `
+  function showResult(ok, text) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.clearColor(ok ? 0.2 : 0.85, ok ? 0.7 : 0.25, ok ? 0.35 : 0.2, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    const info = rendererInfo(gl);
+    if (text) console.log((ok ? '✓ ' : '✗ ') + text);
+  }`;
+
+/** Демо превью, когда картинка у заготовки и решения одна (переделка «под капотом»): рамка по краю — зелёная или красная. */
+const FRAME = `
+  function showFrame(ok, text) {
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, t = Math.max(1, Math.round(Math.min(w, h) / 16));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.clearColor(ok ? 0.2 : 0.85, ok ? 0.7 : 0.25, ok ? 0.35 : 0.2, 1);
+    for (const [x, y, sw, sh] of [[0, 0, w, t], [0, h - t, w, t], [0, 0, t, h], [w - t, 0, t, h]]) {
+      gl.scissor(x, y, sw, sh);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+    gl.disable(gl.SCISSOR_TEST);
+    if (text) console.log((ok ? '✓ ' : '✗ ') + text);
+  }`;
+
+const DEMO_RENDERER = `
+{ // ── демо для превью (тесты его не видят) ──${SIGNAL}
+  try {
+    const info = rendererInfo(gl) || {};
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const want = ext
+      ? { vendor: gl.getParameter(ext.UNMASKED_VENDOR_WEBGL), renderer: gl.getParameter(ext.UNMASKED_RENDERER_WEBGL), masked: false }
+      : { vendor: gl.getParameter(gl.VENDOR), renderer: gl.getParameter(gl.RENDERER), masked: true };
     console.log('видеокарта: ' + info.renderer);
     console.log('поставщик: ' + info.vendor + (info.masked ? ' (общее имя: расширения нет)' : ''));
-  } catch (e) { console.log('ошибка:', e.message); }
+    showResult(info.vendor === want.vendor && info.renderer === want.renderer && info.masked === want.masked,
+      ext ? 'настоящие имена из расширения, masked: false' : 'общие имена, masked: true');
+  } catch (e) { showResult(false, 'ошибка: ' + e.message); }
 }`;
 
 export const rendererInfoTask = exercise({
@@ -370,6 +399,24 @@ function checkErrors() {
 }
 `;
 
+const DEMO_ERROR_EVERY_FRAME = `
+{ // ── демо для превью (тесты его не видят) ──${FRAME}
+  // Считаем вызовы checkErrors за кадр (debug = false): рамка зелёная, если их нет, красная — если есть.
+  let checks = 0, lastLog = -1;
+  const realCheck = checkErrors;
+  checkErrors = (...args) => { checks++; return realCheck(...args); };
+  function watch(time) {
+    showFrame(checks === 0);
+    if (Math.floor(time / 1000) !== lastLog) {
+      lastLog = Math.floor(time / 1000);
+      console.log('вызовов checkErrors за кадр: ' + checks + (checks === 0 ? ' ✓' : ' ✗ (ждём 0 при debug = false)'));
+    }
+    checks = 0;
+    requestAnimationFrame(watch);
+  }
+  requestAnimationFrame(watch);
+}`;
+
 export const errorEveryFrame = exercise({
   id: 'webgl-error-every-frame',
   title: 'Кадр тормозит из-за проверки ошибок',
@@ -377,6 +424,7 @@ export const errorEveryFrame = exercise({
   kind: 'bug',
   env: 'webgl',
   size: [64, 64],
+  demo: DEMO_ERROR_EVERY_FRAME,
   starter: `${ERROR_SCENE}
 // Каждый кадр рисует 40 квадратов. После КАЖДОГО draw стоит проверка checkErrors() — «чтобы сразу видеть, где ошибка».
 // Измерение показало: getError — синхронный вопрос к видеокарте, ~36 мкс; 40 штук = 1.4 мс только на проверки.
@@ -477,13 +525,20 @@ const texA = makeTexture(), texB = makeTexture(), texC = makeTexture();
 `;
 
 const DEMO_CACHE = `
-{ // ── демо для превью (тесты его не видят) ──
+{ // ── демо для превью (тесты его не видят) ──${FRAME}
+  // Кэш получает gl со счётчиком: так видно, сколько вызовов дошло до настоящего gl.
+  const counts = { useProgram: 0, bindVertexArray: 0, bindTexture: 0, activeTexture: 0 };
+  const counting = new Proxy(gl, {
+    get(target, prop) {
+      const value = target[prop];
+      if (typeof value !== 'function') return value;
+      return prop in counts ? (...args) => { counts[prop]++; return value.apply(target, args); } : value.bind(target);
+    },
+  });
   try {
     gl.clearColor(0.1, 0.1, 0.15, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    const cache = createStateCache(gl);
-    const count = (name) => glCalls(name).length;
-    const before = count('useProgram') + count('bindVertexArray') + count('bindTexture');
+    const cache = createStateCache(counting);
     // шесть фигур: красные квадраты, потом зелёные квадраты, потом красный треугольник (программа меняется, VAO тоже)
     const plan = [[redProgram, squareVao, -0.6], [redProgram, squareVao, 0], [greenProgram, squareVao, 0.6], [greenProgram, squareVao, 0.3], [redProgram, triangleVao, -0.3], [redProgram, triangleVao, 0.3]];
     for (const [program, vao, x] of plan) {
@@ -493,9 +548,11 @@ const DEMO_CACHE = `
       gl.uniform2f(gl.getUniformLocation(program, 'uOff'), x, 0);
       gl.drawArrays(gl.TRIANGLES, 0, vao === squareVao ? 6 : 3);
     }
-    const after = count('useProgram') + count('bindVertexArray') + count('bindTexture');
-    console.log('шесть draw call, вызовов useProgram + bindVertexArray + bindTexture: ' + (after - before) + ' вместо 18');
-  } catch (e) { console.log('ошибка:', e.message); }
+    const total = counts.useProgram + counts.bindVertexArray + counts.bindTexture;
+    console.log('шесть draw call: useProgram ' + counts.useProgram + ', bindVertexArray ' + counts.bindVertexArray + ', bindTexture ' + counts.bindTexture + ', activeTexture ' + counts.activeTexture);
+    showFrame(counts.useProgram === 3 && counts.bindVertexArray === 2 && counts.bindTexture === 1 && counts.activeTexture <= 1,
+      'до gl дошло ' + total + ' вызовов из 18 (ждём 3 + 2 + 1 = 6: повторы пропущены)');
+  } catch (e) { showFrame(false, 'ошибка: ' + e.message); }
 }`;
 
 export const stateCacheTask = exercise({
@@ -745,19 +802,23 @@ it('пустой список и один объект', () => {
 });
 
 const DEMO_DYNAMIC = `
-{ // ── демо для превью (тесты его не видят) ──
+{ // ── демо для превью (тесты его не видят) ──${SIGNAL}
   try {
-    gl.clearColor(0.1, 0.25, 0.35, 1);
-    gl.clear(gl.COLOR_BUFFER_BIT);
     const buf = createDynamicBuffer(gl, 1000);          // 1000 чисел = 4000 байт
-    console.log('flush без изменений: ' + buf.flush() + ' байт');
+    const sent = [];
+    sent.push(buf.flush());
+    console.log('flush без изменений: ' + sent[0] + ' байт (ждём 0)');
     buf.set(10, [1, 2, 3]);
     buf.set(500, [4, 5]);
-    console.log('после двух set (10…12 и 500…501): flush отправил ' + buf.flush() + ' байт (диапазон 10…501)');
+    sent.push(buf.flush());
+    console.log('после двух set (10…12 и 500…501): flush отправил ' + sent[1] + ' байт (ждём диапазон 10…501: 492 числа = 1968 байт)');
     buf.set(0, [7]);
-    console.log('после set(0, [7]): flush отправил ' + buf.flush() + ' байт');
-    console.log('повторный flush: ' + buf.flush() + ' байт');
-  } catch (e) { console.log('ошибка:', e.message); }
+    sent.push(buf.flush());
+    console.log('после set(0, [7]): flush отправил ' + sent[2] + ' байт (ждём 4)');
+    sent.push(buf.flush());
+    console.log('повторный flush: ' + sent[3] + ' байт (ждём 0)');
+    showResult(sent.join() === '0,1968,4,0', 'flush шлёт только изменённый участок');
+  } catch (e) { showResult(false, 'ошибка: ' + e.message); }
 }`;
 
 export const dynamicBufferTask = exercise({
@@ -912,6 +973,46 @@ it('ошибок WebGL нет', () => {
   ],
 });
 
+const DEMO_CONTEXT_LOSS = `
+{ // ── демо для превью (тесты его не видят) ──${FRAME}
+  // Каждые 2 секунды: на 0,3 с теряем контекст (WEBGL_lose_context), на 0,6 с просим вернуть.
+  // Полоска внизу бежит, пока контекст жив; рамка зелёная — контекст уже возвращался. Потерянный контекст не рисует
+  // ничего: на экране застывает последний кадр (у браузера — пустой холст).
+  const loseExt = gl.getExtension('WEBGL_lose_context');
+  let phase = 'работает', restored = false;
+  function cycle(time) {
+    const t = time % 2000;
+    if (phase === 'работает' && t >= 300 && t < 600) {
+      phase = 'потерян';
+      console.log('теряем контекст (loseContext)');
+      loseExt.loseContext();
+    } else if (phase === 'потерян' && t >= 600) {
+      phase = 'возврат';
+      console.log('просим вернуть (restoreContext): ' + (gl.isContextLost() ? 'ждём событие webglcontextrestored' : ''));
+      try { loseExt.restoreContext(); } catch (e) { console.log('restoreContext: ' + e.message); }
+    } else if (phase === 'возврат' && t < 300) {
+      restored = restored || !gl.isContextLost();
+      console.log(gl.isContextLost() ? '✗ контекст так и не вернулся: preventDefault в webglcontextlost не вызван' : '✓ контекст вернулся');
+      phase = gl.isContextLost() ? 'потерян навсегда' : 'работает';
+    }
+    if (phase !== 'потерян навсегда') requestAnimationFrame(cycle);
+  }
+  requestAnimationFrame(cycle);
+  // Полоску и рамку рисуем сразу после кадра сцены: оборачиваем frame (его зовут по имени в requestAnimationFrame).
+  const sceneFrame = frame;
+  frame = (time) => {
+    sceneFrame(time);
+    if (gl.isContextLost()) return;
+    const w = gl.drawingBufferWidth;
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(Math.floor((time / 1000) * w) % w, 6, 8, 3);
+    gl.clearColor(1, 1, 1, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.disable(gl.SCISSOR_TEST);
+    if (restored) showFrame(true);
+  };
+}`
+
 export const contextGuardTask = exercise({
   id: 'webgl-context-guard',
   title: 'Контекст потерян — рисунок не вернулся',
@@ -919,6 +1020,7 @@ export const contextGuardTask = exercise({
   kind: 'bug',
   env: 'webgl',
   size: [64, 64],
+  demo: DEMO_CONTEXT_LOSS,
   starter: `const gl = canvas.getContext('webgl2', { antialias: false });
 ${HELPERS}
 let program, rafId = 0, framesDrawn = 0;

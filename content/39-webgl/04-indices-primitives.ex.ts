@@ -105,6 +105,35 @@ const ORANGE = '[255, 153, 51, 255]';
 
 // ───────────────────────── демо для превью задач-функций ─────────────────────────
 
+/**
+ * Демо превью для задач, где картинка у заготовки и решения одна и та же (переделка «под капотом»):
+ * рамка по краю холста — зелёная, если сделано как надо, красная — если нет; подробности — в консоли.
+ */
+const FRAME = `
+  function showFrame(ok, text) {
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, t = Math.max(1, Math.round(Math.min(w, h) / 16));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.clearColor(ok ? 0.2 : 0.85, ok ? 0.7 : 0.25, ok ? 0.35 : 0.2, 1);
+    for (const [x, y, sw, sh] of [[0, 0, w, t], [0, h - t, w, t], [0, 0, t, h], [w - t, 0, t, h]]) {
+      gl.scissor(x, y, sw, sh);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+    gl.disable(gl.SCISSOR_TEST);
+    if (text) console.log((ok ? '✓ ' : '✗ ') + text);
+  }`;
+
+const DEMO_THOUSAND = `
+{ // ── демо для превью (тесты его не видят) ──${FRAME}
+  const divisor = (loc) => (loc < 0 ? 0 : gl.getVertexAttrib(loc, gl.VERTEX_ATTRIB_ARRAY_DIVISOR));
+  const enabled = (loc) => loc >= 0 && gl.getVertexAttrib(loc, gl.VERTEX_ATTRIB_ARRAY_ENABLED);
+  console.log('aOffset: буфер включён', enabled(aOffset), '· divisor', divisor(aOffset), '(ждём true · 1)');
+  console.log('aColor: буфер включён', enabled(aColor), '· divisor', divisor(aColor), '(ждём true · 1)');
+  console.log('сколько draw call в кадре — в строке под холстом');
+  showFrame(enabled(aOffset) && enabled(aColor) && divisor(aOffset) === 1 && divisor(aColor) === 1,
+    'сдвиг и цвет — из буферов экземпляров (vertexAttribDivisor 1)');
+}`;
+
 const DEMO_GRID = `
 { // ── демо для превью (тесты его не видят) ──
   try {
@@ -919,6 +948,7 @@ export const thousandQuads = exercise({
   level: 'M',
   env: 'webgl',
   size: [80, 50],
+  demo: DEMO_THOUSAND,
   starter: `
 const gl = canvas.getContext('webgl2', { antialias: false });
 ${HELPERS}${SHADERS_INSTANCED}

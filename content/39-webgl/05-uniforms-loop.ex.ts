@@ -286,8 +286,19 @@ const DEMO_CLOCK = `
     console.log(rows.join('\\n'));
     console.log('вкладка спала 5 секунд (с 1033 до 6033): dt обрезан до maxDt = 0.1, time не прыгнул');
     const last = clock.tick(6066);
-    showResult(Math.abs(last.time - 0.1 - 0.016 - 0.017 - 0.017 - 0.016 - 0.017) < 1e-9, 'time после 6066 мс ждём 0.183 с, получили ' + last.time.toFixed(3));
-  } catch (e) { console.log('ошибка:', e.message); }
+    // 0 + 0.016 + 0.017 + 0.1 (сон обрезан) + 0.017 + 0.016
+    showResult(Math.abs(last.time - 0.166) < 1e-6 && Math.abs(last.dt - 0.016) < 1e-6,
+      'после 6066 мс ждём dt 0.016 с и time 0.166 с, получили dt ' + last.dt.toFixed(3) + ', time ' + last.time.toFixed(3));
+  } catch (e) { showResult(false, 'ошибка: ' + e.message); }
+}`;
+
+const DEMO_RESIZE = `
+{ // ── демо для превью (тесты его не видят) ──
+  // Экран стал плотнее: CSS 48×48 при dpr 2 → буфер 96×96 (на странице холст того же размера, пикселей больше).
+  resize(48, 48, 2);
+  draw();
+  console.log('после resize(48, 48, 2): холст', canvas.width + '×' + canvas.height,
+    '· VIEWPORT', Array.from(gl.getParameter(gl.VIEWPORT)).join(', '), '(ждём 0, 0, 96, 96 — квадрат по центру)');
 }`;
 
 const DEMO_SETTERS = `
@@ -300,7 +311,7 @@ const DEMO_SETTERS = `
     const read = (name) => { const v = gl.getUniform(program, gl.getUniformLocation(program, name)); return typeof v === 'object' ? Array.from(v) : [v]; };
     console.log('uTime →', read('uTime'), '· uColor →', read('uColor'), '· uLights[1] →', read('uLights[1]'), '· uFlag →', read('uFlag'));
     showResult(read('uTime')[0] === 1.5 && read('uLights[1]')[3] === Math.fround(0.8) && Object.keys(setters).length === 8, 'три uniform записаны одним setUniforms, лишнее имя пропущено');
-  } catch (e) { console.log('ошибка:', e.message); }
+  } catch (e) { showResult(false, 'ошибка: ' + e.message); }
 }`;
 
 // ───────────────────────── задачи ─────────────────────────
@@ -735,6 +746,7 @@ export const resizeBug = exercise({
   kind: 'bug',
   env: 'webgl',
   size: [64, 64],
+  demo: DEMO_RESIZE,
   starter: `
 const gl = canvas.getContext('webgl2', { antialias: false });
 ${HELPERS}
