@@ -147,6 +147,8 @@ function previewDevBuild(): Plugin {
 }
 
 export default defineConfig({
+  // GitHub Pages serves this project from /react-academy/; local development stays at /.
+  base: process.env.GITHUB_ACTIONS ? '/react-academy/' : '/',
   plugins: [
     previewDevBuild(),
     lessonMeta(),
