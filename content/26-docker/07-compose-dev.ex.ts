@@ -905,6 +905,7 @@ export const hostnameQuiz = quiz({
 
 export const composeLab = lab({
   id: 'compose-dev-lab',
+  samplesFromDocs: true,
   title: 'Две службы в одной сети',
   level: 'M',
   goal: 'Поднять одной командой nginx и маленький «api», убедиться, что `web` обращается к `api` по имени сервиса, что порт `api` с компьютера недоступен, и убрать всё через `down`.',

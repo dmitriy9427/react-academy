@@ -703,6 +703,7 @@ export const stageOrderQuiz = quiz({
 
 export const multiStageLab = lab({
   id: 'docker-multistage-lab',
+  samplesFromDocs: true,
   title: 'Multi-stage: что остаётся в итоговом образе',
   level: 'M',
   goal: 'Собрать образ из двух стадий и убедиться, что тяжёлый файл сборочной стадии в итоговый образ не попал, а с `--target` он на месте.',

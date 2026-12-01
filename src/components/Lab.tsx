@@ -5,6 +5,8 @@ import { checkLabOutput } from '../engine/lab';
 import { progress, useProgress } from '../state/progress';
 import { Inline } from './Inline';
 import { useLessonId } from './LessonContext';
+import { TerminalReplay } from './viz/term/TerminalReplay';
+import { framesFromLab } from './viz/term/term';
 
 /** Пройденные шаги лабы храним в черновиках: ученик возвращается к лабе после долгой сборки или на другой день. */
 const readPassed = (raw: string | undefined): number[] => {
@@ -26,6 +28,7 @@ export function Lab({ data }: { data: LabDef }) {
 
   const checked = data.steps.map((s, i) => (s.check ? i : -1)).filter((i) => i >= 0);
   const done = checked.filter((i) => isSolved || passed.includes(i)).length;
+  const hasReplay = framesFromLab(data).length > 0;
 
   const pass = (index: number) => {
     if (passed.includes(index)) return;
@@ -60,6 +63,12 @@ export function Lab({ data }: { data: LabDef }) {
         <p className="muted small">
           Команды выполняются в твоём терминале, не в браузере. Проверка — по выводу, который ты вставишь.
         </p>
+        {hasReplay && (
+          <details className="lab-replay">
+            <summary>Нет терминала под рукой? Посмотри запись прогона</summary>
+            <TerminalReplay lab={data} />
+          </details>
+        )}
       </div>
       <ol className="lab-steps">
         {data.steps.map((step, i) => (

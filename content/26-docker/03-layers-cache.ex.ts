@@ -793,6 +793,7 @@ export const sizeQuiz = quiz({
 
 export const cacheLab = lab({
   id: 'docker-cache-lab',
+  samplesFromDocs: true,
   title: 'Кэш слоёв: что пересобирается, а что нет',
   level: 'M',
   goal: 'Собрать образ несколько раз и увидеть на деле, какие шаги берутся из кэша после правки исходника и после правки списка зависимостей; убедиться, что `.dockerignore` сокращает контекст сборки.',

@@ -890,6 +890,7 @@ const LAST_RUN = `gh run view $(gh run list --limit 1 --json databaseId --jq '.[
 
 export const pipelineLab = lab({
   id: 'pipeline-artifact-concurrency-lab',
+  samplesFromDocs: true,
   title: 'Пайплайн: параллельные проверки, артефакт и отмена устаревших запусков',
   level: 'M',
   goal: 'Собрать workflow с jobs `lint` и `test` (параллельно), `build` (после них, сохраняет артефакт) и `deploy` (берёт артефакт и выполняется только на `main`). Увидеть, что артефакт доходит до `deploy` без пересборки, а при двух быстрых коммитах устаревший запуск отменяется.',

@@ -691,6 +691,7 @@ export const cacheQuiz = quiz({
 
 export const nginxLab = lab({
   id: 'nginx-spa-lab',
+  samplesFromDocs: true,
   title: 'nginx для SPA: маршруты, кэш и сжатие',
   level: 'M',
   goal: 'Собрать образ `nginx:alpine` с игрушечным SPA и проверить `curl`-ом: клиентский маршрут отдаёт `index.html`, несуществующий ассет даёт 404, у ассета и `index.html` разные заголовки кэширования, ответы сжимаются.',

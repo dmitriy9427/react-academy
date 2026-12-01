@@ -1,0 +1,125 @@
+/* ================= TerminalReplay: запись прогона лабы ================= */
+.term-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.term-progress {
+  font: 600 13px var(--font-mono);
+  color: var(--text-2);
+}
+
+/* Окно терминала тёмное в обеих темах — так выглядит большинство настоящих терминалов */
+.term-window {
+  --term-bg: #15161c;
+  --term-bar: #22232c;
+  --term-fg: #d9d9e3;
+  --term-dim: #8a8a9c;
+  --term-prompt: #4cc98a;
+  --term-mark: #f0b04a;
+  --term-mark-bg: rgb(240 176 74 / 0.14);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--term-bg);
+}
+.term-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: var(--term-bar);
+  color: var(--term-dim);
+  font: 12px var(--font-mono);
+}
+.term-dots {
+  display: inline-flex;
+  gap: 5px;
+}
+.term-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #4a4b58;
+}
+.term-body {
+  max-height: 420px;
+  overflow: auto;
+  padding: 10px 0;
+  color: var(--term-fg);
+  font: 12.5px/1.55 var(--font-mono);
+  white-space: pre;
+}
+.term-body:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.term-frame + .term-frame {
+  margin-top: 10px;
+}
+.term-frame > div {
+  /* Подсветка тянется на всю ширину прокрутки, а не только до края окна */
+  min-width: max-content;
+  padding: 0 12px;
+  border-left: 3px solid transparent;
+}
+.term-comment {
+  color: var(--term-dim);
+}
+.term-note {
+  white-space: pre-wrap;
+  min-width: 0 !important;
+}
+.term-note code {
+  color: var(--term-fg);
+  background: none;
+}
+.term-prompt {
+  color: var(--term-prompt);
+  font-weight: 700;
+}
+.term-cmd {
+  color: #fff;
+}
+.term-mark {
+  background: var(--term-mark-bg);
+  border-left-color: var(--term-mark) !important;
+}
+.term-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.1em;
+  vertical-align: text-bottom;
+  background: var(--term-fg);
+  animation: term-blink 1s steps(1) infinite;
+}
+@keyframes term-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.term-legend {
+  color: var(--warn);
+  font-weight: 700;
+}
+
+/* Запись внутри лабы — под раскрывашкой */
+.lab-replay {
+  margin: 0 0 12px;
+}
+.lab-replay > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent-2);
+}
+.lab-replay > .viz {
+  margin-top: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .term-caret {
+    animation: none;
+  }
+}

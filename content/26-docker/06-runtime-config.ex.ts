@@ -614,6 +614,7 @@ export const runtimeQuiz = quiz({
 
 export const runtimeLab = lab({
   id: 'runtime-config-lab',
+  samplesFromDocs: true,
   title: 'Один образ — разные окружения',
   level: 'M',
   goal: 'Собрать образ nginx, который при старте создаёт `config.js` из переменной окружения, и запустить его дважды с разными значениями; увидеть, что без обязательной переменной контейнер отказывается стартовать.',

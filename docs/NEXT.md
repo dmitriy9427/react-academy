@@ -1,24 +1,28 @@
 # Следующая сессия — начинать отсюда
 
-**Готово (2026-11-27):** модуль 38 «Свой растеризатор» проверен Opus (уроки 01–08 ✅), добавлен в
-`WALKTHROUGH_REQUIRED` и закоммичен.
+**Готово (2026-12-01, Opus):** иллюстрации — компонент `TerminalReplay` (`src/components/viz/term/`): запись прогона лабы
+по её же данным. Встроен во все лабы и вставлен в теорию 22/03, 23/03, 24/01, 26/01.
 
 ## Следующая задача
 
-Очереди Sonnet и Opus **пусты**: остались только пункты «Отложено пользователем» (SONNET-TASKS.md, с строки 273) и
-«Оставить как есть» (OPUS-TASKS.md, модули 26–27). Следующую задачу выбирает пользователь — новый модуль, этап 5
-(пробные собеседования: «проведи собеседование по волне N») или сессия 3D-трека.
+**Sonnet:** SONNET-TASKS.md, «Часть XVI — Иллюстрации» — вставить `<TerminalReplay>` в теорию остальных уроков с лабами.
+Прочитать:
+- задачу в SONNET-TASKS.md (раздел «Часть XVI»);
+- [ILLUSTRATIONS.md](ILLUSTRATIONS.md) — строки таблиц модулей 22–28 со словом `TerminalReplay` (`grep -n TerminalReplay docs/ILLUSTRATIONS.md`);
+- образец вставки — `content/26-docker/01-containers-images.mdx` (поиск `TerminalReplay`): абзац «что увидеть» + компонент;
+- для каждого урока — шаги его лабы в `.ex.ts` (`title`, `commands`, `check.sample`); номера `steps` — с единицы.
+
+**Opus (следующая сессия иллюстраций):** `GitGraphViz` для модуля 25 — ILLUSTRATIONS.md, «Порядок работ», п. 2.
 
 ## Состояние рабочего дерева
 
-**Не закоммичено (чужое, не трогать без задачи):** `content/39-webgl/*.ex.ts` (01, 02, 04, 05, 09, 11, 13) и
-`content/webgl.test.ts` (сверка превью сеткой 8×8 в Chrome — незаконченная работа по модулю 39). Файл
-`content/zz-exp.test.ts` (чужой черновик) **всегда падает**, полный прогон — с `--exclude content/zz-exp.test.ts`.
+Всё закоммичено. Файл `content/zz-exp.test.ts` (чужой черновик), если появится, **всегда падает** — полный прогон с
+`--exclude content/zz-exp.test.ts`.
 
 ## Проверка
 
 ```bash
-npm test -- --reporter=dot --exclude content/zz-exp.test.ts 2>&1 | tail -4
+npx vitest run src/components/viz/term content/content.test.ts --reporter=dot 2>&1 | tail -4
 ```
 
 ```bash

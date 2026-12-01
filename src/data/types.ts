@@ -238,6 +238,8 @@ export interface LabDef {
   /** Что должно быть установлено: «Node.js 20+», «Docker». */
   requires?: string[];
   steps: LabStep[];
+  /** Эталоны вывода написаны по документации: лабу не прогоняли. Запись прогона (TerminalReplay) так и подписывается. */
+  samplesFromDocs?: boolean;
   /** Команды уборки после лабы. */
   cleanup?: string;
 }

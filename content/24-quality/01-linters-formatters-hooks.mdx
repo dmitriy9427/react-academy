@@ -391,6 +391,12 @@ export default {
 
 Ловушка из лабы. Файл `eslint.config.js` у нас в `ignores`, но lint-staged всё равно передаёт его ESLint (он в коммите). ESLint в таком случае пишет **предупреждение** `File ignored because of a matching ignore pattern`, а `--max-warnings 0` превращает его в ошибку, и первый же коммит падает. Лечится ключом `--no-warn-ignored`. Мы споткнулись об это при проверке лабы — не пропускайте ключ.
 
+Как это выглядит при коммите — запись двух шагов лабы: сначала чистый код проходит хук, потом `==` вместо `===` его
+останавливает. Обрати внимание: `↓ prettier --write` — следующая команда шаблона пропущена после упавшего ESLint,
+`Reverting to original state` — файлы возвращены, `exit=1` — коммит не создан.
+
+<TerminalReplay lab={ex.qualityLab} steps={[10, 11]} title="Запись: git commit → husky → lint-staged" />
+
 <Exercise data={ex.lintStagedPlanExercise}>
 Реализуйте `lintStagedPlan(config, stagedFiles)`: какие команды и с какими файлами запустит lint-staged. Главное — сопоставление шаблонов (по имени и по пути) и обработка функции.
 </Exercise>

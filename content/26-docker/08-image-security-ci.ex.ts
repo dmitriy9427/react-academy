@@ -649,6 +649,7 @@ export const nonRootQuiz = quiz({
 
 export const securityLab = lab({
   id: 'image-security-lab',
+  samplesFromDocs: true,
   title: 'Плохой и хороший образ',
   level: 'M',
   goal: 'Собрать два образа одного приложения: плохой (`node:22`, работает от root, секрет в `ARG`) и хороший (`node:22-alpine`, пользователь `node`). Увидеть, от какого пользователя запускается процесс, найти «секрет» в истории образа и сравнить размеры.',

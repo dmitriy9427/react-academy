@@ -871,6 +871,7 @@ export const dataAfterRmQuiz = quiz({
 
 export const containersLab = lab({
   id: 'docker-containers-lab',
+  samplesFromDocs: true,
   title: 'Первые контейнеры: запуск, порты, журнал, потеря данных',
   level: 'J',
   goal: 'Запустить `hello-world`, поднять nginx на порту 8080 и открыть его через `curl`, посмотреть `ps`, `logs`, `exec`, убедиться, что файл в контейнере переживает `stop`/`start`, но исчезает после `rm`.',

@@ -22,6 +22,7 @@ import './styles/viz-a11y.css';
 import './styles/viz-ds.css';
 import './styles/viz-anim.css';
 import './styles/viz-ci.css';
+import './styles/viz-term.css';
 import './styles/viz-math.css';
 import './styles/viz-three.css';
 import './styles/viz-r3f.css';

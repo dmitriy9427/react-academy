@@ -131,6 +131,7 @@ import { OffsetViz } from './viz/anim/OffsetViz';
 import { SvgPathViz } from './viz/anim/SvgPathViz';
 import { PathEditor } from './viz/anim/PathEditor';
 import { CiCanary, CiGraph, CiPrPreview, CiRuns } from './viz/ci/CiViews';
+import { TerminalReplay } from './viz/term/TerminalReplay';
 import { VectorViz } from './viz/math/VectorViz';
 import { UnitCircle } from './viz/math/UnitCircle';
 import { MatrixViz } from './viz/math/MatrixViz';
@@ -280,6 +281,7 @@ export const mdxComponents: MDXComponents = {
   PathEditor,
   CiRuns,
   CiGraph,
+  TerminalReplay,
   CiPrPreview,
   CiCanary,
   VectorViz,

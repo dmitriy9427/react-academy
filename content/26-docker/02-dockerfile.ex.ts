@@ -944,6 +944,7 @@ export const shellFormQuiz = quiz({
 
 export const dockerfileLab = lab({
   id: 'docker-dockerfile-lab',
+  samplesFromDocs: true,
   title: 'Свой образ с Node-сервером',
   level: 'M',
   goal: 'Собрать образ с маленьким Node-сервером, запустить его, поменять переменную окружения без пересборки, подменить команду запуска и посмотреть историю слоёв.',
