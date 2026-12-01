@@ -19,9 +19,7 @@
 
 ## Состояние рабочего дерева
 
-**Не закоммичено:** вставки `TerminalReplay` (Sonnet, 30 уроков 22–28 и документы), модуль 25 `viz/git`, модуль 26
-`viz/docker`, `viz/modgraph` для 22–23, `viz/deptree` для 23, `viz/ast` для 24 и 22/05 (Opus; `acorn` добавлен в
-`dependencies` package.json), `viz/trace` для 28/03, `viz/sentry` для 28/01, `viz/burnrate` для 28/04 (Opus). Файл `content/zz-exp.test.ts` (чужой черновик), если появится, **всегда падает** — полный
+**Всё закоммичено** (c2a8842, иллюстрации 22–28). Файл `content/zz-exp.test.ts` (чужой черновик), если появится, **всегда падает** — полный
 прогон с `--exclude content/zz-exp.test.ts`.
 
 ## Проверка
