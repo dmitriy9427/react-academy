@@ -65,6 +65,10 @@ COPY --from=build /app/dist /usr/share/nginx/html
 
 Выигрыш не только в месте: меньше качать на каждый сервер при деплое, меньше пакетов, в которых бывают уязвимости, и нет исходного кода в образе, который уходит в реестр.
 
+Сравните оба варианта по слоям: какие строки дают слои итогового образа и сколько они весят.
+
+<DockerLayersViz mode="multistage" />
+
 <Quiz data={ex.whyStagesQuiz} />
 
 ## На что ссылается `--from`
@@ -106,6 +110,11 @@ COPY --from=build /app/dist /usr/share/nginx/html
 <Exercise data={ex.stagesExercise}>
 Разберите Dockerfile на стадии: имя, база, наследование, инструкции.
 </Exercise>
+
+Заглянем внутрь обоих образов из лабы. В итоговом образе папка `/data` содержит только `out.txt`. Если собрать стадию
+`build` отдельно (`--target build`), там же лежит и `big.bin` — файл мастерской, который в итоговый образ не копировали.
+
+<TerminalReplay lab={ex.multiStageLab} steps={[2, 3]} title="Запись: итоговый образ против стадии build" />
 
 <Quiz data={ex.targetQuiz} />
 

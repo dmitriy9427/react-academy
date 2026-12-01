@@ -1,0 +1,349 @@
+/* ================= Граф модулей: обход, tree shaking, чанки, хеши, HMR ================= */
+.mg-viz .term-controls {
+  flex-wrap: wrap;
+}
+.mg-viz .term-controls .btn-primary {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.mg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.mg-chips-label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.mg-chips .chip code {
+  background: none;
+  padding: 0;
+  font-size: 12px;
+}
+
+.mg-svg {
+  display: block;
+  margin: 4px auto 8px;
+}
+
+/* стрелки */
+.mg-edge line {
+  stroke: var(--text-3);
+  stroke-width: 2;
+}
+.mg-arrowhead {
+  fill: var(--text-3);
+}
+.mg-edge.mg-lazy line:first-child {
+  stroke-dasharray: 6 5;
+}
+.mg-edge.mg-edge-on line:first-child {
+  stroke: var(--ok);
+}
+.mg-edge.mg-edge-hot line:first-child {
+  stroke: var(--accent);
+  stroke-width: 3.5;
+}
+.mg-edge line.mg-hit {
+  stroke: transparent;
+  stroke-width: 16;
+  cursor: pointer;
+}
+.mg-edge:hover line:first-child,
+.mg-edge:has(.mg-hit:focus-visible) line:first-child {
+  stroke: var(--accent);
+  stroke-width: 3.5;
+}
+.mg-hit:focus {
+  outline: none;
+}
+
+/* узлы */
+.mg-node rect {
+  fill: var(--bg-elev);
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+.mg-node.mg-click {
+  cursor: pointer;
+}
+.mg-node.mg-click:hover rect,
+.mg-node.mg-click:focus-visible rect {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.mg-node:focus {
+  outline: none;
+}
+.mg-name {
+  font: 700 13px var(--font-mono);
+  fill: var(--text);
+}
+.mg-pkg,
+.mg-badge {
+  font: 600 10.5px var(--font-sans);
+  fill: var(--text-2);
+  text-anchor: end;
+}
+.mg-line {
+  font: 12px var(--font-mono);
+  fill: var(--text);
+}
+.mg-line.mg-dim {
+  fill: var(--text-3);
+  font-family: var(--font-sans);
+}
+.mg-line.mg-used {
+  fill: var(--ok);
+  font-weight: 600;
+}
+.mg-line.mg-unused {
+  fill: var(--text-3);
+  text-decoration: line-through;
+}
+.mg-line.mg-flag {
+  fill: var(--violet);
+}
+
+.mg-node.mg-ok rect {
+  fill: var(--ok-soft);
+  stroke: var(--ok);
+}
+.mg-node.mg-cur rect {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.mg-node.mg-skip rect {
+  fill: var(--warn-soft);
+  stroke: var(--warn);
+  stroke-width: 2.5;
+}
+.mg-node.mg-dead rect {
+  fill: var(--fail-soft);
+  stroke: var(--fail);
+  stroke-width: 3;
+}
+.mg-node.mg-out rect {
+  fill: var(--bg-sunken);
+  stroke-dasharray: 4 4;
+}
+.mg-node.mg-out .mg-name {
+  fill: var(--text-3);
+}
+.mg-node.mg-edited rect {
+  stroke-width: 3.5;
+}
+
+/* цвета чанков */
+.mg-c0 {
+  --mg-c: var(--accent);
+}
+.mg-c1 {
+  --mg-c: var(--violet);
+}
+.mg-c2 {
+  --mg-c: var(--ok);
+}
+.mg-c3 {
+  --mg-c: var(--warn);
+}
+.mg-c4 {
+  --mg-c: var(--info);
+}
+.mg-node.mg-chunk rect {
+  fill: color-mix(in srgb, var(--mg-c) 14%, var(--bg-elev));
+  stroke: var(--mg-c);
+  stroke-width: 2;
+}
+.mg-node.mg-chunk.mg-edited rect {
+  stroke-width: 4;
+}
+.mg-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 3px;
+  background: var(--mg-c);
+  vertical-align: baseline;
+}
+
+/* под графом */
+.mg-out-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 8px 0;
+  font-size: 14px;
+}
+.mg-out-label {
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.mg-out-row code {
+  overflow-wrap: anywhere;
+}
+.mg-reset {
+  margin-left: auto;
+}
+.mg-verdict {
+  padding: 2px 10px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.mg-verdict.mg-good {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.mg-verdict.mg-bad {
+  background: var(--fail-soft);
+  color: var(--fail);
+}
+.mg-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.mg-table {
+  width: 100%;
+  margin: 8px 0;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.mg-table th,
+.mg-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.mg-table th {
+  color: var(--text-2);
+  font-weight: 600;
+}
+.mg-table code {
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.mg-row-changed td {
+  background: var(--warn-soft);
+}
+.mg-row-html td {
+  color: var(--text-2);
+}
+.mg-row-html code {
+  margin-right: 6px;
+}
+
+.mg-why,
+.mg-steps {
+  margin: 6px 0 10px;
+  padding-left: 22px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.mg-why {
+  padding-left: 18px;
+}
+.mg-why-out {
+  color: var(--text-3);
+}
+.mg-step-boundary b {
+  color: var(--ok);
+}
+.mg-step-dead-end b {
+  color: var(--fail);
+}
+
+.mg-code {
+  margin: 6px 0 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-code);
+  font: 12.5px/1.5 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mg-term {
+  margin: 8px 0;
+}
+.mg-term .term-out {
+  white-space: pre-wrap;
+}
+.mg-details {
+  margin: 8px 0;
+  font-size: 13.5px;
+}
+.mg-details summary {
+  cursor: pointer;
+  color: var(--text-2);
+}
+
+.mg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.mg-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  margin-right: 5px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 3px;
+  vertical-align: baseline;
+}
+.mg-legend .mg-key-cur {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.mg-legend .mg-key-skip {
+  background: var(--warn-soft);
+  border-color: var(--warn);
+}
+.mg-legend .mg-key-ok {
+  background: var(--ok-soft);
+  border-color: var(--ok);
+}
+.mg-legend .mg-key-dead {
+  background: var(--fail-soft);
+  border-color: var(--fail);
+}
+.mg-legend .mg-key-out {
+  background: var(--bg-sunken);
+  border-style: dashed;
+}
+.mg-legend .mg-key-lazy {
+  height: 0;
+  border: none;
+  border-top: 2px dashed var(--text-3);
+  border-radius: 0;
+  vertical-align: middle;
+}
+.mg-legend .mg-key-unused {
+  border: none;
+  height: 2px;
+  background: var(--text-3);
+  vertical-align: middle;
+}
+.mg-small {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.mg-table td:first-child {
+  white-space: nowrap;
+}

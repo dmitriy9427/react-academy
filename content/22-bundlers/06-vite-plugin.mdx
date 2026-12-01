@@ -135,6 +135,14 @@ function buildInfo() {
 
 **Имя `virtual:…`** — тоже соглашение (двоеточие в конце первой части помогает отличить такой импорт от пакета из `node_modules`). Для TypeScript нужно объявить тип, иначе редактор скажет «Cannot find module»: в файле `env.d.ts` напишите `declare module 'virtual:build-info' { const version: string; export default version }`.
 
+Вот тот же плагин на настоящем Vite — два шага лабы. В выводе сборки найдите комментарий `// \0virtual:build-info` и
+строку `var _virtual_build_info_default = "1.2.3"`: это код, который вернул `load`. Рядом в функции `greet` уже
+подставлено `Сборка b42` — работа `transform` (о нём следующий раздел). На шаге с dev-сервером смотрите ответы на `curl`:
+`pong` отдаёт собственный адрес плагина (`configureServer`, раздел «Dev-хуки» ниже), а в ответе на `/src/main.js` импорт
+превратился в `/@id/__x00__virtual:build-info`.
+
+<TerminalReplay lab={ex.vitePluginLab} steps={[7, 8]} title="Запись: свой плагин в vite build и в dev-сервере" />
+
 <Quiz data={ex.virtualIdQuiz} />
 
 <Exercise data={ex.virtualModulesExercise}>

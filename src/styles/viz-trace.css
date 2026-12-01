@@ -1,0 +1,370 @@
+/* ================= Трассировка: водопад span-ов, traceparent, критический путь ================= */
+.tw-viz {
+  --tw-browser: var(--info);
+  --tw-api: var(--violet);
+  --tw-stock: var(--ok);
+  --tw-db: var(--warn);
+}
+.tw-svc-browser {
+  --tw-c: var(--tw-browser);
+}
+.tw-svc-api {
+  --tw-c: var(--tw-api);
+}
+.tw-svc-stock {
+  --tw-c: var(--tw-stock);
+}
+.tw-svc-db {
+  --tw-c: var(--tw-db);
+}
+.tw-dim {
+  color: var(--text-3);
+}
+
+/* ---- водопад ---- */
+.tw-wf {
+  margin: 8px 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elev);
+  font-size: 13px;
+  overflow: hidden;
+}
+.tw-row {
+  display: grid;
+  grid-template-columns: minmax(104px, 32%) minmax(0, 1fr);
+  align-items: center;
+  min-height: 30px;
+  border-top: 1px solid var(--border);
+}
+.tw-row:first-child {
+  border-top: none;
+}
+.tw-head {
+  min-height: 24px;
+  font-size: 11.5px;
+  color: var(--text-3);
+  background: var(--bg-sunken);
+}
+.tw-click {
+  cursor: pointer;
+}
+.tw-click:hover {
+  background: var(--bg-sunken);
+}
+.tw-sel,
+.tw-sel:hover {
+  background: var(--accent-soft);
+}
+.tw-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-right: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-right: 1px solid var(--border);
+  align-self: stretch;
+}
+.tw-name > span:last-child,
+.tw-name-btn {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tw-name-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tw-head .tw-name {
+  padding-left: 8px;
+}
+.tw-fold,
+.tw-fold-pad {
+  flex: none;
+  width: 16px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 18px;
+  cursor: pointer;
+}
+.tw-dot {
+  flex: none;
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tw-c);
+}
+.tw-track {
+  position: relative;
+  align-self: stretch;
+  margin: 0 12px 0 8px;
+}
+.tw-tick {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+.tw-tick[data-edge='start'] {
+  transform: translate(0, -50%);
+}
+.tw-tick[data-edge='end'] {
+  transform: translate(-100%, -50%);
+}
+.tw-grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--border);
+}
+.tw-bar {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  border-radius: 3px;
+  background: var(--tw-c);
+}
+.tw-bar-dim {
+  opacity: 0.3;
+}
+.tw-crit {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  border-radius: 3px;
+  background: var(--fail);
+  opacity: 0.75;
+}
+.tw-crit-cur {
+  opacity: 1;
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+.tw-cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--text);
+}
+.tw-dur {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0 4px;
+  font-size: 11.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tw-dur-onbar {
+  color: #fff;
+  font-weight: 600;
+}
+
+/* легенда */
+.mg-legend .tw-key {
+  border: none;
+  background: var(--tw-c);
+}
+.mg-legend .tw-key-bar {
+  background: var(--text-3);
+  opacity: 0.4;
+}
+.mg-legend .tw-key-crit {
+  background: var(--fail);
+  opacity: 0.75;
+}
+.mg-legend .tw-key-cur {
+  background: var(--fail);
+  outline: 2px solid var(--text);
+}
+.mg-legend .tw-key-cursor {
+  width: 0;
+  border-left: 2px solid var(--text);
+  border-radius: 0;
+}
+
+/* ---- подробности span-а ---- */
+.tw-details,
+.tw-mini {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 8px 0;
+  font-size: 13px;
+}
+.tw-details {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-sunken);
+}
+.tw-details dt,
+.tw-mini dt {
+  color: var(--text-3);
+}
+.tw-details dd,
+.tw-mini dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---- traceparent по частям ---- */
+.tw-header {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+.tw-h-ver {
+  color: var(--text-3);
+}
+.tw-h-trace {
+  color: var(--info);
+}
+.tw-h-parent {
+  color: var(--violet);
+  font-weight: 600;
+}
+.tw-h-flags {
+  color: var(--ok);
+  font-weight: 600;
+}
+.tw-h-bad {
+  color: var(--fail);
+  background: var(--fail-soft);
+  border-radius: 3px;
+}
+.tw-hlegend {
+  margin-top: 2px;
+  font-size: 11.5px;
+}
+.tw-ok {
+  color: var(--ok);
+  font-size: 12px;
+}
+.tw-bad {
+  color: var(--fail);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ---- три машины ---- */
+.tw-machines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+.tw-machine {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elev);
+  font-size: 13px;
+}
+.tw-machine-cur {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.tw-machine-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.tw-in {
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--border);
+  font-size: 12px;
+  color: var(--text-2);
+}
+.tw-in .tw-header {
+  display: block;
+}
+.tw-mini {
+  margin: 0;
+  font-size: 12.5px;
+}
+.tw-wait {
+  font-size: 12.5px;
+}
+.tw-store-id {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+/* ---- записи и итоги ---- */
+.tw-viz .tw-records,
+.tw-viz .tw-sum {
+  border-collapse: collapse;
+  font-size: 12.5px;
+  margin: 8px 0;
+}
+.tw-viz .tw-records th,
+.tw-viz .tw-records td,
+.tw-viz .tw-sum td {
+  padding: 4px 10px 4px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.tw-records th {
+  color: var(--text-3);
+  font-weight: 500;
+}
+.tw-records tbody tr {
+  cursor: pointer;
+}
+.tw-records tr.tw-sel td {
+  background: var(--accent-soft);
+}
+.tw-records tr.tw-parent td {
+  background: var(--violet-soft);
+}
+.tw-viz .tw-sum {
+  width: auto;
+  min-width: min(100%, 260px);
+}
+.tw-viz .tw-records th {
+  background: none;
+}
+.tw-sum td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tw-viz .tw-total td {
+  font-weight: 600;
+  border-bottom: none;
+}
+.tw-records code.tw-link {
+  color: var(--violet);
+  font-weight: 600;
+  outline: 1.5px solid var(--violet);
+  border-radius: 3px;
+}
+@media (max-width: 520px) {
+  .tw-row {
+    grid-template-columns: minmax(0, 46%) minmax(0, 1fr);
+  }
+  .tw-track {
+    margin: 0 8px 0 6px;
+  }
+}

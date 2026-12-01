@@ -1,0 +1,280 @@
+/* ================= AST: код ↔ дерево, обход, селекторы, правки, codemod, транспайлер ================= */
+.ast-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  resize: vertical;
+}
+.ast-selector input {
+  font-family: var(--font-mono);
+}
+
+/* код по символам с номерами */
+.ast-ruler {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+  font-family: var(--font-mono);
+}
+.ast-cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 17px;
+  padding: 2px 0;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.ast-cell b {
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.ast-cell i {
+  font-style: normal;
+  font-size: 9.5px;
+  color: var(--text-3);
+}
+.ast-code {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  white-space: pre;
+}
+.ast-code span {
+  cursor: default;
+}
+.ast-m-sel {
+  background: var(--accent-soft);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.ast-m-exit {
+  background: var(--bg-sunken);
+  box-shadow: inset 0 -2px 0 var(--text-3);
+}
+.ast-m-tok {
+  outline: 1.5px solid var(--warn);
+  outline-offset: -1.5px;
+}
+.ast-m-comment {
+  color: var(--text-3);
+  font-style: italic;
+}
+.ast-m-err {
+  background: var(--fail-soft);
+  box-shadow: inset 0 -2px 0 var(--fail);
+}
+.ast-m-match,
+.ast-m-yes {
+  background: var(--ok-soft);
+  box-shadow: inset 0 -2px 0 var(--ok);
+}
+.ast-m-no {
+  background: var(--warn-soft);
+  box-shadow: inset 0 -2px 0 var(--warn);
+}
+
+/* токены */
+.ast-step-title,
+.ast-col-title {
+  margin: 10px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.ast-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.ast-token {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 7px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.ast-token code {
+  font-size: 13px;
+}
+.ast-token small {
+  font-size: 10px;
+  color: var(--text-3);
+}
+.ast-token.active {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+}
+
+/* дерево */
+.ast-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 8px 16px;
+  margin: 6px 0;
+}
+.ast-cols > div {
+  min-width: 0;
+}
+.ast-tree {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+  overflow-x: auto;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.ast-tree-row {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--text);
+  background: none;
+  border: none;
+  border-left: 3px solid transparent;
+  cursor: pointer;
+}
+.ast-tree-row:hover {
+  background: var(--accent-soft);
+}
+.ast-field {
+  color: var(--text-3);
+}
+.ast-type {
+  font-weight: 600;
+}
+.ast-range {
+  color: var(--text-3);
+}
+.ast-tree-row.ast-sel {
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+}
+.ast-tree-row.ast-match {
+  background: var(--ok-soft);
+  border-left-color: var(--ok);
+}
+.ast-tree-row.ast-skipped {
+  background: var(--warn-soft);
+  border-left-color: var(--warn);
+}
+.ast-tree-row.ast-new {
+  background: var(--ok-soft);
+  border-left-color: var(--ok);
+}
+.ast-tree-row.ast-open {
+  border-left-color: var(--accent);
+}
+.ast-tree-row.ast-done {
+  color: var(--text-3);
+}
+.ast-tree-row.ast-done .ast-type {
+  font-weight: 500;
+}
+.ast-tree-row.ast-now-enter {
+  background: var(--accent-soft);
+}
+.ast-tree-row.ast-now-exit {
+  background: var(--bg-elevated, var(--bg));
+  box-shadow: inset 0 0 0 1.5px var(--text-3);
+}
+.ast-details .mg-out-row code {
+  overflow-wrap: anywhere;
+}
+
+/* обход, правки, шаги */
+.ast-log {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.ast-log .term-out {
+  white-space: pre;
+}
+.ast-log-exit {
+  opacity: 0.7;
+}
+.ast-log-now {
+  font-weight: 700;
+}
+.ast-pass {
+  margin: 8px 0 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--border);
+}
+.ast-ok {
+  color: var(--ok);
+}
+.ast-skip {
+  color: var(--warn);
+}
+.ast-steps {
+  margin: 0 0 8px;
+  padding-left: 22px;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.ast-steps code {
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.ast-steps li.ast-ok code {
+  color: inherit;
+}
+.ast-error {
+  display: inline-block;
+  border-radius: 8px;
+}
+
+/* легенда */
+.mg-legend .ast-key-sel,
+.mg-legend .ast-key-open {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.mg-legend .ast-key-tok {
+  border-color: var(--warn);
+}
+.mg-legend .ast-key-comment {
+  border-style: dashed;
+}
+.mg-legend .ast-key-done {
+  background: var(--bg-sunken);
+}
+.mg-legend .ast-key-match,
+.mg-legend .ast-key-yes,
+.mg-legend .ast-key-new {
+  background: var(--ok-soft);
+  border-color: var(--ok);
+}
+.mg-legend .ast-key-no {
+  background: var(--warn-soft);
+  border-color: var(--warn);
+}

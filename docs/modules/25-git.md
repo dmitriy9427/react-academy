@@ -143,3 +143,10 @@ GitFlow: когда что выбирать); теги, `git describe`, выбо
   хеши детерминированы (`c.sh` с «часами» в `.git/clock`); выводы в `check.sample` — из реального запуска. Не проверялось (помечено в тексте): `bisect replay/visualize`, `--term-old/--term-new`, `--no-checkout` в лабе,
   `git push --tags`, поведение bisect при баге, возникающем только в слиянии, `--first-parent`, правило нулевого мажора, semantic-release и changesets, слова автора GitFlow о непрерывной выкладке. Использованы Flow, CodeSteps
   (в браузере не открывал). Тесты (176 по модулю), typecheck, MDX зелёные. Модуль 25 готов.
+
+**Иллюстрации (2026-12-01):** в теории уроков 01–04 стоит запись прогона лабы `TerminalReplay`. Opus добавил
+визуализации из `src/components/viz/git/`: 01 — `GitAreasViz` (после CodeSteps статуса) и `GitGraphViz` с тремя
+исходами слияния; 02 — `GitObjectsViz` (после CodeSteps «Какие объекты появляются»); 03 — `GitGraphViz` для rebase,
+`--onto`, cherry-pick и reflog; 04 — `BisectViz` (после таблицы «как таяли подозреваемые») и `GitGraphViz`
+trunk/GitFlow. Проверено мышью; на 375 px визуализации прокручиваются внутри себя. Попутно: таблица кодов выхода в 04
+раздвигает страницу на телефоне до 391 px (старое, не трогали).

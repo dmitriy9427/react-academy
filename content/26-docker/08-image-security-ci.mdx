@@ -77,6 +77,16 @@ docker build --secret id=npm_token,src=./token.txt .
 
 <Quiz data={ex.buildSecretQuiz} />
 
+Обе проблемы воспроизведены в лабе. Плохой образ печатает `uid=0` (это `root`), хороший — `uid=1000`, обычный
+пользователь. А `docker history --no-trunc` на плохом образе показывает строку `ARG NPM_TOKEN=abc123`: токен читает
+любой, у кого есть образ.
+
+<TerminalReplay lab={ex.securityLab} steps={[2, 3]} title="Запись: root и секрет в истории образа" />
+
+Посмотрите, что `docker history` показывает у трёх вариантов: секрет в `ARG`, секрет файлом с удалением в следующем слое и хороший образ из лабы.
+
+<DockerLayersViz mode="history" />
+
 ### Остальные привычки
 
 - **Закрепляйте версии:** `FROM node:22.11-alpine3.20`, а не `node` и не `node:latest`: завтра `latest` — другой образ, и сборка перестанет быть воспроизводимой. Строже всего — **дайджест**: `FROM node:22-alpine@sha256:…` (хеш содержимого, [урок 01](/learn/26-docker/01-containers-images)); тег можно перезаписать, дайджест — нет.

@@ -81,3 +81,13 @@ browserslist). Задачи: `tokenize` (M), `transformArrow` (S) — мини-�
   `./greet.js` (разрешён встроенным резолвером раньше), `/@id/__x00__virtual:…`, `curl /ping` → `pong`, `handleHotUpdate` → `modules: 0`.
   Лаба проверена вживую (сборка, dev + curl, эксперимент с enforce). Использован Flow; тесты (155), typecheck, MDX зелёные; в браузере не открывал.
   **Модуль 22 готов.**
+
+**Иллюстрации (2026-12-01):** в теории уроков 03–06 стоит запись прогона лабы `TerminalReplay`. `ModuleGraphViz`
+(Opus, `src/components/viz/modgraph/`): 01 — режим `hash` (перед `hashAssetsExercise`); 02 — `graph` (обход по шагам после
+`CodeSteps`), `shake` (перед `treeShakeExercise`), `chunks` (перед `splitChunksExercise`, стрелки переключаются
+`import`/`import()`), `hash` (после таблицы с esbuild; флажок «runtime отдельно»); 03 — `hmr` (перед
+`hmrBoundaryExercise`). 06 — не вставлялся: журнал хуков уже показывает `TerminalReplay` (приоритет B).
+`AstViz` (Opus, 2026-12-01): 05 — режим `transpile` после `arrowToFunction` в «Дерево (AST)»: настоящее дерево, замены
+стрелок обходом «снизу вверх» по шагам (новые узлы подсвечены), генератор печатает текущее дерево, `.bind(this)` для
+`this`. Узлы по ESTree (`Literal`), в подписи — что у Babel это `NumericLiteral`. Задача урока работает на токенах —
+визуализация показывает «настоящий» путь через дерево, логику задачи не меняла.

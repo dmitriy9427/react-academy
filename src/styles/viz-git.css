@@ -1,0 +1,365 @@
+/* ================= Git: граф коммитов, bisect, три области, объекты ================= */
+.git-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.git-viz .term-controls .btn-primary {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+/* Цвета дорожек: у каждой ветки свой */
+.git-lane-0 {
+  --git-c: var(--accent);
+}
+.git-lane-1 {
+  --git-c: var(--violet);
+}
+.git-lane-2 {
+  --git-c: var(--ok);
+}
+.git-lane-3 {
+  --git-c: var(--warn);
+}
+.git-lane-4 {
+  --git-c: var(--info);
+}
+
+.git-edge {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 2.5;
+}
+.git-edge.git-dead {
+  stroke-dasharray: 4 4;
+  opacity: 0.55;
+}
+.git-node circle {
+  fill: var(--bg-elev);
+  stroke: var(--git-c);
+  stroke-width: 2.5;
+}
+.git-node .git-node-id {
+  font: 700 11px var(--font-mono);
+  fill: var(--text);
+  text-anchor: middle;
+}
+.git-node.git-new circle {
+  fill: var(--git-c);
+}
+.git-node.git-new .git-node-id {
+  fill: var(--bg-elev);
+}
+.git-node.git-head circle {
+  stroke-width: 4;
+}
+.git-node.git-dead circle {
+  stroke-dasharray: 3 3;
+  opacity: 0.6;
+}
+.git-node.git-dead .git-node-id {
+  opacity: 0.6;
+}
+.git-dead-note {
+  font: 9px var(--font-sans);
+  fill: var(--text-3);
+  text-anchor: middle;
+}
+.git-ref rect {
+  fill: var(--bg-sunken);
+  stroke: var(--git-c);
+  stroke-width: 1.2;
+}
+.git-ref text {
+  font: 600 10.5px var(--font-mono);
+  fill: var(--text);
+  text-anchor: middle;
+}
+.git-ref-head rect {
+  fill: var(--git-c);
+}
+.git-ref-head text {
+  fill: var(--bg-elev);
+}
+.git-ref-tag rect {
+  stroke: var(--warn);
+  stroke-dasharray: 3 2;
+}
+
+/* Терминал под графом: строки без кадров TerminalReplay */
+.git-term {
+  margin-top: 10px;
+}
+.git-term .term-body {
+  max-height: 190px;
+}
+.git-term .term-body > div {
+  min-width: max-content;
+  padding: 0 12px;
+}
+.git-term-error {
+  color: #ff8b8b;
+}
+.git-input {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.git-input .viz-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.git-help {
+  margin-top: 10px;
+  font-size: 0.88rem;
+  color: var(--text-2);
+}
+.git-help summary {
+  cursor: pointer;
+}
+.git-help code {
+  display: inline-block;
+  margin: 2px 6px 2px 0;
+}
+
+/* bisect */
+.bis-node circle {
+  fill: var(--bg-elev);
+  stroke: var(--border-strong);
+  stroke-width: 2;
+}
+.bis-node text {
+  text-anchor: middle;
+}
+.bis-mark {
+  font: 700 12px var(--font-mono);
+  fill: var(--text);
+}
+.bis-hash {
+  font: 10px var(--font-mono);
+  fill: var(--text-2);
+}
+.bis-tag {
+  font: 600 10.5px var(--font-mono);
+  fill: var(--text-2);
+}
+.bis-lane {
+  font: 10.5px var(--font-sans);
+  fill: var(--text-3);
+}
+.bis-suspect,
+.bis-best {
+  cursor: pointer;
+}
+.bis-suspect circle {
+  stroke: var(--accent);
+  fill: var(--accent-soft);
+}
+.bis-best circle {
+  stroke: var(--accent);
+  stroke-width: 4;
+  fill: var(--accent-soft);
+}
+.bis-suspect:hover circle,
+.bis-best:hover circle {
+  fill: var(--accent);
+}
+.bis-out {
+  opacity: 0.4;
+}
+.bis-good circle {
+  stroke: var(--ok);
+  fill: var(--ok-soft);
+}
+.bis-good {
+  opacity: 0.7;
+}
+.bis-bad circle {
+  stroke: var(--fail);
+  fill: var(--fail-soft);
+}
+.bis-answer circle {
+  stroke: var(--fail);
+  stroke-width: 4;
+  fill: var(--fail);
+}
+.bis-answer .bis-mark {
+  fill: #fff;
+}
+.bis-table {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.bis-table th,
+.bis-table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+}
+.bis-table th:first-child,
+.bis-table td:first-child {
+  text-align: left;
+}
+.bis-row-best {
+  background: var(--accent-soft);
+}
+.bis-row-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bis-row-btn:hover {
+  text-decoration: underline;
+}
+.bis-log {
+  margin: 10px 0 0;
+  padding-left: 1.4em;
+  font-size: 0.88rem;
+}
+.bis-bad-text {
+  color: var(--fail);
+  font-weight: 600;
+}
+.bis-good-text {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+/* три области */
+.git-areas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .git-areas {
+    grid-template-columns: 1fr;
+  }
+}
+.git-area {
+  position: relative;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  transition: border-color 0.2s, background 0.2s;
+}
+.git-area-changed {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.git-area-title {
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.git-area-title span {
+  display: block;
+  font-weight: 400;
+  font-size: 0.8rem;
+  color: var(--text-3);
+}
+.git-area pre {
+  min-height: 4.8em;
+  margin: 8px 0 0;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--bg-code);
+  font: 13px/1.5 var(--font-mono);
+}
+.git-area-empty {
+  color: var(--text-3);
+  font-style: italic;
+}
+.git-area-cmp {
+  margin-top: 6px;
+  font: 600 12px var(--font-mono);
+  color: var(--text-2);
+}
+.git-status-line {
+  margin-top: 10px;
+  font-size: 0.9rem;
+}
+.git-status {
+  white-space: pre;
+  font-weight: 700;
+}
+
+/* объекты .git */
+.obj-col {
+  font: 600 10.5px var(--font-sans);
+  fill: var(--text-3);
+  text-anchor: middle;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.obj-edge {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.6;
+}
+.obj-ref-edge {
+  stroke-dasharray: 4 3;
+}
+.git-arrow {
+  fill: var(--text-3);
+}
+.obj-ref rect {
+  fill: var(--bg-sunken);
+  stroke: var(--text-3);
+  stroke-dasharray: 3 2;
+}
+.obj-ref text {
+  font: 600 11px var(--font-mono);
+  fill: var(--text);
+  text-anchor: middle;
+}
+.obj-node {
+  cursor: pointer;
+}
+.obj-node rect {
+  fill: var(--bg-elev);
+  stroke: var(--obj-c);
+  stroke-width: 1.8;
+}
+.obj-blob {
+  --obj-c: var(--ok);
+}
+.obj-tree {
+  --obj-c: var(--violet);
+}
+.obj-commit {
+  --obj-c: var(--accent);
+}
+.obj-node.obj-new rect {
+  fill: var(--accent-soft);
+  stroke-width: 3;
+}
+.obj-node.obj-open rect,
+.obj-node:hover rect {
+  stroke-width: 3;
+}
+.obj-node:focus-visible {
+  outline: none;
+}
+.obj-node:focus-visible rect {
+  stroke: var(--text);
+}
+.obj-node text {
+  text-anchor: middle;
+}
+.obj-id {
+  font: 700 11px var(--font-mono);
+  fill: var(--obj-c);
+}
+.obj-label {
+  font: 11px var(--font-mono);
+  fill: var(--text-2);
+}

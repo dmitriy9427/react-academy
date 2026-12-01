@@ -77,3 +77,12 @@ bump пакетов и их зависимых, 🔧 `createRegistry` (S) — м
   `file:`-зависимость, `publish` без `pnpm install` падает, pre-режим. Находки: `changeset init` в v3 интерактивный (лаба создаёт `config.json` сама);
   приватные пакеты по умолчанию версий не получают. Не проверялось (помечено в тексте): публичный npmjs.com (`--access public`, 72 часа на unpublish),
   provenance и trusted publishing, GitHub Action, semantic-release. Тесты (148 по модулю), typecheck, MDX зелёные. Модуль 23 закоммичен.
+
+**Иллюстрации (2026-12-01):** в теории уроков 01–04 стоит запись прогона лабы `TerminalReplay`. 02 — `ModuleGraphViz`
+в режиме `sideeffects` перед `sideEffectsQuiz` (библиотека `ui-kit`: поля нет / `false` / `["*.css"]`, «кнопка без стилей»).
+`DepTreeViz` (Opus, 2026-12-01, `src/components/viz/deptree/`): 01 — `semver` перед `satisfiesExercise` (поле для своего
+диапазона, границы каждой части, ★ наивысшая), `install` перед `installExercise` (три набора из тестов задачи, очередь,
+поиск вверх по папкам, решение «поднять / переиспользовать / вложить», диск), `pnpm` перед абзацем про Yarn (npm против
+pnpm на `debug`/`ms`, phantom), `peers` перед абзацем «pnpm ведёт себя похоже» (ERESOLVE как в уроке); 03 — `waves`
+перед `topoOrderExercise` (ромб, цикл `core → app`), `affected` перед `affectedExercise` (файлы из таблицы урока),
+`cache` перед «Turborepo в двух словах» (хеши `2b6b81ab`…`a6367d7b` как в таблице, падение `ui`). 04 (теги) — не делался.

@@ -94,3 +94,10 @@ alpine/slim/distroless, `npm ci --omit=dev`, non-root, `--secret`, закреп�
 Задачи-модели: `imageTags`, `auditDockerfile`, `rolloutPlan`.
 
 **Сделано:** `branchSlug` (J), `imageTags` (M: sha, ветка, PR, semver с `latest`, предрелиз, мажор 0), `auditDockerfile` (M: шесть правил, `USER` — только итоговая стадия), 🔧 `rolloutPlan` (S: раунды Rolling Update, `maxSurge`/`maxUnavailable`, застревание при неготовых новых подах; свойства проверены перебором параметров) + 3 квиза + 🧪 лаба (4 шага, **не прогонялась**). Отличие от плана: добавлена J-задача `branchSlug`; CI-раздел — пример GitHub Actions с `buildx` и кэшем (текстом, без задачи).
+
+**Иллюстрации (2026-12-01):** в теории уроков 01–08 стоит запись прогона лабы `TerminalReplay`. `DockerLayersViz`
+(`src/components/viz/docker/`, Opus): 02 — режим `basic` (строка → слой, размер, когда работает) и `CmdEntrypointViz`
+(восемь строк таблицы сочетаний + свои поля, процесс номер 1); 03 — режим `cache` (удачный/неудачный порядок, правка
+`src/index.js`, `package.json`, `README.md`, возврат файлов, `--no-cache`, журнал `--progress=plain`); 04 — `multistage`
+(одна стадия 1,21 ГБ против двух 53 МБ, `--target build`); 08 — `history` (`ARG NPM_TOKEN`, секрет файлом + `rm`, хороший
+образ). Размеры и время условные, подпись «по документации».

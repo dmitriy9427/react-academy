@@ -1,28 +1,33 @@
 # Следующая сессия — начинать отсюда
 
-**Готово (2026-12-01, Opus):** иллюстрации — компонент `TerminalReplay` (`src/components/viz/term/`): запись прогона лабы
-по её же данным. Встроен во все лабы и вставлен в теорию 22/03, 23/03, 24/01, 26/01.
+**Готово (2026-12-01, Opus):** `BurnRateViz` для 28/04 — `src/components/viz/burnrate/` (модель `burnrate.ts` + тест,
+сверка с выводом самого `sim.mjs` лабы и эталонами `burnRate`/`alertDecision`/`errorBudget`; режимы `budget`,
+`windows`; стили `src/styles/viz-burnrate.css`). Модуль 28 по иллюстрациям закрыт. Очередь Sonnet пуста.
 
 ## Следующая задача
 
-**Sonnet:** SONNET-TASKS.md, «Часть XVI — Иллюстрации» — вставить `<TerminalReplay>` в теорию остальных уроков с лабами.
-Прочитать:
-- задачу в SONNET-TASKS.md (раздел «Часть XVI»);
-- [ILLUSTRATIONS.md](ILLUSTRATIONS.md) — строки таблиц модулей 22–28 со словом `TerminalReplay` (`grep -n TerminalReplay docs/ILLUSTRATIONS.md`);
-- образец вставки — `content/26-docker/01-containers-images.mdx` (поиск `TerminalReplay`): абзац «что увидеть» + компонент;
-- для каждого урока — шаги его лабы в `.ex.ts` (`title`, `commands`, `check.sample`); номера `steps` — с единицы.
-
-**Opus (следующая сессия иллюстраций):** `GitGraphViz` для модуля 25 — ILLUSTRATIONS.md, «Порядок работ», п. 2.
+**Opus:** иллюстрации 29–32 — первая `NodeLoopViz` для 29/01 ([ILLUSTRATIONS.md](ILLUSTRATIONS.md), строка 131 и
+«Порядок работ», п. 8): фазы цикла Node (timers → pending → poll → check → close), где выполняются `process.nextTick` и
+микрозадачи, порядок вывода на примерах урока. Одна сессия — один компонент. Прочитать:
+- задачу «Иллюстрации во всех разделах» в OPUS-TASKS.md (раздел «Очередь»);
+- образец по теме — `src/components/viz/js/LoopEnvViz.tsx` + `loopenv.ts` (цикл браузера); образец модели с тестом —
+  `src/components/viz/burnrate/` (тест сверяет модель с `solution` задач урока через `new Function`; режимы через
+  `mode`; общие `Chips`, `Legend` — из `modgraph/ModuleGraphViz.tsx`);
+- 29/01 `content/29-nodejs/01-event-loop.mdx` (250 строк): «Фазы цикла» (69–103, там `Flow`), «Таймеры» (104–113),
+  «nextTick и микрозадачи» (114–159, `CodeSteps`), «setTimeout(0) против setImmediate» (160–172); эталоны — `solution`
+  в `01-event-loop.ex.ts`: `timerOrder` (строка 39), `createLoop` (237); квиз `loopOrderQuiz` (3).
 
 ## Состояние рабочего дерева
 
-Всё закоммичено. Файл `content/zz-exp.test.ts` (чужой черновик), если появится, **всегда падает** — полный прогон с
-`--exclude content/zz-exp.test.ts`.
+**Не закоммичено:** вставки `TerminalReplay` (Sonnet, 30 уроков 22–28 и документы), модуль 25 `viz/git`, модуль 26
+`viz/docker`, `viz/modgraph` для 22–23, `viz/deptree` для 23, `viz/ast` для 24 и 22/05 (Opus; `acorn` добавлен в
+`dependencies` package.json), `viz/trace` для 28/03, `viz/sentry` для 28/01, `viz/burnrate` для 28/04 (Opus). Файл `content/zz-exp.test.ts` (чужой черновик), если появится, **всегда падает** — полный
+прогон с `--exclude content/zz-exp.test.ts`.
 
 ## Проверка
 
 ```bash
-npx vitest run src/components/viz/term content/content.test.ts --reporter=dot 2>&1 | tail -4
+npx vitest run src/components/viz/burnrate src/components/viz/sentry src/components/viz/trace src/components/viz/ast src/components/viz/deptree src/components/viz/modgraph src/components/viz/docker src/components/viz/git content/content.test.ts --reporter=dot 2>&1 | tail -4
 ```
 
 ```bash
@@ -31,6 +36,23 @@ npm run typecheck 2>&1 | tail -5
 
 ## Находки
 
+- BurnRateViz (2026-12-01): `hover` браузерной панели двигает `pointermove` у SVG, но координаты, посчитанные до
+  прокрутки, устаревают — после `scrollIntoView` пересчитывать. Лабу с кодом в строке удобно гонять в тесте через
+  `new Function('console', code)` с подменой констант (`START`, `END`, доля ошибок) — так модель сверяется с самой лабой.
+- SentryIssueViz (2026-12-01): бандл и карту для схемы удобно собирать через `source-map-js` (`SourceMapGenerator.addMapping`; без `source` получается запись из одного числа — «код сборщика») и подгонять длину кода под позиции стека урока; тест сверяет с `SourceMapConsumer` по всем колонкам. Выравнивание каретки `^` под символом проверять замером `Range.getBoundingClientRect()`, а не на глаз.
+- TraceWaterfallViz (2026-12-01): таблицы внутри статьи получают `.prose table { width: 100% }` и `.prose td`
+  с отступами 12 px — стили таблиц визуализации писать с префиксом `.tw-viz` (или своим корневым классом), иначе
+  `.prose` побеждает по специфичности и таблица вылезает за рамку на 375 px.
+
+- AstViz (2026-12-01): `acorn` раньше был только транзитивной зависимостью (через espree) — теперь в `dependencies`.
+  Деревья acorn совпадают с espree по полям и порядку (`range`, `ChainExpression`, `Literal.raw`), тесты уроков 24
+  по-прежнему на готовых деревьях из `snippets/ast-fixtures-gen.mjs`.
+- Браузерная панель (DepTreeViz, 2026-12-01): скриншоты приходят в кадре 800 px при `innerWidth` 1024 — координаты
+  для клика считать как `getBoundingClientRect() × 800 / innerWidth`. Ширину страницы на 375 px удобно проверять
+  переходом по урокам через `history.pushState` + `popstate` без перезагрузки.
+
+- Пагинатор урока (`.pager-next` «Дальше →» с длинным названием, например в 23/02) на 375 px раздвигает страницу до
+  388 px — не визуализация, общий стиль страницы; поправить при случае (`overflow-wrap`/`min-width: 0`).
 - Растеризатор (38/06): в среде `game` `performance.now()` **виртуальный** — замеры в песочницах и `demo` делать через
   `Date.now()` с повтором кадра. `tests` и `demo` задачи оборачивать в блок `{ … }`, если в них общие `const`
   (`dot`, `normalize`, `mat4`): ученик может объявить такие же.

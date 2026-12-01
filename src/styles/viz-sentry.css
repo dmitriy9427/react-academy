@@ -1,0 +1,334 @@
+/* ================= Sentry: карточка проблемы, source map, группировка ================= */
+.si-viz {
+  --si-analytics: var(--info);
+  --si-cart: var(--ok);
+  --si-main: var(--violet);
+}
+.si-viz .si-src-analytics {
+  --si-c: var(--si-analytics);
+}
+.si-viz .si-src-cart {
+  --si-c: var(--si-cart);
+}
+.si-viz .si-src-main {
+  --si-c: var(--si-main);
+}
+.si-viz .si-src-none {
+  --si-c: var(--text-3);
+}
+.si-viz .si-dim {
+  color: var(--text-3);
+}
+.si-viz .si-small {
+  font-size: 12px;
+  color: var(--text-3);
+  margin: 2px 0 0;
+}
+.si-viz .si-h {
+  margin: 14px 0 4px;
+  font-size: 14px;
+}
+
+/* ---- шапка проблемы ---- */
+.si-viz .si-issue {
+  margin: 8px 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--fail);
+  border-radius: 8px;
+  background: var(--bg-elev);
+}
+.si-viz .si-issue-title {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.si-viz .si-issue-title b {
+  color: var(--fail);
+}
+.si-viz .si-culprit {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+.si-viz .si-culprit span {
+  color: var(--text-3);
+}
+.si-viz .si-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 6px;
+  font-size: 11.5px;
+}
+.si-viz .si-tags span {
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: var(--bg-sunken);
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+/* ---- стек ---- */
+.si-viz .si-frames {
+  margin: 8px 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elev);
+  overflow: hidden;
+}
+.si-viz .si-frames-head {
+  padding: 4px 10px;
+  font-size: 11.5px;
+  color: var(--text-3);
+  background: var(--bg-sunken);
+}
+.si-viz .si-frame {
+  border-top: 1px solid var(--border);
+}
+.si-viz .si-frame-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.si-viz .si-frame-row:hover {
+  background: var(--bg-sunken);
+}
+.si-viz .si-open .si-frame-row {
+  background: var(--accent-soft);
+}
+.si-viz .si-fold {
+  width: 10px;
+  color: var(--text-3);
+}
+.si-viz .si-fn {
+  font-weight: 600;
+}
+.si-viz .si-file {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.si-viz .si-badge {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 11px;
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.si-viz .si-badge-ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.si-viz .si-badge-new {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.si-viz .si-issue-name .si-badge {
+  margin-left: 6px;
+}
+
+/* ---- код ---- */
+.si-viz pre.si-code {
+  margin: 0;
+  padding: 8px 10px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-code);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre;
+  overflow-x: auto;
+}
+.si-viz .si-how pre.si-code,
+.si-viz .si-details pre.si-code {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin: 6px 0;
+}
+.si-viz .si-gutter {
+  display: inline-block;
+  width: 2ch;
+  margin-right: 1ch;
+  color: var(--text-3);
+  text-align: right;
+  user-select: none;
+}
+.si-viz .si-cur {
+  background: var(--fail-soft);
+}
+.si-viz .si-caret {
+  color: var(--fail);
+  font-weight: 600;
+}
+.si-viz pre.si-code mark {
+  background: color-mix(in srgb, var(--si-c, var(--fail)) 22%, transparent);
+  color: inherit;
+  border-radius: 2px;
+}
+
+/* ---- полоса строки 1 ---- */
+.si-viz .si-strip-wrap {
+  margin: 8px 0 2px;
+}
+.si-viz .si-strip {
+  position: relative;
+  display: flex;
+  height: 22px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  cursor: crosshair;
+}
+.si-viz .si-strip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.si-viz .si-piece {
+  height: 100%;
+  background: color-mix(in srgb, var(--si-c) 35%, transparent);
+  box-shadow: inset -1px 0 0 var(--bg-elev);
+}
+.si-viz .si-piece.si-src-none {
+  background: repeating-linear-gradient(45deg, var(--bg-sunken) 0 3px, var(--border) 3px 5px);
+}
+.si-viz .si-marker {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--fail);
+  pointer-events: none;
+}
+.si-viz .si-strip-scale {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.mg-legend .si-key {
+  background: color-mix(in srgb, var(--si-c) 35%, transparent);
+}
+.mg-legend .si-key.si-src-none {
+  background: repeating-linear-gradient(45deg, var(--bg-sunken) 0 3px, var(--border) 3px 5px);
+}
+
+/* ---- таблицы (префикс .si-viz: иначе .prose table побеждает) ---- */
+.si-viz .si-table-wrap {
+  margin: 8px 0;
+  overflow-x: auto;
+}
+.si-viz table.si-table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.si-viz table.si-table th,
+.si-viz table.si-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.si-viz table.si-table th {
+  font-weight: 500;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.si-viz table.si-table tr.si-hit td {
+  background: var(--accent-soft);
+}
+.si-viz table.si-table tr.si-after td {
+  color: var(--text-3);
+}
+.si-viz table.si-issues td:nth-child(n + 2),
+.si-viz table.si-issues th:nth-child(n + 2) {
+  text-align: right;
+  white-space: nowrap;
+}
+.si-viz .si-issue-name {
+  overflow-wrap: anywhere;
+}
+.si-viz .si-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--si-c);
+}
+.si-viz .si-back {
+  margin: 2px 0 6px;
+}
+.si-viz .si-details {
+  margin: 8px 0;
+  font-size: 13px;
+}
+.si-viz .si-details summary {
+  cursor: pointer;
+  color: var(--text-2);
+}
+
+/* ---- событие ---- */
+.si-viz .si-event {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elev);
+  font-size: 13px;
+}
+.si-viz .si-event-head {
+  overflow-wrap: anywhere;
+}
+.si-viz .si-event-head b {
+  color: var(--fail);
+}
+.si-viz ul.si-event-frames {
+  margin: 6px 0;
+  padding-left: 18px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.si-viz p.si-event-frames {
+  margin: 6px 0;
+  font-size: 12px;
+}
+.si-viz .si-event-frames li {
+  overflow-wrap: anywhere;
+}
+.si-viz .si-event-frames .si-badge {
+  margin-left: 6px;
+}
+.si-viz .si-lineno {
+  text-decoration: line-through;
+  color: var(--text-3);
+}
+.si-viz .si-dropped {
+  text-decoration: line-through;
+  color: var(--text-3);
+}
+.si-viz .si-key-line {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .si-viz .si-badge {
+    margin-left: 0;
+  }
+}

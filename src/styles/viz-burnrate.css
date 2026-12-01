@@ -1,0 +1,167 @@
+/* ================= Скорость сжигания бюджета: два окна и бюджет за 30 дней (28/04) ================= */
+.br-viz {
+  --br-long: var(--info);
+  --br-short: var(--violet);
+}
+.br-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 8px 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elev);
+  touch-action: pan-y;
+  cursor: crosshair;
+  user-select: none;
+}
+.br-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.br-tick {
+  font-size: 11px;
+  fill: var(--text-3);
+  font-family: var(--font-mono);
+}
+.br-incident {
+  fill: var(--fail-soft);
+  opacity: 0.7;
+}
+.br-fire {
+  fill: var(--fail);
+}
+.br-thr {
+  stroke: var(--warn);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.br-thr-label {
+  font-size: 11px;
+  fill: var(--warn);
+}
+.br-line {
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+.br-line.br-long {
+  stroke: var(--br-long);
+}
+.br-line.br-short {
+  stroke: var(--br-short);
+}
+.br-line.br-norm {
+  stroke: var(--text-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.br-line.br-off {
+  opacity: 0.25;
+  stroke-dasharray: 3 3;
+}
+.br-dot {
+  stroke: var(--bg-elev);
+  stroke-width: 2;
+}
+.br-dot.br-long {
+  fill: var(--br-long);
+}
+.br-dot.br-short {
+  fill: var(--br-short);
+}
+.br-cursor {
+  stroke: var(--text-2);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+.br-ev-page line,
+.br-ev-off line {
+  stroke-width: 1.5;
+}
+.br-ev-page line {
+  stroke: var(--fail);
+}
+.br-ev-off line {
+  stroke: var(--ok);
+}
+.br-ev-page text,
+.br-ev-off text {
+  font-size: 11.5px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--bg-elev);
+  stroke-width: 3px;
+}
+.br-ev-page text {
+  fill: var(--fail);
+}
+.br-ev-off text {
+  fill: var(--ok);
+}
+
+/* легенда */
+.br-key {
+  display: inline-block;
+  width: 16px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+.br-key-long {
+  height: 3px;
+  background: var(--br-long);
+}
+.br-key-short {
+  height: 3px;
+  background: var(--br-short);
+}
+.br-key-thr {
+  height: 0;
+  border-top: 2px dashed var(--warn);
+}
+.br-key-norm {
+  height: 0;
+  border-top: 2px dashed var(--text-3);
+}
+.br-key-inc {
+  background: var(--fail-soft);
+}
+.br-key-fire {
+  background: var(--fail);
+}
+
+.br-cursor-ctl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.br-cursor-ctl input {
+  flex: 1;
+  min-width: 0;
+  max-width: 360px;
+}
+.br-readout b {
+  font-variant-numeric: tabular-nums;
+}
+.br-hot {
+  color: var(--fail);
+}
+.br-log {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg-code);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.br-prompt {
+  color: var(--text-3);
+}

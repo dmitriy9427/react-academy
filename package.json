@@ -32,6 +32,7 @@
     "@testing-library/user-event": "^14.6.8",
     "@uiw/react-codemirror": "^4.25.12",
     "@xstate/react": "^6.1.0",
+    "acorn": "^8.19.0",
     "effector": "^23.5.1",
     "effector-react": "^23.3.0",
     "gsap": "^3.15.1",

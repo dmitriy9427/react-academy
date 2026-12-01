@@ -16,12 +16,12 @@
 |---|---|---|
 | 21 E2E | 0 из 4 | есть `AutoWaitViz`, `Fixtures`, `PixelDiff`, `ShrinkViz`; не хватает интерфейса Playwright |
 | 22 Сборщики | 6 из 6 | только `Flow`/`CodeSteps` |
-| 23 Пакеты | 4 из 4 | только `Flow`/`CodeSteps` |
-| 24 Качество кода | 4 из 4 | только `Flow`/`CodeSteps` |
-| 25 Git | 4 из 4 | только `Flow`/`CodeSteps` — граф коммитов ни разу не нарисован |
-| 26 Docker | 8 из 8 | в 02, 03, 05, 08 нет даже `Flow` |
+| 23 Пакеты | 4 из 4 | ✅ 01, 03 — `DepTreeViz`; 02 — `ModuleGraphViz` (2026-12-01); 04 — ещё нет |
+| 24 Качество кода | 4 из 4 | ✅ 02, 03 — `AstViz` (2026-12-01); 01 — `TerminalReplay`; 04 — ещё нет |
+| 25 Git | 4 из 4 | ✅ `GitGraphViz`, `BisectViz`, `GitAreasViz`, `GitObjectsViz` (2026-12-01) |
+| 26 Docker | 8 из 8 | ✅ 02, 03, 04, 08 — `DockerLayersViz`, `CmdEntrypointViz` (2026-12-01); 05, 07 — ещё нет |
 | 27 CI/CD | 2 из 6 | образец `ci/`; 04 hosting и 06 secrets без своих |
-| 28 Наблюдаемость | 3 из 4 | есть `WebVitalsViz` |
+| 28 Наблюдаемость | 3 из 4 | есть `WebVitalsViz`; ✅ 03 — `TraceWaterfallViz`, 01 — `SentryIssueViz`, 04 — `BurnRateViz` (2026-12-01) |
 | 29–32 Node, API, БД, безопасность | 19 из 20 | только `Flow`/`CodeSteps` |
 | 46–49 Архитектура, system design, платформа, за пределами веба | 20 из 20 | только `Flow`/`CodeSteps`/`Sequence` |
 | Остальные (00–20, 33–45, 50–53) | см. «Позже» в конце | в основном есть свои визуализации или живые песочницы |
@@ -39,10 +39,10 @@
 | `TerminalReplay` | проигрывание сессии терминала по шагам: команда → вывод, подсветка важных строк, подпись «запись, не живой терминал»; данные — массив `{ cmd, out, note }` из урока (сверять с `check.sample` лаб) | все «Лаба» в 22–26, 28; 29/04 (`--prof`), 31/03 (`EXPLAIN`) | **A** |
 | `GitGraphViz` | граф коммитов и ссылок (ветки, `HEAD`) с операциями `commit`, `merge` (fast-forward / три стороны), `rebase`, `cherry-pick`, `reset`, `reflog`, `bisect` по шагам | 25/01, 25/03, 25/04; вид объектов (blob/tree/commit) — 25/02 | **A** |
 | `DockerLayersViz` | слои образа по строкам Dockerfile: правка строки или файла → какие слои `CACHED`, какие пересобраны; размер слоёв; режим multi-stage — что попадает в финальный образ | 26/02, 26/03, 26/04, 26/08 | **A** |
-| `ModuleGraphViz` | граф модулей проекта: резолв, tree shaking (серые выброшенные экспорты), чанки code splitting, хеши в именах (что меняется от правки); режим HMR — граница принятия обновления | 22/01, 22/02, 22/03, 22/06; 23/02 (`sideEffects`) | **A** |
-| `DepTreeViz` | `node_modules` на диске: npm (поднятие, дубли версий) против pnpm (хранилище + ссылки); peer-конфликт; режим монорепы — граф пакетов, `affected`, попадания в кэш задач | 23/01, 23/03, 23/04 (теги) | **A** |
-| `AstViz` | код ↔ дерево AST: клик по узлу подсвечивает код и наоборот; селектор ESLint подсвечивает совпавшие узлы; режим codemod — дерево до/после | 24/02, 24/03, 22/05 (транспайлер), 22/02 (разбор импортов) | **A** |
-| `TraceWaterfallViz` | трасса как в Jaeger/Tempo: span'ы по сервисам на шкале времени, критический путь, `traceparent` в каждом запросе | 28/03; 29/05 (middleware), 46/02 (ретраи) | **B** |
+| `ModuleGraphViz` ✅ | граф модулей проекта: резолв, tree shaking (серые выброшенные экспорты), чанки code splitting, хеши в именах (что меняется от правки); режим HMR — граница принятия обновления | 22/01, 22/02, 22/03, 22/06; 23/02 (`sideEffects`) | **A** |
+| `DepTreeViz` ✅ | `node_modules` на диске: npm (поднятие, дубли версий) против pnpm (хранилище + ссылки); peer-конфликт; режим монорепы — граф пакетов, `affected`, попадания в кэш задач | 23/01, 23/03, 23/04 (теги) | **A** |
+| `AstViz` ✅ | код ↔ дерево AST: клик по узлу подсвечивает код и наоборот; селектор ESLint подсвечивает совпавшие узлы; режим codemod — дерево до/после | 24/02, 24/03, 22/05 (транспайлер), 22/02 (разбор импортов) | **A** |
+| `TraceWaterfallViz` ✅ | трасса как в Jaeger/Tempo: span'ы по сервисам на шкале времени, критический путь, `traceparent` в каждом запросе | 28/03; 29/05 (middleware), 46/02 (ретраи) | **B** |
 | `RequestInspector` | имитация вкладки Network: запрос и ответ, статус, заголовки, тело; сценарии урока по шагам | 30/01, 30/02 (вместе с готовым `CacheTimeline`), 32/01, 32/03, 30/05 | **B** |
 | `CrdtViz` | два клиента правят один текст: операции, их порядок, OT-преобразование против CRDT-идентификаторов, итог слияния | 47/04, 48/03, 48/02 (конфликты) | **B** |
 
@@ -119,9 +119,9 @@
 
 | Урок | Что показать | Есть | Что сделать | Тип | Пр. |
 |---|---|---|---|---|---|
-| 01 sentry-sourcemaps | Карточка ошибки: минифицированный стек → source map → строка исходника; группировка событий | `Sequence`, `Flow`, `CodeSteps` | `SentryIssueViz`: переключатель «без карты / с картой», счётчик событий в группе | И | A |
+| 01 sentry-sourcemaps | Карточка ошибки: минифицированный стек → source map → строка исходника; группировка событий | `Sequence`, `Flow`, `CodeSteps`, ✅ `SentryIssueViz` (`stack`, `grouping`; 2026-12-01) | готово | И | A |
 | 02 rum-web-vitals | — | `WebVitalsViz` | достаточно | — | — |
-| 03 logs-tracing | Трасса клика через два сервиса, критический путь | `Sequence`, `Flow` | `TraceWaterfallViz` на трассе из лабы | И | A |
+| 03 logs-tracing | Трасса клика через два сервиса, критический путь | `Sequence`, `Flow`, ✅ `TraceWaterfallViz` (`waterfall`, `propagation`, `critical`; 2026-12-01) | готово; режимы для 29/05 (middleware) и 46/02 (ретраи) — добавить в `trace.ts`/`TraceWaterfallViz` при их очереди | И | A |
 | 04 alerts-slo | Бюджет ошибок и burn rate во времени; почему один порог шумит | `Flow` | `BurnRateViz`: график сжигания с двумя окнами и моментом алерта, числа из симуляции лабы | М | A |
 
 ### 29 Node.js
@@ -220,15 +220,46 @@
    накрытые строки), heredoc и `\` — с приглашением `>`. Встроен во **все** лабы (раскрывашка в `<Lab>`); в теорию
    вставлен в 22/03, 23/03, 24/01, 26/01. Флаг `samplesFromDocs` в `LabDef` (26/*, 27/02, 27/03, 27/06 — лабы не
    прогонялись) добавляет подпись «вывод по документации». В 26/03 эталоны — счётчики, там нужен `DockerLayersViz`.
-   Вставку в теорию остальных уроков делает Sonnet (SONNET-TASKS, часть XVI).
-2. `GitGraphViz` — весь модуль 25.
-3. `DockerLayersViz` — модуль 26.
-4. `ModuleGraphViz` и `DepTreeViz` — модули 22–23.
-5. `AstViz` — 24/02, 24/03, 22/05.
-6. 28: `SentryIssueViz`, `TraceWaterfallViz`, `BurnRateViz`.
-7. Приоритет A в 29–32: `NodeLoopViz`, `BackpressureViz`, `ResolverTreeViz`, `SqlStepsViz`, `BTreeViz`, `TxTimelineViz`, `JwtViz`.
-8. Приоритет A в 46–49: `CrdtViz`, `SwLifecycleViz`; затем B и C.
-9. 21: проверить, можно ли снять настоящий отчёт / Trace Viewer своих тестов через `playwright-core`; иначе `PlaywrightTraceViz`.
+   Вставка в теорию остальных уроков сделана (Sonnet, 2026-12-01): запись стоит у всех 34 уроков
+   22–28 с лабами (22/03–06, 23/01–04, 24/01–04, 25/01–04, 26/01–08, 27/01–06, 28/01–04; в 26/03 — только шаг с размером
+   контекста). Лабы 29/04 и 31/03 из таблицы выше ещё без вставки.
+2. ~~`GitGraphViz`~~ ✅ (Opus, 2026-12-01): `src/components/viz/git/` (`git.ts` + 21 тест, `GitViews.tsx`,
+   `styles/viz-git.css`). Модель — граф коммитов в памяти и подмножество команд (`commit`, `--amend`, `switch`,
+   `branch -d/-D`, `merge --no-ff/--ff-only`, `rebase`, `rebase --onto`, `cherry-pick`, `reset --hard`, `tag`, `log`,
+   `reflog`, `merge-base`; ревизии `HEAD~n`, `HEAD@{n}`, `ORIG_HEAD`); файлов и конфликтов нет. Четыре компонента:
+   `GitGraphViz` (сценарии урока по шагам + поле для своей команды; копии со штрихом, недостижимые — пунктиром) —
+   01 (ff / трёхстороннее / `--no-ff`+`--ff-only`), 03 (rebase, `--onto`, cherry-pick, reflog), 04 (trunk / GitFlow);
+   `BisectViz` (история лабы 25/04: вес и расстояние, путь git 10→5→3→2→1 или свой выбор) — 04; `GitAreasViz` (три
+   версии app.js и буквы статуса по CodeSteps) — 01; `GitObjectsViz` (blob/tree/commit и refs по CodeSteps, клик —
+   `git cat-file -p`) — 02.
+3. ~~`DockerLayersViz`~~ ✅ (Opus, 2026-12-01): `src/components/viz/docker/` (`docker.ts` + 32 теста, `DockerViews.tsx`,
+   `styles/viz-docker.css`). Модель — разбор Dockerfile со стадиями, файлы `COPY` (правила 26/03), ключ слоя хешем
+   цепочкой, пропуск ненужных стадий и `--target`, журнал `--progress=plain`, `docker history` с `|N ИМЯ=значение` у `RUN`,
+   итоговая команда по `ENTRYPOINT`/`CMD`. Режимы: `basic` — 26/02, `cache` — 26/03, `multistage` — 26/04, `history` —
+   26/08; отдельно `CmdEntrypointViz` — 26/02. 26/05 (`RequestInspector`) и 26/07 (`ComposeViz`) — позже, по п. 6–7.
+4. ~~`ModuleGraphViz`~~ ✅ (Opus, 2026-12-01): `src/components/viz/modgraph/` (`modgraph.ts` + 23 теста,
+   `ModuleGraphViz.tsx`, `styles/viz-modgraph.css`). Модель — граф с `deps`/`lazy`, обход в глубину по шагам, `treeShake`
+   и `splitChunks` по правилам эталонов задач 22/02, `sideEffects` пакета (маски), чанки с хешами FNV-1a (ссылки на
+   чанки в тексте, вариант с runtime), `hmrBoundary` с журналом. Режимы: `graph`, `shake`, `chunks`, `hash` — 22/02;
+   `hash` — 22/01; `hmr` — 22/03; `sideeffects` — 23/02. 22/06 — не вставлялся (там `TerminalReplay` с журналом хуков).
+   Режим federation для 46/04 — позже.
+5. ~~`DepTreeViz`~~ ✅ (Opus, 2026-12-01): `src/components/viz/deptree/` (`deptree.ts` + 14 тестов, `DepTreeViz.tsx`,
+   `styles/viz-deptree.css`; граф пакетов — общий `GraphSvg` из `ModuleGraphViz`, теперь экспортирован). Модель —
+   `satisfies` с границами по словам, `installSteps` (очередь, `findNearest` с журналом), `pnpmLayout`, `checkPeers`,
+   `topoWaves` с циклом, `affected` с «кто привёл», `runTasks` (кеш по `hashOf`). Режимы: `semver`, `install`, `pnpm`,
+   `peers` — 23/01; `waves`, `affected`, `cache` — 23/03. 23/04 (теги) и аудит 32/05 — не делались.
+6. ~~`AstViz`~~ ✅ (Opus, 2026-12-01): `src/components/viz/ast/` (`ast.ts` + 23 теста, `AstViz.tsx`,
+   `styles/viz-ast.css`). Разбор — настоящий acorn 8.19 (основа espree; добавлен в `dependencies`), код в визуализации
+   можно править. Модель: токены с типами espree, `flatten` в формате скрипта урока, `deepestAt`, `walkEvents`,
+   мини-esquery, `preferDotFixes`/`applyFixes`/`fixPasses`, `renameImport`/`replaceCalls` по эталонам 24/03 с ролями,
+   `arrowsToFunctions` + `generate`. Режимы: `tree`, `walk`, `selector`, `fix` — 24/02; `codemod` (`migration`
+   `rename`/`calls`) — 24/03; `transpile` — 22/05. 22/02 (разбор импортов) — не вставлялся.
+7. ~~Модуль 28~~ ✅ (Opus, 2026-12-01): `SentryIssueViz` (`viz/sentry/`, 28/01), `TraceWaterfallViz` (`viz/trace/`, 28/03),
+   `BurnRateViz` (`viz/burnrate/`, 28/04: режимы `budget` и `windows`, модель сверена с выводом `sim.mjs` лабы).
+8. **Следующий — 29–32.**
+   Приоритет A в 29–32: `NodeLoopViz`, `BackpressureViz`, `ResolverTreeViz`, `SqlStepsViz`, `BTreeViz`, `TxTimelineViz`, `JwtViz`.
+9. Приоритет A в 46–49: `CrdtViz`, `SwLifecycleViz`; затем B и C.
+10. 21: проверить, можно ли снять настоящий отчёт / Trace Viewer своих тестов через `playwright-core`; иначе `PlaywrightTraceViz`.
 
 Одна сессия — один компонент с моделью и тестом (как `ci/ci.ts` + `ci.test.ts`) и вставка во все его уроки. Готовые
 компоненты, которые надо только проверить и вставить (`CacheTimeline`, `DebounceViz`, `ExportsResolver`, `ReleasePlan`,

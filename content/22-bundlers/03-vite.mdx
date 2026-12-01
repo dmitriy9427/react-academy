@@ -205,6 +205,10 @@ import.meta.hot.prune(() => __vite__removeStyle(__vite__id))
 
 Когда границы нет, сервер отправляет сообщение `{ type: 'full-reload' }`, и клиент вызывает `location.reload()`. В терминале это строка `page reload src/store.js` вместо `hmr update`.
 
+Проверьте таблицу сами: щёлкните по модулю — это «сохранить файл», — а кнопками сверху добавьте или уберите `accept()`. Например, сделайте принимающим `store.js` и снова сохраните `format.js`.
+
+<ModuleGraphViz mode="hmr" />
+
 <Exercise data={ex.hmrBoundaryExercise}>
 Напишите поиск границ: обход вверх по импортёрам с остановкой на принимающих модулях, перезагрузка при тупике, защита от циклов.
 </Exercise>

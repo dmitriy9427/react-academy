@@ -132,6 +132,14 @@ import { SvgPathViz } from './viz/anim/SvgPathViz';
 import { PathEditor } from './viz/anim/PathEditor';
 import { CiCanary, CiGraph, CiPrPreview, CiRuns } from './viz/ci/CiViews';
 import { TerminalReplay } from './viz/term/TerminalReplay';
+import { BisectViz, GitAreasViz, GitGraphViz, GitObjectsViz } from './viz/git/GitViews';
+import { CmdEntrypointViz, DockerLayersViz } from './viz/docker/DockerViews';
+import { ModuleGraphViz } from './viz/modgraph/ModuleGraphViz';
+import { DepTreeViz } from './viz/deptree/DepTreeViz';
+import { TraceWaterfallViz } from './viz/trace/TraceWaterfallViz';
+import { SentryIssueViz } from './viz/sentry/SentryIssueViz';
+import { BurnRateViz } from './viz/burnrate/BurnRateViz';
+import { AstViz } from './viz/ast/AstViz';
 import { VectorViz } from './viz/math/VectorViz';
 import { UnitCircle } from './viz/math/UnitCircle';
 import { MatrixViz } from './viz/math/MatrixViz';
@@ -282,6 +290,18 @@ export const mdxComponents: MDXComponents = {
   CiRuns,
   CiGraph,
   TerminalReplay,
+  GitGraphViz,
+  DockerLayersViz,
+  ModuleGraphViz,
+  DepTreeViz,
+  TraceWaterfallViz,
+  SentryIssueViz,
+  BurnRateViz,
+  AstViz,
+  CmdEntrypointViz,
+  BisectViz,
+  GitAreasViz,
+  GitObjectsViz,
   CiPrPreview,
   CiCanary,
   VectorViz,
