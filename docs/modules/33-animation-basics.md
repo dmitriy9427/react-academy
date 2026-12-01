@@ -85,3 +85,16 @@ range)` — прогресс `view()`-таймлайна (M), 🔧 `createViewTr
   (transform против left при блокировке потока). Отличия от плана: нет; на rAF/delta-time ссылка на 06. Визуализации в браузере не открывал.
 - 03 ✅ (Sonnet). 03: fillForwardsQuiz, finishedRejectQuiz, phaseAt (J), reverseFrom (M), 🔧 timingAt (S, фазы, fill, direction, iterationStart), песочница `waapiDemo` (play/pause/reverse/playbackRate, getAnimations). Отличия от плана: добавлена `reverseFrom.remaining`; endDelay и easing — только в теории. Песочница в браузере не открывалась.
 - 05 ✅ (Sonnet). 05: namesQuiz, pairTransitions (J), viewProgress (M, именованные диапазоны + `entry 25% cover 50%`), 🔧 createViewTransitions (S, инъекция capture/play, ready/finished/updateCallbackDone, skipTransition, пропуск предыдущего, откат без поддержки), scrollTimelineQuiz, песочница `viewTransitionDemo` (плитки с startViewTransition + view()). Отличия от плана: задача `createViewTransition` названа `createViewTransitions` (менеджер); FlipViz в теории не вставлялась — ссылка на 04 текстом. Песочница и визуализации в браузере не открывались. **Модуль 33 готов** (01–06).
+
+**Проверка модуля Opus (2026-12-01, «Проверка модулей Sonnet»):** тесты модуля проходят, 33 уже в `WALKTHROUGH_REQUIRED`.
+Выборочно задачи 🔧 `timingAt` (03) и `viewProgress` (05). `timingAt` сверен по шагам со спецификацией Web Animations
+(фазы, active time, исключение «прогресс 1 на целой границе», current iteration, direction) — совпадает. **`viewProgress`
+— ошибка модели:** по спецификации Scroll-driven Animations `entry` кончается на `contain 0%`, `exit` начинается на
+`contain 100%`; у элемента выше области просмотра это `min(h, vp)` и `max(h, vp)`, а в задаче было `h` и `viewport`.
+Исправлены заготовка, решение, разбор, добавлены типичная ошибка и тест на высокий элемент (на старом решении падает);
+в уроке под таблицей диапазонов — абзац про высокий элемент. В 03 переписана «типичная ошибка» про `fill: forwards`
+(удержание бесконечное; беда в том, что значение держит анимация — `commitStyles()` + `cancel()`). Урок 02 прочитан
+целиком глазами новичка; исправлено: «три кадра по 20 мс — 30 fps на секунду» → на отрезке 100 мс; `caf(id)` →
+`cancelAnimationFrame(id)`; фоновый `setInterval` притормаживается, а не «жжёт батарею»; врезка про compositor —
+убрано неверное «`getComputedStyle` форсирует синхронизацию», список свойств на compositor-е сформулирован осторожно.
+Песочницы в браузере не открывались (CLAUDE.md). Уроки Sonnet 02, 03, 05 — ✅ проверены.

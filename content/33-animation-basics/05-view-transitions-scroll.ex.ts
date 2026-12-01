@@ -154,9 +154,10 @@ export const viewProgress = exercise({
 // (элемент начинает входить), и растёт при прокрутке.
 // Именованные диапазоны (в единицах s):
 //   'cover'   — от 0 до viewport + height  (от первого касания до полного ухода);
-//   'entry'   — от 0 до height             (элемент въезжает целиком);
-//   'contain' — от height до viewport      (элемент целиком внутри; если height > viewport, границы меняются местами — возьмите min и max);
-//   'exit'    — от viewport до viewport + height (элемент уезжает).
+//   'contain' — от min(height, viewport) до max(height, viewport)
+//               (элемент целиком внутри; если он выше области — пока он закрывает её целиком);
+//   'entry'   — от 0 до начала contain     (элемент въезжает: для невысокого — от 0 до height);
+//   'exit'    — от конца contain до viewport + height (элемент уезжает: для невысокого — от viewport).
 // range:
 //   строка — имя диапазона целиком ('cover' по умолчанию);
 //   { start: { name, pct }, end: { name, pct } } — как animation-range: entry 25% exit 75%;
@@ -169,11 +170,13 @@ function viewProgress(rect, viewport, range = 'cover') {
   solution: `
 function viewProgress(rect, viewport, range = 'cover') {
   const h = rect.height;
+  const lo = Math.min(h, viewport);
+  const hi = Math.max(h, viewport);
   const bounds = {
     cover: [0, viewport + h],
-    entry: [0, h],
-    contain: [Math.min(h, viewport), Math.max(h, viewport)],
-    exit: [viewport, viewport + h],
+    entry: [0, lo],
+    contain: [lo, hi],
+    exit: [hi, viewport + h],
   };
   const at = ({ name, pct }) => {
     const [from, to] = bounds[name];
@@ -234,6 +237,15 @@ it('contain для элемента выше области просмотра �
   expect(viewProgress({ top: -100, height: 1000 }, VP, 'contain')).toBeCloseTo(0.5, 6);
 });
 
+it('высокий элемент: entry кончается там, где начинается contain, exit начинается там, где contain кончается', () => {
+  // height 1000, viewport 800: entry [0, 800], contain [800, 1000], exit [1000, 1800]
+  const tall = (top) => ({ top, height: 1000 });
+  expect(viewProgress(tall(400), VP, 'entry')).toBeCloseTo(0.5, 6); // s = 400
+  expect(viewProgress(tall(0), VP, 'entry')).toBe(1); // s = 800: закрыл область целиком
+  expect(viewProgress(tall(-200), VP, 'exit')).toBe(0); // s = 1000: низ дошёл до низа области
+  expect(viewProgress(tall(-600), VP, 'exit')).toBeCloseTo(0.5, 6); // s = 1400
+});
+
 it('составной диапазон: entry 25% — cover 50%', () => {
   const range = { start: { name: 'entry', pct: 25 }, end: { name: 'cover', pct: 50 } };
   // start = 50, end = 500; s = 275 -> 0.5
@@ -251,12 +263,14 @@ it('составной диапазон: entry 25% — cover 50%', () => {
       },
       {
         title: 'Границы именованных диапазонов',
-        text: '`cover` — весь путь (`viewport + height`), `entry` — первые `height` пикселей, `exit` — последние `height`, `contain` — середина, пока элемент целиком внутри. Если элемент выше области просмотра, «целиком внутри» невозможно, и спецификация меняет границы местами — отсюда `min`/`max`.',
-        code: `const bounds = {
+        text: '`cover` — весь путь (`viewport + height`), `contain` — середина, пока элемент целиком внутри. Если элемент выше области просмотра, «целиком внутри» невозможно, и `contain` — это время, пока он закрывает область целиком: границы меняются местами, отсюда `min`/`max`. По спецификации `entry` идёт от начала `cover` до начала `contain`, а `exit` — от конца `contain` до конца `cover`. Для невысокого элемента это первые и последние `height` пикселей пути, для высокого — нет.',
+        code: `const lo = Math.min(h, viewport);
+const hi = Math.max(h, viewport);
+const bounds = {
   cover: [0, viewport + h],
-  entry: [0, h],
-  contain: [Math.min(h, viewport), Math.max(h, viewport)],
-  exit: [viewport, viewport + h],
+  entry: [0, lo],
+  contain: [lo, hi],
+  exit: [hi, viewport + h],
 };`,
       },
       {
@@ -272,6 +286,7 @@ it('составной диапазон: entry 25% — cover 50%', () => {
     mistakes: [
       'Считать прогресс от верха элемента до верха области: `cover` начинается, когда элемент **касается нижней** границы.',
       'Забыть `min`/`max` для `contain`: на высоком элементе знаменатель становится отрицательным и прогресс инвертируется.',
+      'Считать `entry` всегда длиной `height`: у элемента выше области въезд заканчивается, когда он закрыл область целиком (`s = viewport`).',
       'Не зажать результат: анимация «уезжает» за 1 при длинной прокрутке.',
       'Путать проценты `entry 25%` и `cover 25%`: проценты берутся от длины именно указанного диапазона.',
     ],
