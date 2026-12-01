@@ -1,32 +1,30 @@
 # Следующая сессия — начинать отсюда
 
-**Готово (2026-12-01, Opus):** `NodeLoopViz` для 29/01 — `src/components/viz/nodeloop/` (модель `nodeloop.ts` + тест:
-сверка с эталоном `createLoop` урока и с настоящим Node — код сценария пишется во временный `.cjs` и запускается
-`process.execPath`; стили `src/styles/viz-nodeloop.css`). Вставлена в 29/01 после `CodeSteps` «Кто за кем» и после
-квиза (`scenario="quiz"`). Очередь Sonnet пуста.
+**Готово (2026-12-01, Opus):** `BackpressureViz` для 29/03 — `src/components/viz/backpressure/` (модель
+`backpressure.ts` + тест: трассы совпадают с настоящим `stream.Writable` и с решениями `createWritable`/`pipe` урока;
+стили `src/styles/viz-backpressure.css`). Вставлена в 29/03 после `CodeSteps` «Правильная запись из быстрого
+источника». Очередь Sonnet пуста.
 
 ## Следующая задача
 
-**Opus:** иллюстрации 29–32 — `BackpressureViz` для 29/03 ([ILLUSTRATIONS.md](ILLUSTRATIONS.md), строка 133 и
-«Порядок работ», п. 8): производитель и потребитель с ползунками скоростей, буфер Writable, порог `highWaterMark`,
-`write() → false`, пауза источника, `drain`; без backpressure — рост памяти. Одна сессия — один компонент. Прочитать:
+**Opus:** иллюстрации 29–32 — `ResolverTreeViz` для 30/03 ([ILLUSTRATIONS.md](ILLUSTRATIONS.md), строка 143 и
+«Порядок работ», п. 8): дерево резолверов запроса и журнал SQL, переключатель DataLoader (N+1 против одного
+`IN (…)`), число запросов к БД. Одна сессия — один компонент. Прочитать:
 - задачу «Иллюстрации во всех разделах» в OPUS-TASKS.md (раздел «Очередь»);
-- образец модели с тестом — `src/components/viz/nodeloop/` (тест сверяет модель с `solution` задач урока через
-  `new Function` и с настоящим Node во временном `.cjs`; общие `Chips`, `Legend` — из `modgraph/ModuleGraphViz.tsx`);
-  образец графика во времени с мышью — `src/components/viz/burnrate/BurnRateViz.tsx`;
-- 29/03 `content/29-nodejs/03-streams-events.mdx` (242 строки): «Backpressure» (130–166, там `CodeSteps` с числами
-  16 КиБ / 6 / 18 КиБ), «pipe, pipeline и асинхронная итерация» (168–200); эталоны — `solution` в
-  `03-streams-events.ex.ts`: `createWritable` (строка 224), `pipeBackpressure` (442); квиз `backpressureQuiz` (3).
+- образец модели с тестом — `src/components/viz/backpressure/` (тест сверяет модель с `solution` задач урока через
+  `new Function` и с настоящим Node; общие `Chips`, `Legend` — из `modgraph/ModuleGraphViz.tsx`);
+- 30/03 `content/30-api/03-graphql.mdx` (202 строки): «Как сервер выполняет запрос: резолверы» (77–107, `Flow`),
+  «Проблема N+1 и DataLoader» (108–141, `CodeSteps`); эталоны — `solution` в `03-graphql.ex.ts`: `execute` (строка 99),
+  `dataLoader` (221); квиз `nPlusOneQuiz` (3).
 
 ## Состояние рабочего дерева
 
-**Всё закоммичено** (NodeLoopViz, 29/01).
-прогон с `--exclude content/zz-exp.test.ts`.
+**Всё закоммичено** (BackpressureViz, 29/03).
 
 ## Проверка
 
 ```bash
-npx vitest run src/components/viz/nodeloop src/components/viz/burnrate src/components/viz/sentry src/components/viz/trace src/components/viz/ast src/components/viz/deptree src/components/viz/modgraph src/components/viz/docker src/components/viz/git content/content.test.ts --reporter=dot 2>&1 | tail -4
+npx vitest run src/components/viz/backpressure src/components/viz/nodeloop src/components/viz/burnrate content/content.test.ts --reporter=dot 2>&1 | tail -4
 ```
 
 ```bash
@@ -35,6 +33,13 @@ npm run typecheck 2>&1 | tail -5
 
 ## Находки
 
+- BackpressureViz (2026-12-01): настоящий `stream.Writable` можно гонять **прямо в тесте** (окружение `node`) на
+  виртуальном времени: свой планировщик вызывает `cb` записи, а между событиями `await new Promise(r => setImmediate(r))`
+  отдаёт управление nextTick. Строка из k символов = k байт, так что порог и длины сравниваются в тех же единицах.
+  Node **не** испускает `drain` после `end()` (`!state.ending` в `afterWrite`), а эталон `createWritable` урока —
+  испускает; в режиме backpressure это не проявляется. `highWaterMark` по умолчанию с Node 22 — 64 КиБ.
+- Проигрывание через `requestAnimationFrame`: не решать «остановиться ли» внутри функции-обновителя `setT(v => …)` —
+  React может вызвать её позже, флаг не успеет выставиться, и анимация пойдёт по кругу. Держать время в ref.
 - NodeLoopViz (2026-12-01): тест модели может запускать **настоящий Node** — `execFileSync(process.execPath, [файл.cjs])`
   (окружение тестов `node`); код сценария брать из той же строки, что показывается на схеме. Для гонок (setTimeout 0 /
   setImmediate) проверять, что каждый запуск совпадает с одним из вариантов модели. Код главного модуля — именно `.cjs`:

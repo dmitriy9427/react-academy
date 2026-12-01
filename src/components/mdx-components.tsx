@@ -140,6 +140,7 @@ import { TraceWaterfallViz } from './viz/trace/TraceWaterfallViz';
 import { SentryIssueViz } from './viz/sentry/SentryIssueViz';
 import { BurnRateViz } from './viz/burnrate/BurnRateViz';
 import { NodeLoopViz } from './viz/nodeloop/NodeLoopViz';
+import { BackpressureViz } from './viz/backpressure/BackpressureViz';
 import { AstViz } from './viz/ast/AstViz';
 import { VectorViz } from './viz/math/VectorViz';
 import { UnitCircle } from './viz/math/UnitCircle';
@@ -299,6 +300,7 @@ export const mdxComponents: MDXComponents = {
   SentryIssueViz,
   BurnRateViz,
   NodeLoopViz,
+  BackpressureViz,
   AstViz,
   CmdEntrypointViz,
   BisectViz,

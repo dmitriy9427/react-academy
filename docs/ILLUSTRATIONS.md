@@ -130,7 +130,7 @@
 |---|---|---|---|---|---|
 | 01 event-loop | Фазы цикла Node (timers → poll → check …), где `nextTick` и микрозадачи | `Flow`×2, `CodeSteps`, ✅ `NodeLoopViz` (сценарии `basic`, `quiz`, `nested`, `timers`; 2026-12-01) | готово | М | A |
 | 02 modules-process | `require` по шагам: резолв, кэш, циклическая зависимость (частично заполненный `exports`) | `Flow`×2, `CodeSteps` | `CodeSteps` достаточно; цикл — маленькая схема двух модулей | М | C |
-| 03 streams-events | Backpressure: буфер, `highWaterMark`, `write() → false`, `drain` | `Flow`×2, `CodeSteps` | `BackpressureViz`: производитель и потребитель с ползунками скоростей | М | A |
+| 03 streams-events | Backpressure: буфер, `highWaterMark`, `write() → false`, `drain` | `Flow`×2, `CodeSteps`, ✅ `BackpressureViz` (2026-12-01) | готово | М | A |
 | 04 workers-profiling | Флеймграф профиля, блокировка цикла против worker | `Flow`×2, `CodeSteps` | `FlameGraphViz` (пригодится и в 13 performance) | И | B |
 | 05 http-server | Запрос через цепочку middleware и обратно | `Flow`, `CodeSteps` | `TraceWaterfallViz` (режим «middleware») или `Sequence` | М | C |
 
@@ -261,7 +261,13 @@
    добавлениями: `ripe: false` — таймер на 0 мс к первому витку не созрел; у I/O `wait` — через сколько фаз poll готов
    колбэк. Тест сверяет вывод с `createLoop` и с **настоящим Node** (код сценария пишется во временный `.cjs` и
    запускается `process.execPath`; квиз — каждый запуск совпадает с одним из двух вариантов модели). Вставлена в 29/01
-   дважды: после `CodeSteps` «Кто за кем» и после квиза (`scenario="quiz"`). Следующий — `BackpressureViz` (29/03).
+   дважды: после `CodeSteps` «Кто за кем» и после квиза (`scenario="quiz"`). ~~`BackpressureViz`~~ ✅ (Opus, 2026-12-01):
+   `src/components/viz/backpressure/` (`backpressure.ts` + 22 теста, `BackpressureViz.tsx`, `styles/viz-backpressure.css`).
+   Источник → буфер Writable → «диск» в виртуальном времени; режимы «слушает write()» / «пишет не глядя», порог 16/64,
+   чанк 2/6/16, ползунки скоростей, график `writableLength` с паузами и `drain`, код с подсветкой строки, журнал, ▶.
+   Тест прогоняет тот же сценарий через **настоящий `stream.Writable`** (между событиями — `setImmediate`) и через
+   решения `createWritable` + `pipe` урока — трассы совпадают. Вставлена в 29/03 после `CodeSteps` backpressure.
+   Следующий — `ResolverTreeViz` (30/03).
    Приоритет A в 29–32: `NodeLoopViz`, `BackpressureViz`, `ResolverTreeViz`, `SqlStepsViz`, `BTreeViz`, `TxTimelineViz`, `JwtViz`.
 9. Приоритет A в 46–49: `CrdtViz`, `SwLifecycleViz`; затем B и C.
 10. 21: проверить, можно ли снять настоящий отчёт / Trace Viewer своих тестов через `playwright-core`; иначе `PlaywrightTraceViz`.

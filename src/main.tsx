@@ -31,6 +31,7 @@ import './styles/viz-trace.css';
 import './styles/viz-sentry.css';
 import './styles/viz-burnrate.css';
 import './styles/viz-nodeloop.css';
+import './styles/viz-backpressure.css';
 import './styles/viz-ast.css';
 import './styles/viz-math.css';
 import './styles/viz-three.css';
