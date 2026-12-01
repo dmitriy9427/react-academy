@@ -189,7 +189,7 @@ happy-dom: фильтр, страницы, карточка, статус, ув�
 Собеседование: «зачем RTK, если есть Redux», «RTK Query против TanStack Query», «где хранить статус загрузки»,
 «listener middleware против саг».
 
-## 07-zustand-practice — Zustand: канбан-доска (S) 🟢
+## 07-zustand-practice — Zustand: канбан-доска (S) ✅
 
 **Статус (Sonnet, 2026-11-24):** 🟢 урок ~5 300 слов прозы (7 500 с кодом), 80 мин. Версия `zustand` 5.1.0.
 Сделано по плану: ТЗ KAN-57 (ASCII-экран, типы `Card`/`Board`, таблица «чьи данные», дерево `features/board`, Flow пути клика);
@@ -222,7 +222,7 @@ middleware; действия вне React (`getState`/`setState`/`subscribe`), t
 Собеседование: «Zustand против Redux и Context», «как избежать лишних ререндеров», «как хранить в localStorage и
 мигрировать».
 
-## 08-tanstack-query-practice — TanStack Query: каталог и лента (S) 🟢
+## 08-tanstack-query-practice — TanStack Query: каталог и лента (S) ✅
 
 **Статус (Sonnet, 2026-11-24):** 🟢 урок ~5 600 слов прозы (7 500 с кодом), 90 мин. Версия `@tanstack/react-query` 5.108.4.
 Сделано по плану: ТЗ CAT-203 (ASCII-экран, типы, таблица «чьи данные», дерево `features/catalog`, Flow пути клика); слои — `QueryClient`
@@ -267,7 +267,7 @@ middleware; действия вне React (`getState`/`setState`/`subscribe`), t
 Собеседование: «`isLoading` против `isFetching`», «как сделать оптимистичное обновление», «зачем фабрика ключей»,
 «где хранить серверные данные и почему не в Redux».
 
-## 09-jotai-practice — Jotai: фильтры каталога и настройки (M→S) 🟢
+## 09-jotai-practice — Jotai: фильтры каталога и настройки (M→S) ✅
 
 **Статус (Sonnet, 2026-11-24):** 🟢 урок ~5 500 слов прозы (7 450 с кодом), 90 мин. Версия `jotai` 3.0.2 (в песочнице; `npm view` показывает ту же).
 Сделано по плану: ТЗ CAT-231 (ASCII-экран, типы, таблица «чьи данные», дерево `features/catalog`, Flow пути ввода в поиск); слой 1 — четыре вида атомов (таблица),
@@ -320,7 +320,7 @@ Jotai: свой `createStore`, `store.sub` за `<Summary>` (`countAtom`, `activ
 сравнения → утечка), `asyncCategories` (S, 🔧 — Suspense и `loadable`).
 Собеседование: «атомарный подход против одного стора», «Jotai против Zustand».
 
-## 10-xstate-practice — XState: оформление заказа (S) 🟢
+## 10-xstate-practice — XState: оформление заказа (S) ✅
 
 **Статус (Sonnet, 2026-11-24):** 🟢 урок ~7 400 слов без блоков кода (8 250 с кодом), 100 мин. Версии: `xstate` 5.33.4, `@xstate/react` 6.1.0 (в песочнице).
 Сделано по плану: ТЗ CHK-317 (ASCII-экран и диаграмма состояний, типы, таблица «чьи данные», дерево `features/checkout`, Flow пути клика); слой 1 — автомат: `setup`/`createMachine` по строкам,
@@ -358,7 +358,7 @@ StateMachineViz (10/05).
 `impossibleStateBug` (🐞 — те же переходы на булевых флагах, двойная оплата), `machineInReact` (M).
 Собеседование: «когда автомат оправдан», «XState против useReducer».
 
-## 11-context-reducer-practice — Context + useReducer без библиотек: корзина (M) 🟢
+## 11-context-reducer-practice — Context + useReducer без библиотек: корзина (M) ✅
 
 **Статус (Sonnet, 2026-11-24):** 🟢 урок ~5 500 слов прозы (7 700 с кодом), 80 мин. React 19.3 (в песочнице). Структура: ТЗ SHOP-512 (ASCII-экран, таблица «чьи данные», дерево `features/cart`, Flow клика);
 слой 1 — действия (таблица), редьюсер по строкам, `StrictMode` вызывает редьюсер дважды (⚠ deep), «та же ссылка» (CodeSteps на числах), `cartTotals`, промокод (таблица ветвей на числах), три формы `useReducer`,
@@ -386,7 +386,7 @@ value; композиция провайдеров; `use(Context)` (React 19); �
 `promoCode` (M).
 Собеседование: «Context — это стейт-менеджер?», «почему ререндерится весь контекст и как с этим жить».
 
-## 12-mobx-practice — MobX: редактор профиля и корзина (S) 🟢
+## 12-mobx-practice — MobX: редактор профиля и корзина (S) ✅
 
 **Статус (Sonnet, 2026-11-24):** 🟢 урок ~5 700 слов прозы (7 000 с кодом), 90 мин. Версии: `mobx` 7.1.7, `mobx-react-lite` 5.1.4. Структура: ТЗ SHOP-640 (экран, таблица «чьи данные», дерево `features/shop`, Flow клика); «Как устроен MobX» (пять понятий, `CodeSteps` с динамическими зависимостями на числах); слой 1 — `makeAutoObservable` (таблица «что во что превращается»), таблица аннотаций (в 7.1 это экспорты `observableRef/Shallow/Deep/Struct`, `observable.ref` нет), `{ api: false }`, `autoBind`, поля вне класса, наследование ⚒ `makeObservable`, `computed` и его кэш на числах, `enforceActions`; слой 2 — `RootStore`, контекст и `useStore`, `useLocalObservable`; слой 3 — `observer`, правило «читай там, где показываешь» (таблица вызовов, квиз), застывшие числа, мигающая таблица, `Observer` ⚒, что передавать в пропсы; слой 4 — `flow` против `async`, отмена, сохранение формы, `autorun`/`reaction`/`when`, опции `reaction`, две ловушки реакций; живой пример (таблица счётчиков); тесты ⚒; ошибки; сравнение; 6 вопросов собеседования; Cheatsheet.
 Задачи: `cartStore` (M), `profileComputed` (M), 🐞 `destructureBug` (M), `autosaveDraft` (M), 🔧 `saveFlow` (S), квиз `mobxQuiz`, песочница `shopDemo`. Все в `env: 'react'` (стор без React тоже там).
@@ -406,7 +406,7 @@ value; композиция провайдеров; `use(Context)` (React 19); �
 Задачи: `cartStore` (M), `computedTotal` (M), `destructureBug` (🐞), `asyncFlow` (S, 🔧).
 Собеседование: «MobX против Redux», «как MobX понимает, что перерисовать».
 
-## 13-effector-practice — Effector: поиск с фильтрами (S) 🟢
+## 13-effector-practice — Effector: поиск с фильтрами (S) ✅
 
 **Статус (Sonnet, 2026-11-24):** 🟢 урок ~5 500 слов прозы (с кодом больше), 90 мин. Версии: `effector` 23.5.1, `effector-react` 23.3.0. Структура: ТЗ SHOP-712 (экран, таблица «чьи данные», дерево `features/search`, Flow «печатаем nova»); «Как устроен Effector» (три юнита, `.on` и `sample`, `CodeSteps` «когда sample читает хранилище» + квиз); слой 1 — `createEvent`/`createStore`, `.on`, `.reset`, таблица «что вернул обработчик», `combine`/`map`, модуль против фабрики; слой 2 — `createEffect` (`CodeSteps` с порядком событий, таблица свойств), `sample` (таблицы полей и форм), ⚒ `attach`, `restore`, `createApi`, `merge`/`split`; слой 3 — `useUnit` (три формы), запуск `appStarted`, ⚒ `Gate`, `Provider` и scope; слой 4 — ошибки и `.reset(effect)`, гонка (`Sequence`), debounce на числах (таблица по миллисекундам), ⚒ отмена и номер запроса, ⚒ `patronum`; живой пример; тесты ⚒ (`fork`, `allSettled`, `scopeBind`, `serialize`); ошибки; сравнение; 6 вопросов собеседования; Cheatsheet.
 Задачи: `searchModel` (M), `searchView` (M), 🐞 `raceBug` (M), 🔧 `debouncedSearch` (S), квиз `effectorQuiz`, песочница `searchDemo`. Все в `env: 'react'` (модель без React там же).
@@ -427,7 +427,7 @@ value; композиция провайдеров; `use(Context)` (React 19); �
 `raceBug` (🐞 — старый ответ перезаписывает новый).
 Собеседование: «Effector — в чём идея», «sample — зачем».
 
-## 14-state-architecture — состояние в реальном приложении (S) 🟢
+## 14-state-architecture — состояние в реальном приложении (S) ✅
 
 **Статус (Sonnet, 2026-11-24):** 🟢 урок ~5 300 слов (с кодом), 80 мин. Библиотеки: `zustand` 5, `@tanstack/react-query` 5.108, `react-router` 8.5 (в живом примере). Структура: ТЗ SHOP-900 (экран, таблица «что чьё»); слой 1 — пять вопросов «куда положить» + `Flow` + таблица по экрану + квиз `classifyApp`; слой 2 — граница сервер/клиент («один владелец», три способа получить копию), 🐞 `duplicateServerStateBug`; слой 3 — адрес как хранилище фильтров, `parseFilters`/`toSearch`/`patchFilters`, квиз `urlOrStoreQuiz`, задача `filtersToUrl`, ⚒ `push`/`replace` и поле поиска; слой 4 — корзина в Zustand (id и количество), `cartView` на числах, `persist`+`partialize`, 🔧 `cartLayers`; слой 5 — локальное и формы, ⚒ сброс по `key`; слой 6 — `Sequence` «★ в карточке» и таблица связей; живой пример (`shopArchitectureDemo` с панелью «что где лежит»); ⚒ слои FSD; ⚒ миграция Redux → Query + Zustand; ошибки; сравнение; 5 вопросов собеседования; Cheatsheet.
 Задачи: `filtersToUrl` (M, env js), 🐞 `duplicateServerStateBug` (M), 🔧 `cartLayers` (S), квизы `classifyApp`, `urlOrStoreQuiz`, песочница `shopArchitectureDemo`.
@@ -452,3 +452,11 @@ TanStack Query, клиентское общее — Zustand, URL — фильт�
 `shallow` — только прямого потомка (вложенное состояние с начала) — как в тексте 10/10; `makeObservable` с явным
 списком (mobx 7): поле вне списка не отслеживается — как в 10/12; совет «стор в фабрике + контекст для SSR» (10/07)
 и слои FSD (10/14) совпадают с документацией. Открыто: `use(promise)` в happy-dom (10/09) — отдельный запрос в OPUS-TASKS.
+
+**Проверка модуля Opus (2026-12-01, «Проверка модулей Sonnet»):** тесты модуля 296 проходят, 10 уже в
+`WALKTHROUGH_REQUIRED`. Выборочно задачи 🔧 `optimisticFavorite` (08) и 🐞 `valueMemoBug` (11): тесты ловят пропуск отката
+(кейс «упал и перезапрос»), пропуск `cancelQueries`, инвалидацию только в `onSuccess`, `value` без `useMemo` и устаревшее
+замыкание; сигнатура `onError(error, variables, context)` совпадает с установленным TanStack Query 5.108. Практикум 11
+прочитан целиком глазами новичка. Исправлено: «StrictMode вызывает редьюсер дважды и сравнивает результаты» — React не
+сравнивает, а выбрасывает один результат (в 11 — дважды, и та же фраза в 06/01); в 11 переписана преувеличенная «типичная
+ошибка» про `useCallback(…, [items])`. Песочницы в браузере не открывались (CLAUDE.md). Практикумы Sonnet 07–14 — ✅.
