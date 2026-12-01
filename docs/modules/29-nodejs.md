@@ -39,7 +39,7 @@ CommonJS и ESM: синхронный `require` и кэш, циклически�
 ошибки), валидатор схемы.
 
 ## Статус
-- 01 ✅ (3 задачи + 2 квиза: timerOrder, processChunked, createLoop)
+- 01 ✅ (3 задачи + 2 квиза: timerOrder, processChunked, createLoop; иллюстрация `NodeLoopViz` — после «Кто за кем» и после квиза, Opus 2026-12-01)
 - 02 ✅ (3 задачи + 2 квиза: parseEnv, resolvePath, createRequire)
 - 03 ✅ (3 задачи + 2 квиза: createNodeEmitter, createWritable, pipeBackpressure)
 - 04 ✅ (4 задачи + 2 квиза: splitRanges, hotFunctions, 🔧 createWorkerPool, createPrimary)

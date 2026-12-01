@@ -1,0 +1,221 @@
+/* ================= Цикл событий Node по шагам (29/01) ================= */
+.nl-viz {
+  --nl-cur: var(--accent);
+  --nl-cur-soft: var(--accent-soft);
+}
+.nl-top {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(200px, 1fr);
+  gap: 10px;
+  margin: 8px 0;
+}
+@media (max-width: 640px) {
+  .nl-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.nl-code {
+  margin: 0;
+  line-height: 1.5;
+}
+.nl-line {
+  display: block;
+  padding: 0 4px;
+  border-radius: 3px;
+  white-space: pre;
+}
+.nl-line i {
+  display: inline-block;
+  width: 1.8em;
+  color: var(--text-3);
+  font-style: normal;
+  user-select: none;
+}
+.nl-line.nl-cur {
+  background: var(--nl-cur-soft);
+  box-shadow: inset 3px 0 0 var(--nl-cur);
+}
+.nl-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.nl-clock {
+  display: flex;
+  gap: 16px;
+  font: 13px var(--font-mono);
+  color: var(--text-2);
+}
+.nl-clock b {
+  color: var(--text);
+}
+.nl-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-elev);
+  font-size: 13px;
+}
+.nl-run code {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--nl-cur-soft);
+}
+.nl-run-end {
+  opacity: 0.75;
+}
+.nl-urgent {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px dashed var(--violet);
+  border-radius: 6px;
+}
+.nl-uq {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px;
+  border-radius: 4px;
+}
+.nl-uq-name {
+  min-width: 7.5em;
+  font: 12px var(--font-mono);
+  color: var(--violet);
+}
+.nl-here {
+  background: var(--nl-cur-soft);
+  outline: 2px solid var(--nl-cur);
+}
+
+.nl-ring {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+@media (max-width: 640px) {
+  .nl-ring {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.nl-phase {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 84px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-elev);
+}
+.nl-phase.nl-here {
+  outline-offset: -1px;
+}
+.nl-pending,
+.nl-close {
+  opacity: 0.7;
+}
+.nl-phase.nl-here {
+  opacity: 1;
+}
+.nl-phase-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 13px var(--font-mono);
+}
+.nl-num {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--bg-sunken);
+  font-size: 11px;
+  color: var(--text-2);
+}
+.nl-phase-sub {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.nl-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  font-size: 12px;
+  color: var(--text-3);
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+}
+@media (min-width: 641px) {
+  .nl-back {
+    grid-column: 1 / -1;
+    padding: 2px;
+  }
+}
+
+.nl-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.nl-item {
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--bg);
+  font: 12px var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.nl-item small {
+  color: var(--text-3);
+}
+.nl-item.nl-ripe {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+}
+.nl-item.nl-later {
+  border-style: dashed;
+  opacity: 0.65;
+}
+.nl-item.nl-active {
+  border-color: var(--nl-cur);
+  background: var(--nl-cur-soft);
+}
+.nl-empty {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.nl-out code.nl-new {
+  outline: 2px solid var(--nl-cur);
+}
+
+.mg-legend .nl-key {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+}
+.mg-legend .nl-key-cur {
+  border-color: var(--nl-cur);
+  background: var(--nl-cur-soft);
+}
+.mg-legend .nl-key-ripe {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+}
+.mg-legend .nl-key-later {
+  border-style: dashed;
+  opacity: 0.65;
+}

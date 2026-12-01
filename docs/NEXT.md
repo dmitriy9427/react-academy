@@ -1,31 +1,32 @@
 # Следующая сессия — начинать отсюда
 
-**Готово (2026-12-01, Opus):** `BurnRateViz` для 28/04 — `src/components/viz/burnrate/` (модель `burnrate.ts` + тест,
-сверка с выводом самого `sim.mjs` лабы и эталонами `burnRate`/`alertDecision`/`errorBudget`; режимы `budget`,
-`windows`; стили `src/styles/viz-burnrate.css`). Модуль 28 по иллюстрациям закрыт. Очередь Sonnet пуста.
+**Готово (2026-12-01, Opus):** `NodeLoopViz` для 29/01 — `src/components/viz/nodeloop/` (модель `nodeloop.ts` + тест:
+сверка с эталоном `createLoop` урока и с настоящим Node — код сценария пишется во временный `.cjs` и запускается
+`process.execPath`; стили `src/styles/viz-nodeloop.css`). Вставлена в 29/01 после `CodeSteps` «Кто за кем» и после
+квиза (`scenario="quiz"`). Очередь Sonnet пуста.
 
 ## Следующая задача
 
-**Opus:** иллюстрации 29–32 — первая `NodeLoopViz` для 29/01 ([ILLUSTRATIONS.md](ILLUSTRATIONS.md), строка 131 и
-«Порядок работ», п. 8): фазы цикла Node (timers → pending → poll → check → close), где выполняются `process.nextTick` и
-микрозадачи, порядок вывода на примерах урока. Одна сессия — один компонент. Прочитать:
+**Opus:** иллюстрации 29–32 — `BackpressureViz` для 29/03 ([ILLUSTRATIONS.md](ILLUSTRATIONS.md), строка 133 и
+«Порядок работ», п. 8): производитель и потребитель с ползунками скоростей, буфер Writable, порог `highWaterMark`,
+`write() → false`, пауза источника, `drain`; без backpressure — рост памяти. Одна сессия — один компонент. Прочитать:
 - задачу «Иллюстрации во всех разделах» в OPUS-TASKS.md (раздел «Очередь»);
-- образец по теме — `src/components/viz/js/LoopEnvViz.tsx` + `loopenv.ts` (цикл браузера); образец модели с тестом —
-  `src/components/viz/burnrate/` (тест сверяет модель с `solution` задач урока через `new Function`; режимы через
-  `mode`; общие `Chips`, `Legend` — из `modgraph/ModuleGraphViz.tsx`);
-- 29/01 `content/29-nodejs/01-event-loop.mdx` (250 строк): «Фазы цикла» (69–103, там `Flow`), «Таймеры» (104–113),
-  «nextTick и микрозадачи» (114–159, `CodeSteps`), «setTimeout(0) против setImmediate» (160–172); эталоны — `solution`
-  в `01-event-loop.ex.ts`: `timerOrder` (строка 39), `createLoop` (237); квиз `loopOrderQuiz` (3).
+- образец модели с тестом — `src/components/viz/nodeloop/` (тест сверяет модель с `solution` задач урока через
+  `new Function` и с настоящим Node во временном `.cjs`; общие `Chips`, `Legend` — из `modgraph/ModuleGraphViz.tsx`);
+  образец графика во времени с мышью — `src/components/viz/burnrate/BurnRateViz.tsx`;
+- 29/03 `content/29-nodejs/03-streams-events.mdx` (242 строки): «Backpressure» (130–166, там `CodeSteps` с числами
+  16 КиБ / 6 / 18 КиБ), «pipe, pipeline и асинхронная итерация» (168–200); эталоны — `solution` в
+  `03-streams-events.ex.ts`: `createWritable` (строка 224), `pipeBackpressure` (442); квиз `backpressureQuiz` (3).
 
 ## Состояние рабочего дерева
 
-**Всё закоммичено** (c2a8842, иллюстрации 22–28). Файл `content/zz-exp.test.ts` (чужой черновик), если появится, **всегда падает** — полный
+**Всё закоммичено** (NodeLoopViz, 29/01).
 прогон с `--exclude content/zz-exp.test.ts`.
 
 ## Проверка
 
 ```bash
-npx vitest run src/components/viz/burnrate src/components/viz/sentry src/components/viz/trace src/components/viz/ast src/components/viz/deptree src/components/viz/modgraph src/components/viz/docker src/components/viz/git content/content.test.ts --reporter=dot 2>&1 | tail -4
+npx vitest run src/components/viz/nodeloop src/components/viz/burnrate src/components/viz/sentry src/components/viz/trace src/components/viz/ast src/components/viz/deptree src/components/viz/modgraph src/components/viz/docker src/components/viz/git content/content.test.ts --reporter=dot 2>&1 | tail -4
 ```
 
 ```bash
@@ -34,6 +35,10 @@ npm run typecheck 2>&1 | tail -5
 
 ## Находки
 
+- NodeLoopViz (2026-12-01): тест модели может запускать **настоящий Node** — `execFileSync(process.execPath, [файл.cjs])`
+  (окружение тестов `node`); код сценария брать из той же строки, что показывается на схеме. Для гонок (setTimeout 0 /
+  setImmediate) проверять, что каждый запуск совпадает с одним из вариантов модели. Код главного модуля — именно `.cjs`:
+  в ESM микрозадачи идут раньше `nextTick`.
 - BurnRateViz (2026-12-01): `hover` браузерной панели двигает `pointermove` у SVG, но координаты, посчитанные до
   прокрутки, устаревают — после `scrollIntoView` пересчитывать. Лабу с кодом в строке удобно гонять в тесте через
   `new Function('console', code)` с подменой констант (`START`, `END`, доля ошибок) — так модель сверяется с самой лабой.

@@ -128,7 +128,7 @@
 
 | Урок | Что показать | Есть | Что сделать | Тип | Пр. |
 |---|---|---|---|---|---|
-| 01 event-loop | Фазы цикла Node (timers → poll → check …), где `nextTick` и микрозадачи | `Flow`×2, `CodeSteps` | `NodeLoopViz` по образцу `js/LoopEnvViz`, примеры порядка из урока | М | A |
+| 01 event-loop | Фазы цикла Node (timers → poll → check …), где `nextTick` и микрозадачи | `Flow`×2, `CodeSteps`, ✅ `NodeLoopViz` (сценарии `basic`, `quiz`, `nested`, `timers`; 2026-12-01) | готово | М | A |
 | 02 modules-process | `require` по шагам: резолв, кэш, циклическая зависимость (частично заполненный `exports`) | `Flow`×2, `CodeSteps` | `CodeSteps` достаточно; цикл — маленькая схема двух модулей | М | C |
 | 03 streams-events | Backpressure: буфер, `highWaterMark`, `write() → false`, `drain` | `Flow`×2, `CodeSteps` | `BackpressureViz`: производитель и потребитель с ползунками скоростей | М | A |
 | 04 workers-profiling | Флеймграф профиля, блокировка цикла против worker | `Flow`×2, `CodeSteps` | `FlameGraphViz` (пригодится и в 13 performance) | И | B |
@@ -256,7 +256,12 @@
    `rename`/`calls`) — 24/03; `transpile` — 22/05. 22/02 (разбор импортов) — не вставлялся.
 7. ~~Модуль 28~~ ✅ (Opus, 2026-12-01): `SentryIssueViz` (`viz/sentry/`, 28/01), `TraceWaterfallViz` (`viz/trace/`, 28/03),
    `BurnRateViz` (`viz/burnrate/`, 28/04: режимы `budget` и `windows`, модель сверена с выводом `sim.mjs` лабы).
-8. **Следующий — 29–32.**
+8. **29–32** — в работе. ~~`NodeLoopViz`~~ ✅ (Opus, 2026-12-01): `src/components/viz/nodeloop/` (`nodeloop.ts` + 14 тестов,
+   `NodeLoopViz.tsx`, `styles/viz-nodeloop.css`). Модель по правилам эталона `createLoop` (виртуальное время) с двумя
+   добавлениями: `ripe: false` — таймер на 0 мс к первому витку не созрел; у I/O `wait` — через сколько фаз poll готов
+   колбэк. Тест сверяет вывод с `createLoop` и с **настоящим Node** (код сценария пишется во временный `.cjs` и
+   запускается `process.execPath`; квиз — каждый запуск совпадает с одним из двух вариантов модели). Вставлена в 29/01
+   дважды: после `CodeSteps` «Кто за кем» и после квиза (`scenario="quiz"`). Следующий — `BackpressureViz` (29/03).
    Приоритет A в 29–32: `NodeLoopViz`, `BackpressureViz`, `ResolverTreeViz`, `SqlStepsViz`, `BTreeViz`, `TxTimelineViz`, `JwtViz`.
 9. Приоритет A в 46–49: `CrdtViz`, `SwLifecycleViz`; затем B и C.
 10. 21: проверить, можно ли снять настоящий отчёт / Trace Viewer своих тестов через `playwright-core`; иначе `PlaywrightTraceViz`.

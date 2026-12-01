@@ -139,6 +139,7 @@ import { DepTreeViz } from './viz/deptree/DepTreeViz';
 import { TraceWaterfallViz } from './viz/trace/TraceWaterfallViz';
 import { SentryIssueViz } from './viz/sentry/SentryIssueViz';
 import { BurnRateViz } from './viz/burnrate/BurnRateViz';
+import { NodeLoopViz } from './viz/nodeloop/NodeLoopViz';
 import { AstViz } from './viz/ast/AstViz';
 import { VectorViz } from './viz/math/VectorViz';
 import { UnitCircle } from './viz/math/UnitCircle';
@@ -297,6 +298,7 @@ export const mdxComponents: MDXComponents = {
   TraceWaterfallViz,
   SentryIssueViz,
   BurnRateViz,
+  NodeLoopViz,
   AstViz,
   CmdEntrypointViz,
   BisectViz,
